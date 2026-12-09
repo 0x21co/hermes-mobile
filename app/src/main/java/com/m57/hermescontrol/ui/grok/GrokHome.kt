@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -292,7 +293,8 @@ private fun BotRow(
             modifier =
                 Modifier
                     .weight(1f)
-                    .padding(start = 2.dp, end = 12.dp),
+                    .offset(x = (-10).dp)
+                    .padding(start = 0.dp, end = 12.dp),
         ) {
             Text(
                 text = profile.effectiveTitle,
