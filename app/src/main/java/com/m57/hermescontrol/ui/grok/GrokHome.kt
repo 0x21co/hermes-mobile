@@ -155,14 +155,33 @@ fun GrokHome(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (center != null) {
-                    HoodieBotLogo(
-                        size = 128.dp,
-                        contentDescription = stringResource(R.string.bots_default_logo_description),
-                        modifier =
-                            Modifier.clickable {
-                                openBot(scope, viewModel, center)
-                            },
-                    )
+                    val centerAvatar = center.resolvedBotAvatar(state.avatarDataUrls)
+                    val centerImageUrl = centerAvatar?.image_url?.takeIf { it.isNotBlank() }
+                    if (centerAvatar != null && centerImageUrl != null) {
+                        BotAvatar(
+                            name = center.effectiveTitle,
+                            // GrokHome's center slot is always a circle (matches HoodieBotLogo's
+                            // forced CircleShape clip below) — ignore any stored shape so a bot
+                            // whose avatar metadata says "square"/"rounded" (set via the normal
+                            // bot-edit sheet) doesn't look different here than the round default did.
+                            avatar = centerAvatar.copy(shape = "circle"),
+                            size = 128.dp,
+                            showPresence = false,
+                            modifier =
+                                Modifier.clickable {
+                                    openBot(scope, viewModel, center)
+                                },
+                        )
+                    } else {
+                        HoodieBotLogo(
+                            size = 128.dp,
+                            contentDescription = stringResource(R.string.bots_default_logo_description),
+                            modifier =
+                                Modifier.clickable {
+                                    openBot(scope, viewModel, center)
+                                },
+                        )
+                    }
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = center.effectiveTitle,

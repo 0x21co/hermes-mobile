@@ -2511,4 +2511,6 @@
     <string name="bots_icon_matte_teal_wave">Matte türkise Welle</string>
     <string name="bots_icon_conflict">Ein anderer Bot hat dasselbe Icon beansprucht. Wähle ein freies Icon, um den Konflikt zu beheben.</string>
     <string name="bots_default_logo_description">Hermes-Standardfigur mit Hoodie</string>
+    <string name="bots_avatar_upload_photo">Foto hochladen</string>
+    <string name="bots_avatar_upload_failed">Foto konnte nicht geladen werden</string>
 </resources>
