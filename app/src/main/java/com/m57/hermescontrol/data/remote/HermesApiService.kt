@@ -484,11 +484,14 @@ interface HermesApiService : KanbanApiService {
     suspend fun startGatewayMigration(): Response<GatewayMigrationStartResponse>
 
     @GET("api/profiles")
-    suspend fun getProfiles(): Response<ProfilesResponse>
+    suspend fun getProfiles(
+        @Tag scope: DataScope? = null,
+    ): Response<ProfilesResponse>
 
     @POST("api/profiles")
     suspend fun createProfile(
         @Body body: CreateProfileRequest,
+        @Tag scope: DataScope? = null,
     ): Response<Unit>
 
     @GET("api/profiles/active")
@@ -531,6 +534,7 @@ interface HermesApiService : KanbanApiService {
     @DELETE("api/profiles/{name}")
     suspend fun deleteProfile(
         @Path("name") name: String,
+        @Tag scope: DataScope? = null,
     ): Response<Unit>
 
     @POST("api/profiles/{name}/describe-auto")

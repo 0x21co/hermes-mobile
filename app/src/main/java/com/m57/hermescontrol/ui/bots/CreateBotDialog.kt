@@ -35,9 +35,11 @@ import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.AlertDialog
 import com.m57.hermescontrol.data.model.BotAvatarMeta
+import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.ws.contract.PetGalleryEntry
 import com.m57.hermescontrol.theme.parseHexColor
 import com.m57.hermescontrol.ui.common.BotAvatar
+import com.m57.hermescontrol.ui.common.MobileBotIcon
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
 import com.m57.hermescontrol.ui.common.ExpressiveOutlinedButton as OutlinedButton
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
@@ -59,6 +61,7 @@ private val PALETTE_COLORS =
 
 @Composable
 fun CreateBotDialog(
+    state: BotsUiState,
     onDismiss: () -> Unit,
     onCreate: (
         name: String,
@@ -67,6 +70,7 @@ fun CreateBotDialog(
         shape: String,
         color: String,
         imageUrl: String?,
+        icon: BotIcon?,
     ) -> Unit,
     petPickerState: PetAvatarPickerState = PetAvatarPickerState(),
     onLoadPetOptions: () -> Unit = {},
@@ -80,6 +84,25 @@ fun CreateBotDialog(
     var selectedColor by remember { mutableStateOf(PALETTE_COLORS[0]) }
     var selectedImageUrl by remember { mutableStateOf<String?>(null) }
     var showPetPicker by remember { mutableStateOf(false) }
+
+    var selectedIcon by remember { mutableStateOf<BotIcon?>(null) }
+    var showIconPicker by remember { mutableStateOf(false) }
+    val owners = state.iconOwners
+    val suggested = state.createdBotName?.let(state::iconFor) ?: BotIcon.entries.firstOrNull { it !in owners }
+
+    if (showIconPicker) {
+        BotIconPickerDialog(
+            state = state,
+            ownName = state.createdBotName,
+            selected = selectedIcon,
+            automatic = true,
+            onSelect = {
+                selectedIcon = it
+                showIconPicker = false
+            },
+            onDismiss = { showIconPicker = false },
+        )
+    }
 
     if (showPetPicker) {
         BotPetAvatarPickerDialog(
@@ -99,7 +122,7 @@ fun CreateBotDialog(
     val isValid = name.isNotBlank() && name.trim().matches(Regex("^[a-zA-Z0-9_-]+$"))
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!state.creatingBot) onDismiss() },
         title = {
             Text(
                 text = stringResource(R.string.bots_create_title),
@@ -114,6 +137,22 @@ fun CreateBotDialog(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState()),
             ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    (selectedIcon ?: suggested)?.let { MobileBotIcon(it, Modifier, 48.dp) }
+                    TextButton(onClick = { showIconPicker = true }, enabled = !state.creatingBot) {
+                        Text(stringResource(R.string.bots_icon_change))
+                    }
+                }
+                state.createError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                val iconMessage =
+                    state.createIconError ?: when {
+                        !state.iconRosterReady -> R.string.bots_icon_roster_unavailable
+                        suggested == null -> R.string.bots_icon_exhausted
+                        else -> null
+                    }
+                iconMessage?.let { Text(stringResource(it)) }
+                if (state.createdBotName != null) return@Column
+
                 // Live Avatar Preview Header
                 Box(
                     modifier =
@@ -277,16 +316,21 @@ fun CreateBotDialog(
                             selectedShape,
                             selectedColor,
                             selectedImageUrl,
+                            selectedIcon,
                         )
                     }
                 },
-                enabled = isValid,
+                enabled = isValid && !state.creatingBot,
             ) {
-                Text(stringResource(R.string.bots_create_button))
+                Text(
+                    stringResource(
+                        if (state.createdBotName != null) R.string.bots_icon_retry else R.string.bots_create_button,
+                    ),
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, enabled = !state.creatingBot) {
                 Text(stringResource(R.string.action_cancel))
             }
         },

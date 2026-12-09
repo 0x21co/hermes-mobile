@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 data class ProfilesResponse(
     val profiles: List<ProfileInfo>,
     val bot_mode_protocol: Boolean? = null,
+    val install_id: String? = null,
 )
 
 @Serializable
@@ -33,6 +34,7 @@ data class ProfileInfo(
     val canonical_session: CanonicalSessionInfo? = null,
     val last_session: ProfileSessionSummary? = null,
     val worker_session: ProfileWorkerSummary? = null,
+    val previous_names: List<String> = emptyList(),
 ) {
     fun botMeta(
         json: Json =

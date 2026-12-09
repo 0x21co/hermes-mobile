@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.model.BotAvatarMeta
+import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.theme.GrokCanvas
 import com.m57.hermescontrol.theme.GrokChip
@@ -56,16 +57,19 @@ import com.m57.hermescontrol.theme.GrokMuted
 import com.m57.hermescontrol.theme.grokBot
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.CreateBotDialog
+import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
+import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 
 /**
  * Grok Bot home: the default bot in the center, the other bots underneath,
- * each painted with the avatar the server sent.
+ * each painted with its assigned icon or its server avatar.
  */
 @Composable
 fun GrokHome(
@@ -75,7 +79,7 @@ fun GrokHome(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val petPickerState by viewModel.petPickerState.collectAsStateWithLifecycle()
-    var showCreate by remember { mutableStateOf(false) }
+    var showCreate by remember(state.connectionOwner) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val center =
         state.profiles.firstOrNull { it.is_default == true }
@@ -85,24 +89,17 @@ fun GrokHome(
         state.displayProfiles.filter { profile ->
             profile.name != center?.name
         }
-    // Client-only icon variety for the list below the default bot: never read
-    // from or written back to the server-configured avatar, assigned once per
-    // known bot name so it stays stable across reloads and never collides
-    // between two bots shown at the same time.
-    val personaAssignment =
-        remember(state.profiles.map { it.name }) {
-            assignGrokPersonas(state.profiles.map { it.name })
-        }
-
-    LaunchedEffect(Unit) {
-        viewModel.loadBots()
-    }
+    LaunchedEffect(Unit) { viewModel.loadBots() }
 
     if (showCreate) {
         CreateBotDialog(
-            onDismiss = { showCreate = false },
-            onCreate = { name, title, description, shape, color, imageUrl ->
-                viewModel.createBot(name, title, description, shape, color, imageUrl) {
+            state = state,
+            onDismiss = {
+                viewModel.dismissCreateBot()
+                showCreate = false
+            },
+            onCreate = { name, title, description, shape, color, imageUrl, icon ->
+                viewModel.createBot(name, title, description, shape, color, imageUrl, icon) {
                     showCreate = false
                 }
             },
@@ -134,7 +131,7 @@ fun GrokHome(
                 Box(
                     modifier =
                         Modifier
-                            .size(36.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(GrokChip)
                             .clickable { showCreate = true },
@@ -156,10 +153,13 @@ fun GrokHome(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (center != null) {
-                    GrokBotIcon(
+                    BotAvatar(
                         name = center.effectiveTitle,
-                        avatar = center.resolvedAvatar(state.avatarDataUrls),
+                        avatar = center.resolvedBotAvatar(state.avatarDataUrls),
                         size = 128.dp,
+                        showPresence = false,
+                        mobileIcon = state.iconFor(center.name),
+                        mobileIconDescription = center.effectiveTitle,
                         modifier =
                             Modifier.clickable {
                                 openBot(scope, viewModel, center)
@@ -181,12 +181,22 @@ fun GrokHome(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 8.dp),
+                contentPadding =
+                    androidx.compose.foundation.layout
+                        .PaddingValues(bottom = 8.dp),
             ) {
+                state.iconRefreshError?.let { error ->
+                    item {
+                        TextButton(onClick = { viewModel.loadBots(isRefresh = true) }) {
+                            Text(stringResource(error))
+                        }
+                    }
+                }
                 items(others, key = { it.name }) { profile ->
                     BotRow(
                         profile = profile,
-                        personaIndex = personaAssignment[profile.name],
+                        avatar = profile.resolvedBotAvatar(state.avatarDataUrls),
+                        mobileIcon = state.iconFor(profile.name),
                         onClick = { openBot(scope, viewModel, profile) },
                     )
                 }
@@ -254,7 +264,8 @@ fun GrokHome(
 @Composable
 private fun BotRow(
     profile: ProfileInfo,
-    personaIndex: Int?,
+    avatar: BotAvatarMeta?,
+    mobileIcon: BotIcon?,
     onClick: () -> Unit,
 ) {
     val preview =
@@ -273,12 +284,12 @@ private fun BotRow(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GrokBotIcon(
+        BotAvatar(
             name = profile.effectiveTitle,
-            avatar = null,
+            avatar = avatar,
             size = 57.6.dp,
-            useCustomImage = false,
-            personaIndex = personaIndex,
+            showPresence = false,
+            mobileIcon = mobileIcon,
         )
         Column(
             modifier =
@@ -331,15 +342,6 @@ private fun openBot(
         } else {
             NavigationController.openNewChat(returnToList = true)
         }
-    }
-}
-
-private fun ProfileInfo.resolvedAvatar(urls: Map<String, String>): BotAvatarMeta? {
-    val fetched = urls[name]?.takeIf { it.isNotBlank() }
-    val meta = botMeta()?.avatar
-    return when {
-        fetched != null -> (meta ?: BotAvatarMeta()).copy(image_url = fetched)
-        else -> meta
     }
 }
 

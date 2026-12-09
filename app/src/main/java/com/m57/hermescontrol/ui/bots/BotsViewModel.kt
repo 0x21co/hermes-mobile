@@ -1,9 +1,13 @@
 package com.m57.hermescontrol.ui.bots
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.DataScope
 import com.m57.hermescontrol.data.model.BotAvatarMeta
+import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.BotRosterMeta
 import com.m57.hermescontrol.data.model.CreateProfileRequest
 import com.m57.hermescontrol.data.model.GroupChatRoomMeta
@@ -11,8 +15,8 @@ import com.m57.hermescontrol.data.model.GroupChatSyncSnapshot
 import com.m57.hermescontrol.data.model.ModelProvider
 import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.model.ProfileInfo
-import com.m57.hermescontrol.data.model.ProfilesResponse
 import com.m57.hermescontrol.data.model.UpdateProfileModelRequest
+import com.m57.hermescontrol.data.model.storedIcon
 import com.m57.hermescontrol.data.remote.ApiClient
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.OkHttpProvider
@@ -20,13 +24,13 @@ import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.safeApiRead
 import com.m57.hermescontrol.data.session.ProfileSwitchCoordinator
 import com.m57.hermescontrol.data.session.fetchActiveProfile
+import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.contract.HermesRpcCaller
 import com.m57.hermescontrol.data.ws.contract.PetGalleryEntry
 import com.m57.hermescontrol.data.ws.contract.PetGalleryParams
 import com.m57.hermescontrol.data.ws.contract.PetThumbParams
 import com.m57.hermescontrol.data.ws.contract.ProfilesConfigureParams
-import com.m57.hermescontrol.data.ws.contract.ProfilesListParams
 import com.m57.hermescontrol.data.ws.contract.ProfilesGetAssetParams
 import com.m57.hermescontrol.data.ws.contract.ProfilesGetAssetResult
 import com.m57.hermescontrol.data.ws.contract.ProfilesSetAssetParams
@@ -34,16 +38,18 @@ import com.m57.hermescontrol.data.ws.contract.RpcMethods
 import com.m57.hermescontrol.data.ws.contract.TypedRpcCaller
 import com.m57.hermescontrol.data.ws.toJsonElement
 import com.m57.hermescontrol.ui.common.ToastHost
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonElement
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -84,7 +90,21 @@ data class BotsUiState(
     val modelProviders: List<ModelProvider> = emptyList(),
     val isLoadingModelOptions: Boolean = false,
     val modelPickerPinned: List<PinnedModel> = emptyList(),
+    internal val connectionOwner: DataScope? = null,
+    internal val iconInstallId: String? = null,
+    val iconRosterReady: Boolean = false,
+    @StringRes val iconRefreshError: Int? = null,
+    val creatingBot: Boolean = false,
+    val createdBotName: String? = null,
+    val createError: String? = null,
+    @StringRes val createIconError: Int? = null,
+    val savingIcon: Boolean = false,
+    @StringRes val editIconError: Int? = null,
 ) {
+    internal val iconOwners: Map<BotIcon, ProfileInfo> = iconOwners(profiles)
+
+    internal fun iconFor(name: String): BotIcon? = iconOwners.entries.firstOrNull { it.value.name == name }?.key
+
     val hasHiddenBots: Boolean
         get() = profiles.any { it.isHidden || it.name in hiddenProfiles }
 
@@ -257,14 +277,54 @@ class BotsViewModel(
 
     private val inflightThumbs = mutableSetOf<String>()
 
+    @Volatile
+    private var pendingCreate: PendingCreate? = null
+
+    private data class PendingCreate(
+        val owner: DataScope?,
+        val installId: String?,
+        val name: String,
+    )
+
     init {
         _uiState.update { it.copy(hiddenProfiles = AuthManager.getHiddenProfiles().toSet()) }
         if (autoLoad) {
-            loadBots()
+            viewModelScope.launch {
+                combine(AuthManager.dataScopeFlow, HermesWsClient.connectionStatus) { owner, status ->
+                    owner to (status == ConnectionStatus.CONNECTED)
+                }.distinctUntilChanged().collect { (owner, _) ->
+                    val connection = owner?.connectionOwner()
+                    if (connection != _uiState.value.connectionOwner) {
+                        pendingCreate = null
+                        _uiState.update { state ->
+                            state.copy(
+                                connectionOwner = connection,
+                                iconInstallId = null,
+                                profiles = emptyList(),
+                                avatarDataUrls = emptyMap(),
+                                activeProfileName = null,
+                                iconRosterReady = false,
+                                iconRefreshError = null,
+                                createdBotName = null,
+                                createError = null,
+                                createIconError = null,
+                                editIconError = null,
+                            )
+                        }
+                    }
+                    loadBots()
+                }
+            }
+            viewModelScope.launch {
+                BotIconRoster.changes.collect { owner ->
+                    if (AuthManager.currentDataScope()?.connectionOwner() == owner) loadBots()
+                }
+            }
         }
     }
 
     fun loadBots(isRefresh: Boolean = false) {
+        val owner = AuthManager.currentDataScope()
         _uiState.update {
             if (isRefresh) {
                 it.copy(isRefreshing = true, errorMessage = null)
@@ -273,77 +333,108 @@ class BotsViewModel(
             }
         }
         viewModelScope.launch(ioDispatcher) {
-            coroutineScope {
-                val activeDeferred = async(ioDispatcher) { fetchActiveProfile() }
+            val activeName = (fetchActiveProfile() as? NetworkResult.Success)?.data?.active
+            val loaded =
+                BotIconRoster.lock.withLock {
+                    if (AuthManager.currentDataScope() != owner) return@withLock null
+                    val gateway = owner?.let(::BotIconGateway)
+                    val roster = gateway?.roster()
+                    val rest = if (roster == null) safeApiRead { ApiClient.hermesApi.getProfiles(owner) } else null
+                    if (AuthManager.currentDataScope() != owner) return@withLock null
 
-                // First try fetching profiles via WebSocket RPC (profiles.list) which includes ui_meta (groups, custom avatars).
-                var profilesWithMeta: List<ProfileInfo>? = null
-                try {
-                    val jsonElement = HermesWsClient.call(RpcMethods.PROFILES_LIST, ProfilesListParams)
-                    if (jsonElement !is JsonNull) {
-                        val resp = OkHttpProvider.json.decodeFromJsonElement<ProfilesResponse>(jsonElement)
-                        if (!resp.profiles.isNullOrEmpty()) {
-                            profilesWithMeta = resp.profiles
+                    var profiles = roster?.profiles ?: (rest as? NetworkResult.Success)?.data?.profiles
+                    val connection = owner?.connectionOwner()
+                    if (profiles.isNullOrEmpty()) {
+                        _uiState.update {
+                            val sameConnection = it.connectionOwner == connection
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                profiles = if (sameConnection) it.profiles else emptyList(),
+                                avatarDataUrls = if (sameConnection) it.avatarDataUrls else emptyMap(),
+                                iconRosterReady = false,
+                                errorMessage = (rest as? NetworkResult.Failure)?.error?.message,
+                            )
+                        }
+                        return@withLock null
+                    }
+                    var seedFailed = false
+                    if (gateway != null && roster != null) {
+                        while (true) {
+                            val (bot, icon) = nextSeed(profiles.orEmpty(), pendingCreate?.name) ?: break
+                            val saved = gateway.write(bot, icon)
+                            if (saved == null) {
+                                seedFailed = true
+                                break
+                            }
+                            profiles = profiles.orEmpty().map { if (it.name == saved.name) saved else it }
                         }
                     }
-                } catch (_: Exception) {
-                    // Fallback to REST API below
-                }
-
-                val profilesResult =
-                    if (profilesWithMeta != null) {
-                        null
-                    } else {
-                        safeApiRead { ApiClient.hermesApi.getProfiles() }
-                    }
-                val activeResult = activeDeferred.await()
-
-                if (profilesWithMeta != null) {
-                    val activeName = (activeResult as? NetworkResult.Success)?.data?.active
+                    if (AuthManager.currentDataScope() != owner) return@withLock null
+                    // REST can paint the bot list, but only the gateway roster carries authoritative icon metadata.
+                    val visibleProfiles =
+                        if (roster != null) profiles.orEmpty() else preserveIconMetadata(profiles.orEmpty(), connection)
                     _uiState.update {
                         it.copy(
+                            connectionOwner = owner?.connectionOwner(),
+                            iconInstallId =
+                                if (roster != null) {
+                                    roster.install_id
+                                } else if (connection == it.connectionOwner) {
+                                    it.iconInstallId
+                                } else {
+                                    null
+                                },
                             isLoading = false,
                             isRefreshing = false,
-                            profiles = profilesWithMeta,
-                            activeProfileName = activeName ?: it.activeProfileName,
+                            avatarDataUrls =
+                                if (connection != it.connectionOwner ||
+                                    (roster != null && roster.install_id != it.iconInstallId)
+                                ) {
+                                    emptyMap()
+                                } else {
+                                    it.avatarDataUrls
+                                },
+                            profiles = visibleProfiles,
+                            activeProfileName = activeName ?: owner?.activeProfileId ?: it.activeProfileName,
                             hiddenProfiles = AuthManager.getHiddenProfiles().toSet(),
                             errorMessage = null,
+                            iconRosterReady = roster != null,
+                            iconRefreshError = if (seedFailed) R.string.bots_icon_refresh_failed else null,
                         )
                     }
-                    loadAvatarUrls(profilesWithMeta)
-                } else if (profilesResult is NetworkResult.Success) {
-                    val activeName = (activeResult as? NetworkResult.Success)?.data?.active
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            profiles = profilesResult.data.profiles.orEmpty(),
-                            activeProfileName = activeName ?: it.activeProfileName,
-                            hiddenProfiles = AuthManager.getHiddenProfiles().toSet(),
-                            errorMessage = null,
-                        )
-                    }
-                    loadAvatarUrls(profilesResult.data.profiles.orEmpty())
-                } else {
-                    val err =
-                        (profilesResult as? NetworkResult.Failure)?.error?.message
-                            ?: "Failed to load bots"
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            errorMessage = err,
-                        )
-                    }
+                    visibleProfiles
                 }
-            }
+            if (loaded != null) loadAvatarUrls(loaded, owner)
         }
     }
 
-    private suspend fun loadAvatarUrls(profiles: List<ProfileInfo>) {
+    private fun preserveIconMetadata(
+        profiles: List<ProfileInfo>,
+        connection: DataScope?,
+    ): List<ProfileInfo> {
+        val previous =
+            _uiState.value
+                .takeIf { it.connectionOwner == connection }
+                ?.profiles
+                .orEmpty()
+        // A non-authoritative response cannot release a claim or attach it to a possibly reused name.
+        return if (previous.any { it.storedIcon != null }) previous else profiles
+    }
+
+    private suspend fun loadAvatarUrls(
+        profiles: List<ProfileInfo>,
+        owner: DataScope?,
+    ) {
         val urls = mutableMapOf<String, String>()
         for (profile in profiles) {
-            val metaUrl = profile.botMeta()?.avatar?.image_url?.takeIf { it.isNotBlank() }
+            if (AuthManager.currentDataScope() != owner) return
+            val metaUrl =
+                profile
+                    .botMeta()
+                    ?.avatar
+                    ?.image_url
+                    ?.takeIf { it.isNotBlank() }
             if (profile.has_avatar == true) {
                 try {
                     val element =
@@ -364,13 +455,21 @@ class BotsViewModel(
                             continue
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: Exception) {
                     // The roster icon in ui_meta still paints when the asset call fails.
                 }
             }
             if (metaUrl != null) urls[profile.name] = metaUrl
         }
-        _uiState.update { it.copy(avatarDataUrls = urls) }
+        _uiState.update {
+            if (it.profiles == profiles && AuthManager.currentDataScope() == owner) {
+                it.copy(avatarDataUrls = urls)
+            } else {
+                it
+            }
+        }
     }
 
     fun setSearchQuery(query: String) {
@@ -502,53 +601,191 @@ class BotsViewModel(
         }
     }
 
+    fun dismissCreateBot() {
+        pendingCreate = null
+        _uiState.update { it.copy(createdBotName = null, createError = null, createIconError = null) }
+    }
+
     fun createBot(
         name: String,
         title: String,
         description: String,
         shape: String,
         color: String,
-        imageUrl: String? = null,
+        imageUrl: String?,
+        selection: BotIcon?,
         onSuccess: () -> Unit,
     ) {
+        if (_uiState.value.creatingBot) return
+        val owner = AuthManager.currentDataScope()
+        val initialState = _uiState.value
+        val expectedInstall = initialState.iconInstallId
+        _uiState.update { it.copy(creatingBot = true, createError = null, createIconError = null) }
         viewModelScope.launch(ioDispatcher) {
-            val req =
-                CreateProfileRequest(
-                    name = name,
-                    description = description.ifBlank { null },
-                    clone_from_default = false,
-                )
-            val result = safeApiCall { ApiClient.hermesApi.createProfile(req) }
-            if (result is NetworkResult.Success) {
-                val cleanImage = imageUrl?.takeIf { it.isNotBlank() }
-                // Configure UI metadata (avatar, custom title) and bot SOUL via RPC
-                val botMeta =
-                    BotRosterMeta(
-                        title = title.ifBlank { null },
-                        description = description.ifBlank { null },
-                        avatar =
-                            BotAvatarMeta(
-                                shape = shape,
-                                color = color,
-                                image_url = cleanImage,
-                            ),
-                    )
-                val botSoul = composeBotSoul(name, title, description)
-                // Fire-and-forget as before: the metadata write never gated the reload or onSuccess.
-                launch {
-                    try {
-                        wsClientConfigureBot(name, botMeta, soul = botSoul)
-                        syncAvatarAsset(name = name, imageUrl = cleanImage, hadPreviousImage = false)
-                    } catch (_: Exception) {
+            try {
+                val success =
+                    BotIconRoster.lock.withLock {
+                        if (AuthManager.currentDataScope() != owner ||
+                            owner?.connectionOwner() != initialState.connectionOwner ||
+                            expectedInstall != _uiState.value.iconInstallId
+                        ) {
+                            return@withLock failCreateIcon(R.string.bots_icon_roster_unavailable)
+                        }
+                        val gateway = owner?.let(::BotIconGateway)
+                        val roster = gateway?.roster()
+                        if (expectedInstall != null && roster != null && roster.install_id != expectedInstall) {
+                            return@withLock failCreateIcon(R.string.bots_icon_roster_unavailable)
+                        }
+                        val pending = pendingCreate
+                        val createdName = pending?.name ?: name.lowercase()
+                        if (pending != null &&
+                            (
+                                pending.owner != owner?.connectionOwner() ||
+                                    (pending.installId != null && pending.installId != roster?.install_id)
+                            )
+                        ) {
+                            return@withLock failCreateIcon(R.string.bots_icon_roster_unavailable)
+                        }
+                        if (selection != null && roster == null) {
+                            return@withLock failCreateIcon(R.string.bots_icon_roster_unavailable)
+                        }
+                        val occupiedBy = iconOwners(roster?.profiles.orEmpty())[selection]?.name
+                        if (occupiedBy != null && (pending == null || occupiedBy != createdName)) {
+                            return@withLock failCreateIcon(R.string.bots_icon_taken)
+                        }
+
+                        if (pending == null) {
+                            val api = ApiClient.hermesApi
+                            if (AuthManager.currentDataScope() != owner) {
+                                return@withLock failCreateIcon(R.string.bots_icon_roster_unavailable)
+                            }
+                            val request =
+                                CreateProfileRequest(
+                                    name = name,
+                                    description = description.ifBlank { null },
+                                    clone_from_default = false,
+                                )
+                            val result = safeApiCall { api.createProfile(request, owner) }
+                            if (result is NetworkResult.Failure) {
+                                _uiState.update { it.copy(createError = result.error.message) }
+                                return@withLock false
+                            }
+                            if (AuthManager.currentDataScope()?.connectionOwner() != owner?.connectionOwner()) {
+                                return@withLock failCreateIcon(R.string.bots_icon_roster_unavailable)
+                            }
+                            pendingCreate = PendingCreate(owner?.connectionOwner(), roster?.install_id, createdName)
+                            _uiState.update { it.copy(createdBotName = createdName) }
+                            val cleanImage = imageUrl?.takeIf { it.isNotBlank() }
+                            val botMeta =
+                                BotRosterMeta(
+                                    title = title.ifBlank { null },
+                                    description = description.ifBlank { null },
+                                    avatar = BotAvatarMeta(shape = shape, color = color, image_url = cleanImage),
+                                )
+                            if (gateway != null) {
+                                try {
+                                    wsClientConfigureBot(
+                                        createdName,
+                                        botMeta,
+                                        soul = composeBotSoul(createdName, title, description),
+                                        gateway = gateway,
+                                    )
+                                    syncAvatarAsset(
+                                        createdName,
+                                        cleanImage,
+                                        hadPreviousImage = false,
+                                        gateway = gateway,
+                                    )
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    // Server avatar setup is independent of the mobile icon.
+                                }
+                            }
+                        }
+                        val current = if (pending == null) gateway?.roster() else roster
+                        val profiles =
+                            current?.profiles ?: return@withLock failCreateIcon(R.string.bots_icon_create_retry)
+                        val target =
+                            profiles.singleOrNull { it.name == createdName }
+                                ?: return@withLock failCreateIcon(R.string.bots_icon_create_retry)
+                        val owners = iconOwners(profiles)
+                        val ownIcon = owners.entries.firstOrNull { it.value.name == target.name }?.key
+                        val icon = selection ?: ownIcon ?: BotIcon.entries.firstOrNull { it !in owners }
+                        if (icon != null && icon != ownIcon) {
+                            if (icon in owners) return@withLock failCreateIcon(R.string.bots_icon_taken)
+                            if (gateway?.write(target, icon) == null) {
+                                return@withLock failCreateIcon(R.string.bots_icon_create_retry)
+                            }
+                        }
+                        dismissCreateBot()
+                        true
                     }
-                }
                 loadBots()
-                onSuccess()
-            } else {
-                val err =
-                    (result as? NetworkResult.Failure)?.error?.message
-                        ?: "Failed to create bot"
-                _uiState.update { it.copy(errorMessage = err) }
+                if (success) {
+                    owner?.let { BotIconRoster.changed(it.connectionOwner()) }
+                    withContext(Dispatchers.Main.immediate) { onSuccess() }
+                }
+            } finally {
+                _uiState.update { it.copy(creatingBot = false) }
+            }
+        }
+    }
+
+    private fun failCreateIcon(
+        @StringRes message: Int,
+    ): Boolean {
+        _uiState.update { it.copy(createIconError = message) }
+        return false
+    }
+
+    fun clearEditIconError() {
+        _uiState.update { it.copy(editIconError = null) }
+    }
+
+    fun changeBotIcon(
+        original: ProfileInfo,
+        icon: BotIcon,
+        onSuccess: () -> Unit,
+    ) {
+        if (_uiState.value.savingIcon) return
+        val owner = AuthManager.currentDataScope()
+        val initialState = _uiState.value
+        val expectedInstall = initialState.iconInstallId
+        _uiState.update { it.copy(savingIcon = true, editIconError = null) }
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                val error =
+                    BotIconRoster.lock.withLock {
+                        if (AuthManager.currentDataScope() != owner ||
+                            owner?.connectionOwner() != initialState.connectionOwner
+                        ) {
+                            return@withLock R.string.bots_icon_roster_unavailable
+                        }
+                        val gateway = owner?.let(::BotIconGateway)
+                        val roster = gateway?.roster()
+                        if (roster == null || roster.install_id != expectedInstall) {
+                            return@withLock R.string.bots_icon_roster_unavailable
+                        }
+                        val target =
+                            findIconEditTarget(original, roster.profiles)
+                                ?: return@withLock R.string.bots_icon_stale
+                        val occupiedBy = iconOwners(roster.profiles)[icon]?.name
+                        when {
+                            occupiedBy == target.name -> null
+                            occupiedBy != null -> R.string.bots_icon_taken
+                            gateway.write(target, icon) == null -> R.string.bots_icon_save_failed
+                            else -> null
+                        }
+                    }
+                _uiState.update { it.copy(editIconError = error) }
+                loadBots()
+                if (error == null) {
+                    owner?.let { BotIconRoster.changed(it.connectionOwner()) }
+                    withContext(Dispatchers.Main.immediate) { onSuccess() }
+                }
+            } finally {
+                _uiState.update { it.copy(savingIcon = false) }
             }
         }
     }
@@ -655,9 +892,16 @@ class BotsViewModel(
         onSuccess: () -> Unit,
     ) {
         viewModelScope.launch(ioDispatcher) {
-            val result = safeApiCall { ApiClient.hermesApi.deleteProfile(name) }
+            val owner = AuthManager.currentDataScope()
+            val api = ApiClient.hermesApi
+            val result =
+                BotIconRoster.lock.withLock {
+                    if (AuthManager.currentDataScope() != owner) return@launch
+                    safeApiCall { api.deleteProfile(name, owner) }
+                }
             if (result is NetworkResult.Success) {
                 loadBots()
+                owner?.let { BotIconRoster.changed(it.connectionOwner()) }
                 onSuccess()
             } else {
                 val err =
@@ -823,6 +1067,7 @@ class BotsViewModel(
         name: String,
         meta: BotRosterMeta,
         soul: String? = null,
+        gateway: BotIconGateway? = null,
     ) {
         val metaMap =
             buildMap<String, Any> {
@@ -846,35 +1091,43 @@ class BotsViewModel(
                 }
             }
 
-        rpcCaller.call(
-            RpcMethods.PROFILES_CONFIGURE,
+        val params =
             ProfilesConfigureParams(
                 name = name,
                 uiMeta = mapOf("hermes-bots" to metaMap).toJsonObject(),
                 soul = soul,
-            ),
-        )
+            )
+        if (gateway != null) {
+            gateway.call(RpcMethods.PROFILES_CONFIGURE, params)
+        } else {
+            rpcCaller.call(RpcMethods.PROFILES_CONFIGURE, params)
+        }
     }
 
     private suspend fun syncAvatarAsset(
         name: String,
         imageUrl: String?,
         hadPreviousImage: Boolean,
+        gateway: BotIconGateway? = null,
     ) {
-        when {
-            imageUrl != null && imageUrl.startsWith("data:") -> {
-                rpcCaller.call(
-                    RpcMethods.PROFILES_SET_ASSET,
-                    ProfilesSetAssetParams(name = name, asset = "avatar", data = imageUrl),
-                )
-            }
+        val params =
+            when {
+                imageUrl != null && imageUrl.startsWith("data:") -> {
+                    ProfilesSetAssetParams(name = name, asset = "avatar", data = imageUrl)
+                }
 
-            imageUrl == null && hadPreviousImage -> {
-                rpcCaller.call(
-                    RpcMethods.PROFILES_SET_ASSET,
-                    ProfilesSetAssetParams(name = name, asset = "avatar", clear = true),
-                )
+                imageUrl == null && hadPreviousImage -> {
+                    ProfilesSetAssetParams(name = name, asset = "avatar", clear = true)
+                }
+
+                else -> {
+                    return
+                }
             }
+        if (gateway != null) {
+            gateway.call(RpcMethods.PROFILES_SET_ASSET, params)
+        } else {
+            rpcCaller.call(RpcMethods.PROFILES_SET_ASSET, params)
         }
     }
 

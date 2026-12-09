@@ -50,6 +50,8 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.m57.hermescontrol.data.model.BotAvatarMeta
+import com.m57.hermescontrol.data.model.BotIcon
+import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.theme.StatusGreen
 import com.m57.hermescontrol.theme.parseHexColor
 
@@ -68,6 +70,8 @@ fun BotAvatar(
     size: Dp = 40.dp,
     isActive: Boolean = false,
     showPresence: Boolean = true,
+    mobileIcon: BotIcon? = null,
+    mobileIconDescription: String? = null,
 ) {
     val shape = remember(avatar?.shape, size) { resolveAvatarShape(avatar?.shape, size) }
     val fallbackColor = MaterialTheme.colorScheme.primaryContainer
@@ -87,57 +91,61 @@ fun BotAvatar(
                 .testTag("bot_avatar_$name"),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .background(bgColor),
-            contentAlignment = Alignment.Center,
-        ) {
-            val inlineBitmap =
-                remember(imageUrl) {
-                    if (imageUrl != null && imageUrl.startsWith("data:")) {
-                        decodeDataUriBitmap(imageUrl)
-                    } else {
-                        null
+        if (mobileIcon != null) {
+            MobileBotIcon(mobileIcon, Modifier, size, mobileIconDescription)
+        } else {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .clip(shape)
+                        .background(bgColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                val inlineBitmap =
+                    remember(imageUrl) {
+                        if (imageUrl != null && imageUrl.startsWith("data:")) {
+                            decodeDataUriBitmap(imageUrl)
+                        } else {
+                            null
+                        }
                     }
+                if (inlineBitmap != null) {
+                    Image(
+                        bitmap = inlineBitmap,
+                        contentDescription = name,
+                        contentScale = ContentScale.Crop,
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (imageUrl != null) {
+                    AsyncImage(
+                        model =
+                            ImageRequest
+                                .Builder(LocalContext.current)
+                                .data(imageUrl)
+                                .crossfade(true)
+                                .build(),
+                        contentDescription = name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (iconVector != null) {
+                    Icon(
+                        imageVector = iconVector,
+                        contentDescription = name,
+                        tint = contentColor,
+                        modifier = Modifier.size(size * 0.55f),
+                    )
+                } else {
+                    val initials = remember(name) { extractInitials(name) }
+                    Text(
+                        text = initials,
+                        color = contentColor,
+                        fontSize = (size.value * 0.4f).sp,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
-            if (inlineBitmap != null) {
-                Image(
-                    bitmap = inlineBitmap,
-                    contentDescription = name,
-                    contentScale = ContentScale.Crop,
-                    filterQuality = FilterQuality.None,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else if (imageUrl != null) {
-                AsyncImage(
-                    model =
-                        ImageRequest
-                            .Builder(LocalContext.current)
-                            .data(imageUrl)
-                            .crossfade(true)
-                            .build(),
-                    contentDescription = name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else if (iconVector != null) {
-                Icon(
-                    imageVector = iconVector,
-                    contentDescription = name,
-                    tint = contentColor,
-                    modifier = Modifier.size(size * 0.55f),
-                )
-            } else {
-                val initials = remember(name) { extractInitials(name) }
-                Text(
-                    text = initials,
-                    color = contentColor,
-                    fontSize = (size.value * 0.4f).sp,
-                    fontWeight = FontWeight.Bold,
-                )
             }
         }
 
@@ -241,4 +249,10 @@ fun extractInitials(name: String): String {
         clean.length >= 2 -> clean.take(2).uppercase()
         else -> clean.take(1).uppercase()
     }
+}
+
+internal fun ProfileInfo.resolvedBotAvatar(urls: Map<String, String>): BotAvatarMeta? {
+    val fetched = urls[name]?.takeIf { it.isNotBlank() }
+    val meta = botMeta()?.avatar
+    return if (fetched != null) (meta ?: BotAvatarMeta()).copy(image_url = fetched) else meta
 }

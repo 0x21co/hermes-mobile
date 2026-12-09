@@ -2479,4 +2479,22 @@
     <string name="chat_reasoning_section">REASONING</string>
     <string name="chat_reasoning_always_on">Reasoning immer aktiv</string>
     <string name="chat_reasoning_unsupported">kein Reasoning-Parameter für dieses Modell</string>
+    <string name="bots_icon_change">Icon ändern</string>
+    <string name="bots_icon_automatic">Erstes freies Icon</string>
+    <string name="bots_icon_occupied">Belegt von %1$s</string>
+    <string name="bots_icon_exhausted">Alle sechs Icons sind belegt. Bots ohne eigenes Icon zeigen ihren Server-Avatar.</string>
+    <string name="bots_icon_taken">Dieses Icon ist inzwischen belegt. Wähle ein freies Icon.</string>
+    <string name="bots_icon_roster_unavailable">Die Icon-Liste ist nicht verfügbar. Stelle die Verbindung wieder her oder aktualisiere die Liste.</string>
+    <string name="bots_icon_refresh_failed">Einige Bot-Icons konnten nicht zugewiesen werden. Tippe hier, um es erneut zu versuchen.</string>
+    <string name="bots_icon_create_retry">Der Bot wurde erstellt. Das Icon konnte nicht gespeichert werden. Du kannst die Zuweisung hier wiederholen.</string>
+    <string name="bots_icon_save_failed">Das Icon konnte nicht gespeichert werden. Wähle es erneut, um es noch einmal zu versuchen.</string>
+    <string name="bots_icon_stale">Dieser Bot wurde seit dem Öffnen der Auswahl geändert. Prüfe die aktualisierte Liste und versuche es erneut.</string>
+    <string name="bots_icon_retry">Icon erneut zuweisen</string>
+    <string name="bots_icon_paper_fold">Papierfalte</string>
+    <string name="bots_icon_orange_spiral">Orangefarbene Spirale</string>
+    <string name="bots_icon_emerald_ribbon">Smaragdgrünes Band</string>
+    <string name="bots_icon_yellow_star">Gelber Stern</string>
+    <string name="bots_icon_blue_wave">Blaue Welle</string>
+    <string name="bots_icon_ultraviolet_gem">Ultravioletter Edelstein</string>
+    <string name="bots_icon_conflict">Ein anderer Bot hat dasselbe Icon beansprucht. Wähle ein freies Icon, um den Konflikt zu beheben.</string>
 </resources>

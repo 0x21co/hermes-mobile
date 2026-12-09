@@ -1,10 +1,16 @@
 package com.m57.hermescontrol.ui.bots
 
+import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.DataScope
+import com.m57.hermescontrol.data.model.BOT_ICON_META_KEY
 import com.m57.hermescontrol.data.model.BotAvatarMeta
+import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.BotRosterMeta
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.model.ProfilesResponse
+import com.m57.hermescontrol.data.model.iconMetadataFor
+import com.m57.hermescontrol.data.model.iconRevision
 import com.m57.hermescontrol.data.remote.ApiClient
 import com.m57.hermescontrol.data.remote.HermesApiService
 import com.m57.hermescontrol.data.ws.HermesWsClient
@@ -15,10 +21,13 @@ import com.m57.hermescontrol.data.ws.contract.PetGalleryResult
 import com.m57.hermescontrol.data.ws.contract.PetThumbParams
 import com.m57.hermescontrol.data.ws.contract.PetThumbResult
 import com.m57.hermescontrol.data.ws.contract.ProfilesConfigureParams
+import com.m57.hermescontrol.data.ws.contract.ProfilesListParams
 import com.m57.hermescontrol.data.ws.contract.ProfilesSetAssetParams
 import com.m57.hermescontrol.data.ws.contract.RpcMethod
+import com.m57.hermescontrol.data.ws.contract.RpcMethods
 import com.m57.hermescontrol.data.ws.contract.TypedRpcCaller
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -30,6 +39,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -257,5 +267,136 @@ class BotsViewModelTest {
                     .map { it.slug },
             )
             assertNull(vm.petPickerState.value.error)
+        }
+
+    private val owner = DataScope("local", "http://example.test", "default")
+
+    private fun mockIconGateway(roster: () -> List<ProfileInfo>) {
+        every { AuthManager.currentDataScope() } returns owner
+        every { HermesWsClient.connectionGeneration } returns 1
+        coEvery {
+            HermesWsClient.callOnSocket(RpcMethods.PROFILES_LIST, ProfilesListParams, owner, 1, any(), true)
+        } answers {
+            Json.encodeToJsonElement(
+                ProfilesResponse.serializer(),
+                ProfilesResponse(roster(), install_id = "test-install"),
+            )
+        }
+        coEvery {
+            HermesWsClient.callOnSocket(RpcMethods.PROFILES_SET_ASSET, any(), owner, 1, any(), true)
+        } returns buildJsonObject {}
+    }
+
+    private fun fakeBot(
+        name: String,
+        icon: BotIcon,
+    ): ProfileInfo {
+        val profile = ProfileInfo(name)
+        return profile.copy(
+            ui_meta = mapOf(BOT_ICON_META_KEY to profile.iconMetadataFor(icon, name)),
+            ui_meta_revisions = mapOf(BOT_ICON_META_KEY to 1),
+        )
+    }
+
+    private fun applied(success: Boolean): JsonObject =
+        buildJsonObject {
+            put("applied", buildJsonObject { put("ui_meta", JsonPrimitive(success)) })
+        }
+
+    @Test
+    fun retryAfterRejectedIconWriteDoesNotRecreateBot() =
+        runTest(testDispatcher) {
+            var roster = listOf(fakeBot("default", BotIcon.PAPER_FOLD))
+            mockIconGateway { roster }
+            coEvery { api.createProfile(any(), owner) } answers {
+                roster = roster + ProfileInfo("new-bot")
+                Response.success(Unit)
+            }
+            var failIconWrite = true
+            coEvery {
+                HermesWsClient.callOnSocket(RpcMethods.PROFILES_CONFIGURE, any(), owner, 1, any(), true)
+            } answers {
+                val params = secondArg<ProfilesConfigureParams>()
+                val iconMeta = params.uiMeta?.get(BOT_ICON_META_KEY)
+                when {
+                    iconMeta == null -> {
+                        applied(true)
+                    }
+
+                    failIconWrite -> {
+                        applied(false)
+                    }
+
+                    else -> {
+                        assertEquals(mapOf(BOT_ICON_META_KEY to 0), params.uiMetaExpectedRevisions)
+                        roster =
+                            roster.map {
+                                if (it.name == "new-bot") fakeBot(it.name, BotIcon.BLUE_WAVE) else it
+                            }
+                        applied(true)
+                    }
+                }
+            }
+
+            val vm = BotsViewModel(ioDispatcher = testDispatcher, autoLoad = false)
+            vm.loadBots()
+            advanceUntilIdle()
+            var completed = 0
+
+            vm.createBot("New-Bot", "", "", "circle", "#4F46E5", null, BotIcon.BLUE_WAVE) { completed++ }
+            advanceUntilIdle()
+            assertEquals(0, completed)
+            assertEquals("new-bot", vm.uiState.value.createdBotName)
+            assertEquals(R.string.bots_icon_create_retry, vm.uiState.value.createIconError)
+            assertNull(vm.uiState.value.iconFor("new-bot"))
+
+            failIconWrite = false
+            vm.createBot("New-Bot", "", "", "circle", "#4F46E5", null, BotIcon.BLUE_WAVE) { completed++ }
+            advanceUntilIdle()
+            coVerify(exactly = 1) { api.createProfile(any(), owner) }
+            assertEquals(1, completed)
+            assertEquals(BotIcon.BLUE_WAVE, vm.uiState.value.iconFor("new-bot"))
+        }
+
+    @Test
+    fun twoScreensCannotAssignTheSameFreeIcon() =
+        runTest(testDispatcher) {
+            val one = fakeBot("one", BotIcon.PAPER_FOLD)
+            val two = fakeBot("two", BotIcon.ORANGE_SPIRAL)
+            var roster = listOf(one, two)
+            mockIconGateway { roster }
+            coEvery {
+                HermesWsClient.callOnSocket(RpcMethods.PROFILES_CONFIGURE, any(), owner, 1, any(), true)
+            } answers {
+                val params = secondArg<ProfilesConfigureParams>()
+                roster =
+                    roster.map {
+                        if (it.name == params.name) {
+                            it.copy(
+                                ui_meta = params.uiMeta,
+                                ui_meta_revisions = mapOf(BOT_ICON_META_KEY to it.iconRevision + 1),
+                            )
+                        } else {
+                            it
+                        }
+                    }
+                applied(true)
+            }
+
+            val first = BotsViewModel(ioDispatcher = testDispatcher, autoLoad = false)
+            val second = BotsViewModel(ioDispatcher = testDispatcher, autoLoad = false)
+            first.loadBots()
+            second.loadBots()
+            advanceUntilIdle()
+
+            var successes = 0
+            first.changeBotIcon(one, BotIcon.BLUE_WAVE) { successes++ }
+            second.changeBotIcon(two, BotIcon.BLUE_WAVE) { successes++ }
+            advanceUntilIdle()
+
+            assertEquals(1, successes)
+            assertEquals("one", iconOwners(roster)[BotIcon.BLUE_WAVE]?.name)
+            assertEquals(R.string.bots_icon_taken, second.uiState.value.editIconError)
+            assertEquals(BotIcon.ORANGE_SPIRAL, second.uiState.value.iconFor("two"))
         }
 }

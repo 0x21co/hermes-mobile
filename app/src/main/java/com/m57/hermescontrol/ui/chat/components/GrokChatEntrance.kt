@@ -17,14 +17,10 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.m57.hermescontrol.theme.GrokCanvas
-import com.m57.hermescontrol.theme.GrokInk
-import com.m57.hermescontrol.theme.GrokMuted
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -33,6 +29,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.theme.GrokCanvas
+import com.m57.hermescontrol.theme.GrokInk
+import com.m57.hermescontrol.theme.GrokMuted
+import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 
 /**
  * Empty-chat entrance: centered agenda title, the existing composer, and

@@ -48,6 +48,7 @@ import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.ws.contract.PetGalleryEntry
 import com.m57.hermescontrol.theme.parseHexColor
 import com.m57.hermescontrol.ui.common.BotAvatar
+import com.m57.hermescontrol.ui.common.MobileBotIcon
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
 import com.m57.hermescontrol.ui.common.ExpressiveOutlinedButton as OutlinedButton
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
@@ -74,6 +75,8 @@ fun EditBotBottomSheet(
     onDismiss: () -> Unit,
     onSave: (title: String, description: String, shape: String, color: String, imageUrl: String?) -> Unit,
     onDelete: () -> Unit,
+    state: BotsUiState,
+    onChangeIcon: () -> Unit,
     onEditModel: () -> Unit = {},
     petPickerState: PetAvatarPickerState = PetAvatarPickerState(),
     onLoadPetOptions: () -> Unit = {},
@@ -160,7 +163,15 @@ fun EditBotBottomSheet(
                 fontWeight = FontWeight.Bold,
             )
 
-            // Live Avatar Preview Header
+            val icon = state.iconFor(bot.name)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) MobileBotIcon(icon, Modifier, 48.dp)
+                TextButton(onClick = onChangeIcon) {
+                    Text(stringResource(R.string.bots_icon_change))
+                }
+            }
+
+            // Server avatar preview
             Box(
                 modifier =
                     Modifier

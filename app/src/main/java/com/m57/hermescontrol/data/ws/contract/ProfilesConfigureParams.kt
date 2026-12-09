@@ -13,6 +13,7 @@ data class ProfilesConfigureParams(
     @SerialName("name") val name: String? = null,
     @SerialName("ui_meta") val uiMeta: JsonObject? = null,
     @SerialName("soul") val soul: String? = null,
+    @SerialName("ui_meta_expected_revisions") val uiMetaExpectedRevisions: Map<String, Int>? = null,
 )
 
 /**

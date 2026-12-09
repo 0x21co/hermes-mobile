@@ -66,6 +66,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.AlertDialog
+import com.m57.hermescontrol.data.model.BotAvatarMeta
+import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -76,6 +78,7 @@ import com.m57.hermescontrol.ui.common.HermesTooltip
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
+import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.model.components.ModelPickerDialog
 import kotlinx.coroutines.launch
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
@@ -93,9 +96,10 @@ fun BotsScreen(
     val petPickerState by viewModel.petPickerState.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = state.selectedTab.ordinal) { BotsTab.entries.size }
     var isSearchActive by remember { mutableStateOf(false) }
-    var showCreateDialog by remember { mutableStateOf(false) }
+    var showCreateDialog by remember(state.connectionOwner) { mutableStateOf(false) }
     var showCreateGroupDialog by remember { mutableStateOf(false) }
-    var editingBot by remember { mutableStateOf<ProfileInfo?>(null) }
+    var editingBot by remember(state.connectionOwner, state.iconInstallId) { mutableStateOf<ProfileInfo?>(null) }
+    var showIconPicker by remember(state.connectionOwner, state.iconInstallId) { mutableStateOf(false) }
     var modelEditingBot by remember { mutableStateOf<ProfileInfo?>(null) }
     var disbandingGroup by remember { mutableStateOf<GroupInfo?>(null) }
     val scope = rememberCoroutineScope()
@@ -153,9 +157,15 @@ fun BotsScreen(
         )
     }
 
-    editingBot?.let { bot ->
+    editingBot?.let { original ->
+        val bot = findIconProfile(original, state.profiles) ?: original
         EditBotBottomSheet(
             bot = bot,
+            state = state,
+            onChangeIcon = {
+                viewModel.clearEditIconError()
+                showIconPicker = true
+            },
             onDismiss = { editingBot = null },
             onSave = { title, description, shape, color, imageUrl ->
                 viewModel.updateBotMeta(bot.name, title, description, shape, color, imageUrl) {
@@ -180,6 +190,21 @@ fun BotsScreen(
         )
     }
 
+    if (showIconPicker) {
+        editingBot?.let { original ->
+            val bot = findIconProfile(original, state.profiles) ?: original
+            BotIconPickerDialog(
+                state = state,
+                ownName = bot.name,
+                selected = state.iconFor(bot.name),
+                onSelect = { icon ->
+                    if (icon != null) viewModel.changeBotIcon(bot, icon) { showIconPicker = false }
+                },
+                onDismiss = { showIconPicker = false },
+            )
+        }
+    }
+
     modelEditingBot?.let { bot ->
         ModelPickerDialog(
             providers = state.modelProviders,
@@ -198,9 +223,13 @@ fun BotsScreen(
 
     if (showCreateDialog) {
         CreateBotDialog(
-            onDismiss = { showCreateDialog = false },
-            onCreate = { name, title, description, shape, color, imageUrl ->
-                viewModel.createBot(name, title, description, shape, color, imageUrl) {
+            state = state,
+            onDismiss = {
+                viewModel.dismissCreateBot()
+                showCreateDialog = false
+            },
+            onCreate = { name, title, description, shape, color, imageUrl, icon ->
+                viewModel.createBot(name, title, description, shape, color, imageUrl, icon) {
                     showCreateDialog = false
                 }
             },
@@ -428,6 +457,13 @@ fun BotsScreen(
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         val activeNowNames = state.activeNowBots.mapTo(HashSet()) { it.name }
+                                        state.iconRefreshError?.let { error ->
+                                            item {
+                                                TextButton(onClick = { viewModel.loadBots(isRefresh = true) }) {
+                                                    Text(stringResource(error))
+                                                }
+                                            }
+                                        }
 
                                         items(
                                             items = state.displayProfiles,
@@ -435,6 +471,8 @@ fun BotsScreen(
                                         ) { profile ->
                                             BotCard(
                                                 profile = profile,
+                                                mobileIcon = state.iconFor(profile.name),
+                                                avatar = profile.resolvedBotAvatar(state.avatarDataUrls),
                                                 isActiveProfile = profile.name == state.activeProfileName,
                                                 isActiveNow = profile.name in activeNowNames,
                                                 onClick = {
@@ -521,8 +559,9 @@ internal fun BotCard(
     onClick: () -> Unit,
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
+    mobileIcon: BotIcon? = null,
+    avatar: BotAvatarMeta? = profile.botMeta()?.avatar,
 ) {
-    val botMeta = profile.botMeta()
     val isHidden = profile.isHidden
 
     Card(
@@ -552,10 +591,11 @@ internal fun BotCard(
         ) {
             BotAvatar(
                 name = profile.name,
-                avatar = botMeta?.avatar,
+                avatar = avatar,
                 size = 44.dp,
                 isActive = isActiveProfile || isActiveNow,
                 showPresence = true,
+                mobileIcon = mobileIcon,
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {

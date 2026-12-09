@@ -2746,4 +2746,22 @@
     <string name="pet_manage_remove_title">%1$s %2$s?</string>
     <string name="pet_manage_delete_body">This permanently deletes %1$s from this gateway profile.</string>
     <string name="pet_manage_uninstall_body">Uninstall %1$s from this profile? You can re-adopt it from the gallery anytime.</string>
+    <string name="bots_icon_change">Change icon</string>
+    <string name="bots_icon_automatic">First available icon</string>
+    <string name="bots_icon_occupied">Used by %1$s</string>
+    <string name="bots_icon_exhausted">All six icons are in use. Bots without one use their server avatar.</string>
+    <string name="bots_icon_taken">Another bot now uses this icon. Choose a free icon.</string>
+    <string name="bots_icon_roster_unavailable">The bot icon list is unavailable. Reconnect or refresh to try again.</string>
+    <string name="bots_icon_refresh_failed">Some bot icons could not be assigned. Tap to retry.</string>
+    <string name="bots_icon_create_retry">The bot was created, but its icon could not be saved. You can retry the icon assignment here.</string>
+    <string name="bots_icon_save_failed">Could not save the icon. Choose it again to retry.</string>
+    <string name="bots_icon_stale">This bot changed since you opened the picker. Check the refreshed list and try again.</string>
+    <string name="bots_icon_retry">Retry icon assignment</string>
+    <string name="bots_icon_paper_fold">Paper fold</string>
+    <string name="bots_icon_orange_spiral">Orange spiral</string>
+    <string name="bots_icon_emerald_ribbon">Emerald ribbon</string>
+    <string name="bots_icon_yellow_star">Yellow star</string>
+    <string name="bots_icon_blue_wave">Blue wave</string>
+    <string name="bots_icon_ultraviolet_gem">Ultraviolet gemstone</string>
+    <string name="bots_icon_conflict">Another bot has the same icon claim. Choose a free icon to resolve the conflict.</string>
 </resources>

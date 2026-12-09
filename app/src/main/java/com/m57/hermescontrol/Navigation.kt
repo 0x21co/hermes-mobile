@@ -149,7 +149,8 @@ private fun appEntryProvider(
     }
 
     entry<GrokHomeScreen> {
-        com.m57.hermescontrol.ui.grok.GrokHome(onOpenDrawer = openDrawer)
+        com.m57.hermescontrol.ui.grok
+            .GrokHome(onOpenDrawer = openDrawer)
     }
 
     entry<AddGatewayScreen> {
