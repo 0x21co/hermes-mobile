@@ -452,9 +452,12 @@ fun ChatScreen(
     // messages, streaming, thinking, subagent cards, and clarify prompts
     // (issue #682). Replaces the old item-count heuristic that ignored the
     // streaming tail.
+    val displayedMessagesSize = displayedMessages.size
+    val displayedMessagesLastId = displayedMessages.lastOrNull()?.id
     LaunchedEffect(
         timelineState.isHistorical,
-        displayedMessages,
+        displayedMessagesSize,
+        displayedMessagesLastId,
         streamingState.streamingMessage,
         streamingState.isThinking,
         state.subagentIndicators,
@@ -474,7 +477,7 @@ fun ChatScreen(
                     subagentIndicators = state.subagentIndicators,
                     clarifyRequest = state.clarifyRequest,
                 ),
-            messageCount = displayedMessages.size,
+            messageCount = displayedMessagesSize,
         )
     }
     LaunchedEffect(timelineState.historyAnchorRowId) {
@@ -482,7 +485,7 @@ fun ChatScreen(
             scrollController.jumpToHistoryStart()
         }
     }
-    val showScrollToBottom by remember(timelineState.isHistorical, displayedMessages) {
+    val showScrollToBottom by remember(timelineState.isHistorical, displayedMessagesSize) {
         derivedStateOf {
             !timelineState.isHistorical && scrollController.showFab(displayedMessages.isNotEmpty())
         }

@@ -15,18 +15,37 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
+import kotlinx.coroutines.delay
 
 /** Full-screen semi-transparent overlay shown during initial session load. */
 @Composable
 fun ChatLoadingOverlay(isLoading: Boolean) {
+    var showLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isLoading) {
+        if (isLoading) {
+            // Cached transcripts normally arrive within this window. Avoid a
+            // one-frame spinner/overlay when switching between already-known chats.
+            delay(250)
+            showLoading = true
+        } else {
+            showLoading = false
+        }
+    }
+
     AnimatedVisibility(
-        visible = isLoading,
+        visible = showLoading,
         enter = fadeIn(),
         exit = fadeOut(),
         modifier = Modifier.fillMaxSize(),
