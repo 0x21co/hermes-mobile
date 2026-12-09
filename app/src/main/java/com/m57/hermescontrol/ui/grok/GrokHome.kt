@@ -292,7 +292,7 @@ private fun BotRow(
             modifier =
                 Modifier
                     .weight(1f)
-                    .padding(start = 8.dp, end = 12.dp),
+                    .padding(start = 4.dp, end = 12.dp),
         ) {
             Text(
                 text = profile.effectiveTitle,
