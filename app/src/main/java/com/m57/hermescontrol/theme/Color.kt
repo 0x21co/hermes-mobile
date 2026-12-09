@@ -96,7 +96,7 @@ fun parseProjectColor(raw: String?): Color? {
 val GlyphWhite = Color(0xFFFFFFFF)
 
 // Grok Bot shell: black canvas, gray chips, white ink. The home and chat use these directly.
-val GrokCanvas = Color(0xFF000000)
+val GrokCanvas = Color(0xFF101114)
 val GrokChatCanvas = Color(0xFF141416)
 val GrokInk = Color(0xFFFFFFFF)
 val GrokMuted = Color(0xFF8E8E93)

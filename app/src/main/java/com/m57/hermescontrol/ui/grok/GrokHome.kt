@@ -284,7 +284,7 @@ private fun BotRow(
         BotAvatar(
             name = profile.effectiveTitle,
             avatar = avatar,
-            size = 70.dp,
+            size = 81.dp,
             showPresence = false,
             mobileIcon = mobileIcon,
         )
@@ -292,12 +292,12 @@ private fun BotRow(
             modifier =
                 Modifier
                     .weight(1f)
-                    .padding(horizontal = 12.dp),
+                    .padding(start = 8.dp, end = 12.dp),
         ) {
             Text(
                 text = profile.effectiveTitle,
                 color = GrokInk,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
