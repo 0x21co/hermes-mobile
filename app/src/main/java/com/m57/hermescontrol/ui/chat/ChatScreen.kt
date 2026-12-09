@@ -16,6 +16,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -107,7 +111,9 @@ import com.m57.hermescontrol.launchExternalActivityWithLease
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.share.ShareInbox
 import com.m57.hermescontrol.theme.LocalChatFontScale
+import com.m57.hermescontrol.theme.GrokChatCanvas
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.grokBot
 import com.m57.hermescontrol.theme.chatFontScaleForIndex
 import com.m57.hermescontrol.theme.chatFontScaleIndex
 import com.m57.hermescontrol.ui.chat.artifacts.ArtifactModel
@@ -115,7 +121,9 @@ import com.m57.hermescontrol.ui.chat.artifacts.ArtifactPreviewDialog
 import com.m57.hermescontrol.ui.chat.components.ChatAppUpdateSection
 import com.m57.hermescontrol.ui.chat.components.ChatConnectionBanner
 import com.m57.hermescontrol.ui.chat.components.ChatHistoryWindowBanner
+import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.chat.components.ChatInputBar
+import com.m57.hermescontrol.ui.chat.components.GrokChatEntrance
 import com.m57.hermescontrol.ui.chat.components.ChatLifecycleEffects
 import com.m57.hermescontrol.ui.chat.components.ChatLoadingOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatOverflowMenuContent
@@ -145,6 +153,7 @@ import com.m57.hermescontrol.ui.chat.components.SubagentInspectionSheet
 import com.m57.hermescontrol.ui.chat.components.TaskProgressChip
 import com.m57.hermescontrol.ui.chat.components.activeConnectionProfile
 import com.m57.hermescontrol.ui.chat.components.appendSharedComposerDraft
+import com.m57.hermescontrol.ui.chat.components.composerModelLabel
 import com.m57.hermescontrol.ui.chat.components.connectionDisplayName
 import com.m57.hermescontrol.ui.chat.components.pinchToChatFontScale
 import com.m57.hermescontrol.ui.chat.components.rememberChatImagePaste
@@ -163,6 +172,7 @@ import com.m57.hermescontrol.ui.common.ActionProgressDialog
 import com.m57.hermescontrol.ui.common.AutoScrollingTitleText
 import com.m57.hermescontrol.ui.common.CredentialWarningBanner
 import com.m57.hermescontrol.ui.common.HermesIconButton
+import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.HermesUpdateConfirmationDialog
 import com.m57.hermescontrol.ui.common.NavIcon
@@ -650,6 +660,19 @@ fun ChatScreen(
     var showTitleActions by remember(dataScope, savedSessionId) { mutableStateOf(false) }
     val canCloseSession = !state.isMainTurnBusy && !state.isAgentTyping && !state.isSending
 
+    val botsViewModel: BotsViewModel = viewModel { BotsViewModel() }
+    val botsState by botsViewModel.uiState.collectAsStateWithLifecycle()
+    val headerBot =
+        botsState.profiles.firstOrNull { it.name == botsState.activeProfileName }
+            ?: botsState.profiles.firstOrNull { it.is_default == true }
+    val headerAvatar =
+        headerBot?.let { bot ->
+            val fetched = botsState.avatarDataUrls[bot.name]
+            val meta = bot.botMeta()?.avatar
+            if (!fetched.isNullOrBlank()) (meta ?: com.m57.hermescontrol.data.model.BotAvatarMeta()).copy(image_url = fetched) else meta
+        }
+    val agentName by AgentDisplayName.current.collectAsStateWithLifecycle()
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme.grokBot(GrokChatCanvas)) {
     HermesScaffold(
         showConnectionBanner = false,
         modifier = modifier,
@@ -657,7 +680,15 @@ fun ChatScreen(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // #1747: an untitled chat shows the active profile's agent name.
-                val agentName by AgentDisplayName.current.collectAsStateWithLifecycle()
+                if (headerAvatar != null || headerBot != null) {
+                    BotAvatar(
+                        name = headerBot?.effectiveTitle ?: agentName,
+                        avatar = headerAvatar,
+                        size = 28.dp,
+                        showPresence = false,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 Box(modifier = Modifier.weight(1f)) {
                     AutoScrollingTitleText(
                         text = state.chatTitle.ifBlank { agentName },
@@ -676,6 +707,28 @@ fun ChatScreen(
                         onRenamed = viewModel::onChatTitleRenamed,
                         onArchived = viewModel::onChatArchived,
                     )
+                }
+                // Model label (spec point 10): small, tappable, opens the in-session
+                // model picker without leaving the chat (issue #589).
+                val headerModelLabel =
+                    state.currentSessionModel?.takeIf { it.isNotBlank() }?.let { model ->
+                        composerModelLabel(model, showProvider = state.showModelProvider)
+                    }
+                if (headerModelLabel != null) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable(onClick = viewModel::openModelPicker),
+                    ) {
+                        Text(
+                            text = headerModelLabel,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 // Connection status dot — red when offline, hidden when connected
                 if (!state.isConnected) {
@@ -708,7 +761,16 @@ fun ChatScreen(
                 }
             }
         },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        navigationIcon =
+            NavIcon.Back {
+                val pending = NavigationController.chatReturnScreen
+                if (pending != null) {
+                    NavigationController.consumeChatReturnScreen()
+                    NavigationController.navigateTo(pending)
+                } else {
+                    NavigationController.navigateTo(com.m57.hermescontrol.GrokHomeScreen)
+                }
+            },
         snackbarHost = {
             SnackbarHost(snackbarHostState, modifier = Modifier.imePadding()) { data ->
                 val statusColors = LocalHermesStatusColors.current
@@ -731,6 +793,26 @@ fun ChatScreen(
                 imageVector = Icons.Filled.Add,
                 label = stringResource(R.string.content_desc_new_chat),
                 onClick = { viewModel.createNewSession() },
+            )
+            HermesIconButton(
+                imageVector = Icons.Filled.PlayArrow,
+                label = stringResource(R.string.grok_play),
+                onClick = {
+                    val message =
+                        displayedMessages.lastOrNull {
+                            it.role == MessageRole.ASSISTANT && it.content.isNotBlank()
+                        }
+                    if (message != null) {
+                        val scopeKey = "${dataScope?.inMemoryKey(localKey = activeSessionId ?: "none")}"
+                        speechController.toggle(
+                            SpeechRequest(
+                                scopeKey = scopeKey,
+                                messageId = message.id,
+                                text = SpeechText.stripMarkdownForSpeech(message.content),
+                            ),
+                        )
+                    }
+                },
             )
 
             // Session actions overflow menu (issue #1091, #1886)
@@ -831,11 +913,80 @@ fun ChatScreen(
             }
         },
     ) { _ ->
+        val showGrokHome = false
+        var starterFocus by remember { mutableStateOf(0) }
+
+        @Composable
+        fun ChatComposerBar(entrance: Boolean) {
+            ChatInputBar(
+                inputState = inputState,
+                receiveContentListener = imagePaste,
+                isReceivingContent = imagePaste.isReceiving,
+                onSend = {
+                    if (!imagePaste.isReceiving && viewModel.sendMessage(inputState.text.toString())) {
+                        composerDraft.accepted()
+                        scrollController.jumpToBottom(animated = true)
+                    }
+                },
+                onMicTap = mediaLaunchers.onMicTap,
+                onMicHoldStart = mediaLaunchers.onMicHoldStart,
+                onMicHoldEnd = mediaLaunchers.onMicHoldEnd,
+                onMicHoldCancel = mediaLaunchers.onMicHoldCancel,
+                onMicLock = mediaLaunchers.onMicLock,
+                isListening = mediaLaunchers.isListening || state.isTranscribingVoiceNote,
+                isRecordingVoice = mediaLaunchers.isRecordingVoice,
+                isVoiceNoteLocked = mediaLaunchers.isVoiceNoteLocked,
+                amplitudeProvider = mediaLaunchers.amplitudeProvider,
+                onStopGeneration = { viewModel.interruptSession() },
+                isAgentTyping = state.isAgentTyping,
+                canInterrupt = state.canInterrupt,
+                isConnected = state.isConnected,
+                isSessionReady = (state.isSessionReady || state.isDraftSession) && !timelineState.isHistorical,
+                sessionPreparationFailed = state.resumeError != null,
+                commandCatalog = state.commandCatalog,
+                slashUsageCounts = state.slashUsageCounts,
+                pendingAttachments = state.pendingAttachments,
+                onCameraTap = mediaLaunchers.onCameraTap,
+                onImageTap = mediaLaunchers.onImageTap,
+                onFileTap = mediaLaunchers.onFileTap,
+                onRemoveAttachment = viewModel::removeAttachment,
+                onSendOriginalChange = viewModel::setAttachmentSendOriginal,
+                onPreviewAttachment = { attachment ->
+                    if (attachment.isImage) {
+                        viewingImage =
+                            ImageViewerModel(
+                                model = attachment.uri,
+                                name = attachment.name,
+                                mimeType = attachment.mimeType,
+                            )
+                    }
+                },
+                currentSessionModel = state.currentSessionModel,
+                showModelProvider = state.showModelProvider,
+                reasoningLevel = state.reasoningLevel,
+                reasoningWireLevel = state.reasoningWireLevel,
+                pendingReasoningLevel = state.pendingReasoningLevel,
+                onModelTap = { viewModel.openModelPicker() },
+                onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
+                canDisableReasoning = state.currentModelCapabilities?.can_disable_reasoning,
+                supportsReasoning = state.currentModelCapabilities?.reasoningSupport,
+                reasoningEfforts = state.currentModelCapabilities?.reasoning_efforts,
+                fastMode = state.fastMode,
+                fastSupported = state.currentModelCapabilities?.fast == true,
+                isFastModeChanging = state.isFastModeChanging,
+                onToggleFastMode = { viewModel.toggleFastMode() },
+                entrance = entrance,
+                grokBar = true,
+                askLabel = stringResource(R.string.grok_ask_bot, agentName),
+                focusRequest = if (entrance) starterFocus else 0,
+            )
+        }
+
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(GrokChatCanvas)
                     .imePadding()
                     .wrapContentWidth(Alignment.CenterHorizontally)
                     .widthIn(max = ReadableContentMaxWidth),
@@ -981,6 +1132,16 @@ fun ChatScreen(
                     }
                 }
 
+                if (showGrokHome) {
+                    GrokChatEntrance(
+                        onStarter = { prompt ->
+                            inputState.replaceComposerDraft(prompt)
+                            starterFocus += 1
+                        },
+                    ) {
+                        ChatComposerBar(entrance = true)
+                    }
+                } else {
                 // Full-bleed chat renderer (issue #866) — the single chat
                 // surface since the bubble renderer was removed.
                 FullBleedChatList(
@@ -1141,6 +1302,7 @@ fun ChatScreen(
                             null
                         },
                 )
+                }
             }
 
             // Workspace: pickable until the first message, then a read-only badge (#1527).
@@ -1160,6 +1322,7 @@ fun ChatScreen(
                     viewModel.refreshAccountUsage()
                 }
             }
+            if (!showGrokHome) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1235,6 +1398,7 @@ fun ChatScreen(
                     onResumeQueue = viewModel::resumeQueue,
                 )
             }
+            }
 
             if (state.isReadOnlyTranscript) {
                 Surface(
@@ -1252,68 +1416,8 @@ fun ChatScreen(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                     )
                 }
-            } else {
-                ChatInputBar(
-                    inputState = inputState,
-                    receiveContentListener = imagePaste,
-                    isReceivingContent = imagePaste.isReceiving,
-                    onSend = {
-                        if (!imagePaste.isReceiving && viewModel.sendMessage(inputState.text.toString())) {
-                            composerDraft.accepted()
-                            // Jump only after an accepted send. A readiness race keeps the draft intact.
-                            scrollController.jumpToBottom(animated = true)
-                        }
-                    },
-                    onMicTap = mediaLaunchers.onMicTap,
-                    onMicHoldStart = mediaLaunchers.onMicHoldStart,
-                    onMicHoldEnd = mediaLaunchers.onMicHoldEnd,
-                    onMicHoldCancel = mediaLaunchers.onMicHoldCancel,
-                    onMicLock = mediaLaunchers.onMicLock,
-                    isListening = mediaLaunchers.isListening || state.isTranscribingVoiceNote,
-                    isRecordingVoice = mediaLaunchers.isRecordingVoice,
-                    isVoiceNoteLocked = mediaLaunchers.isVoiceNoteLocked,
-                    amplitudeProvider = mediaLaunchers.amplitudeProvider,
-                    onStopGeneration = { viewModel.interruptSession() },
-                    isAgentTyping = state.isAgentTyping,
-                    canInterrupt = state.canInterrupt,
-                    isConnected = state.isConnected,
-                    // In a draft the composer is enabled although no server session exists.
-                    isSessionReady = (state.isSessionReady || state.isDraftSession) && !timelineState.isHistorical,
-                    sessionPreparationFailed = state.resumeError != null,
-                    commandCatalog = state.commandCatalog,
-                    slashUsageCounts = state.slashUsageCounts,
-                    pendingAttachments = state.pendingAttachments,
-                    onCameraTap = mediaLaunchers.onCameraTap,
-                    onImageTap = mediaLaunchers.onImageTap,
-                    onFileTap = mediaLaunchers.onFileTap,
-                    onRemoveAttachment = viewModel::removeAttachment,
-                    onSendOriginalChange = viewModel::setAttachmentSendOriginal,
-                    onPreviewAttachment = { attachment ->
-                        if (attachment.isImage) {
-                            viewingImage =
-                                ImageViewerModel(
-                                    model = attachment.uri,
-                                    name = attachment.name,
-                                    mimeType = attachment.mimeType,
-                                )
-                        }
-                    },
-                    // Composer toolbar wiring (PR 1)
-                    currentSessionModel = state.currentSessionModel,
-                    showModelProvider = state.showModelProvider,
-                    reasoningLevel = state.reasoningLevel,
-                    reasoningWireLevel = state.reasoningWireLevel,
-                    pendingReasoningLevel = state.pendingReasoningLevel,
-                    onModelTap = { viewModel.openModelPicker() },
-                    onReasoningTap = { level -> viewModel.setReasoningLevel(level) },
-                    canDisableReasoning = state.currentModelCapabilities?.can_disable_reasoning,
-                    supportsReasoning = state.currentModelCapabilities?.reasoningSupport,
-                    reasoningEfforts = state.currentModelCapabilities?.reasoning_efforts,
-                    fastMode = state.fastMode,
-                    fastSupported = state.currentModelCapabilities?.fast == true,
-                    isFastModeChanging = state.isFastModeChanging,
-                    onToggleFastMode = { viewModel.toggleFastMode() },
-                )
+            } else if (!showGrokHome) {
+                ChatComposerBar(entrance = false)
             }
         }
 
@@ -1520,6 +1624,7 @@ fun ChatScreen(
                 onDismiss = { showConnectionSwitcher = false },
             )
         }
+    }
     }
 }
 

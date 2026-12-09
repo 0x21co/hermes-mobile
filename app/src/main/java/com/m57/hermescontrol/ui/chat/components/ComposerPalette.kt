@@ -8,6 +8,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.m57.hermescontrol.theme.GlyphWhite
+import com.m57.hermescontrol.theme.GrokBubble
+import com.m57.hermescontrol.theme.GrokCanvas
+import com.m57.hermescontrol.theme.GrokChip
+import com.m57.hermescontrol.theme.GrokField
+import com.m57.hermescontrol.theme.GrokHairline
+import com.m57.hermescontrol.theme.GrokInk
+import com.m57.hermescontrol.theme.GrokMuted
 
 /**
  * Resolved colors for the chat composer card and its controls.
@@ -73,3 +80,35 @@ internal fun composerPalette(scheme: ColorScheme): ComposerPalette {
 @Composable
 @ReadOnlyComposable
 internal fun composerPalette(): ComposerPalette = composerPalette(MaterialTheme.colorScheme)
+
+/** Dark Grok chat composer: gray pill, white ink, no theme primary. */
+internal fun grokChatPalette(): ComposerPalette =
+    ComposerPalette(
+        card = GrokField,
+        cardBorder = GrokHairline,
+        text = GrokInk,
+        placeholder = GrokMuted,
+        control = GrokChip,
+        onControl = GrokInk,
+        onControlVariant = GrokMuted,
+        action = GrokBubble,
+        onAction = GrokInk,
+    )
+
+/** Warm entrance card kept for the unused empty-state path. */
+internal fun grokEntrancePalette(dark: Boolean): ComposerPalette {
+    val card = if (dark) GrokField else GrokCanvas
+    val ink = if (dark) GrokInk else GrokCanvas
+    val muted = GrokMuted
+    return ComposerPalette(
+        card = card,
+        cardBorder = GrokHairline,
+        text = ink,
+        placeholder = muted,
+        control = GrokChip,
+        onControl = ink,
+        onControlVariant = muted,
+        action = GrokBubble,
+        onAction = GlyphWhite,
+    )
+}

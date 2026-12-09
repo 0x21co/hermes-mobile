@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import androidx.navigation3.runtime.NavKey
 import com.m57.hermescontrol.ChatScreen
+import com.m57.hermescontrol.GrokHomeScreen
 import com.m57.hermescontrol.HistoryScreen
 import com.m57.hermescontrol.LandingScreen
 import com.m57.hermescontrol.PetScreen
@@ -67,6 +68,7 @@ object ProfileLock {
         setOf(
             LandingScreen,
             ChatScreen,
+            GrokHomeScreen,
             HistoryScreen,
             ProjectsScreen,
             SettingsScreen,

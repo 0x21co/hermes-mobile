@@ -106,6 +106,12 @@ object NavigationController {
             return
         }
 
+        if (key == GrokHomeScreen) {
+            stack.clear()
+            stack.add(GrokHomeScreen)
+            return
+        }
+
         if (key == LandingScreen) {
             stack.clear()
             stack.add(LandingScreen)
@@ -114,7 +120,12 @@ object NavigationController {
 
         if (isPrimaryScreen(key)) {
             // Connection management must return to Landing before the first login.
-            val root = if (stack.firstOrNull() == LandingScreen) LandingScreen else ChatScreen
+            val root =
+                when (stack.firstOrNull()) {
+                    LandingScreen -> LandingScreen
+                    GrokHomeScreen -> GrokHomeScreen
+                    else -> ChatScreen
+                }
             stack.clear()
             stack.add(root)
             stack.add(key)
@@ -202,14 +213,26 @@ object NavigationController {
         queueChatNavigation(sessionId, scrollToBottom = true, returnToList = false, scope = scope)
     }
 
-    fun openNewChat(project: ProjectInfo? = null) {
+    fun openNewChat(
+        project: ProjectInfo? = null,
+        returnToList: Boolean = false,
+    ) {
         pendingChatNavigation = null
+        val returnScreen =
+            if (returnToList) {
+                backStack
+                    ?.lastOrNull()
+                    ?.takeIf { it != ChatScreen && (isPrimaryScreen(it) || it == GrokHomeScreen) }
+            } else {
+                null
+            }
         pendingNewChatNavigation =
             PendingNewChatNavigation(
                 requestId = ++nextNewChatNavigationRequestId,
                 project = project,
             )
         navigateTo(ChatScreen)
+        chatReturnScreen = returnScreen
     }
 
     /** #1603: park the action through authentication; never navigate around the login gate. */
@@ -233,7 +256,7 @@ object NavigationController {
             if (returnToList) {
                 backStack
                     ?.lastOrNull()
-                    ?.takeIf { it != ChatScreen && isPrimaryScreen(it) }
+                    ?.takeIf { it != ChatScreen && (isPrimaryScreen(it) || it == GrokHomeScreen) }
             } else {
                 null
             }

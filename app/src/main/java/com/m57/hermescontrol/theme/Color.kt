@@ -94,3 +94,13 @@ fun parseProjectColor(raw: String?): Color? {
 
 /** Pure white glyph for filled accent controls (composer action button) when it is legible on the preset primary. */
 val GlyphWhite = Color(0xFFFFFFFF)
+
+// Grok Bot shell: black canvas, gray chips, white ink. The home and chat use these directly.
+val GrokCanvas = Color(0xFF000000)
+val GrokChatCanvas = Color(0xFF141416)
+val GrokInk = Color(0xFFFFFFFF)
+val GrokMuted = Color(0xFF8E8E93)
+val GrokBubble = Color(0xFF2C2C2E)
+val GrokChip = Color(0xFF1C1C1E)
+val GrokField = Color(0xFF2A2A2C)
+val GrokHairline = Color(0xFF3A3A3C)

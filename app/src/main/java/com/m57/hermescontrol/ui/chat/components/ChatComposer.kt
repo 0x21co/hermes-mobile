@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -141,6 +142,10 @@ fun ChatInputBar(
     onStopGeneration: () -> Unit = {},
     receiveContentListener: ReceiveContentListener? = null,
     isReceivingContent: Boolean = false,
+    entrance: Boolean = false,
+    grokBar: Boolean = false,
+    askLabel: String? = null,
+    focusRequest: Int = 0,
 ) {
     val inputText = inputState.text.toString()
     // Allow sending while the agent is mid-turn or awaiting approval: the
@@ -162,6 +167,12 @@ fun ChatInputBar(
     // exactly as the user left it.
     val inputFocusRequester = remember { FocusRequester() }
     val softwareKeyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(focusRequest) {
+        if (focusRequest > 0) {
+            inputFocusRequester.requestFocus()
+            softwareKeyboard?.show()
+        }
+    }
     var inputFocused by remember { mutableStateOf(false) }
     var restoreInputFocus by remember { mutableStateOf(false) }
     // While a voice note records, the composer's trailing slots must not
@@ -226,7 +237,12 @@ fun ChatInputBar(
     val composerShowSend = if (recording) holdShowSend.value else hasDraft
     val composerCanInterrupt = if (recording) holdCanInterrupt.value else canInterrupt
 
-    val palette = composerPalette()
+    val palette =
+        when {
+            grokBar -> grokChatPalette()
+            entrance -> grokEntrancePalette(isSystemInDarkTheme())
+            else -> composerPalette()
+        }
     BackHandler(enabled = showAttachmentTray) { showAttachmentTray = false }
 
     Box {
@@ -242,9 +258,16 @@ fun ChatInputBar(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 8.dp),
-                shape = MaterialTheme.shapes.large,
-                color = palette.card,
-                border = BorderStroke(width = 1.dp, color = palette.cardBorder),
+                shape =
+                    if (grokBar) {
+                        RoundedCornerShape(18.dp)
+                    } else if (entrance) {
+                        RoundedCornerShape(percent = 50)
+                    } else {
+                        MaterialTheme.shapes.large
+                    },
+                color = if (grokBar) com.m57.hermescontrol.theme.GrokField else palette.card,
+                border = if (grokBar) null else BorderStroke(width = 1.dp, color = palette.cardBorder),
             ) {
                 Column(modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)) {
                     if (isReceivingContent) {
@@ -372,6 +395,14 @@ fun ChatInputBar(
 
                                 isAgentTyping -> {
                                     stringResource(R.string.chat_input_placeholder_waiting)
+                                }
+
+                                entrance -> {
+                                    stringResource(R.string.grok_composer_placeholder)
+                                }
+
+                                grokBar && !askLabel.isNullOrBlank() -> {
+                                    askLabel
                                 }
 
                                 else -> {
@@ -519,6 +550,7 @@ fun ChatInputBar(
                         reasoningWireLevel = reasoningWireLevel,
                         pendingReasoningLevel = pendingReasoningLevel,
                         isSessionReady = isSessionReady,
+                        hideModel = grokBar,
                     )
 
                     AttachmentTray(

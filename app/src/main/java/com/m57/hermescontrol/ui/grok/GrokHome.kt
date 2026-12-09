@@ -1,0 +1,345 @@
+package com.m57.hermescontrol.ui.grok
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.NavigationController
+import com.m57.hermescontrol.R
+import com.m57.hermescontrol.data.model.BotAvatarMeta
+import com.m57.hermescontrol.data.model.ProfileInfo
+import com.m57.hermescontrol.theme.GrokCanvas
+import com.m57.hermescontrol.theme.GrokChip
+import com.m57.hermescontrol.theme.GrokInk
+import com.m57.hermescontrol.theme.GrokMuted
+import com.m57.hermescontrol.theme.grokBot
+import com.m57.hermescontrol.ui.bots.BotsViewModel
+import com.m57.hermescontrol.ui.bots.CreateBotDialog
+import com.m57.hermescontrol.ui.common.BotAvatar
+import com.m57.hermescontrol.ui.common.DisableDrawerGestures
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/**
+ * Grok Bot home: the default bot in the center, the other bots underneath,
+ * each painted with the avatar the server sent.
+ */
+@Composable
+fun GrokHome(
+    onOpenDrawer: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: BotsViewModel = viewModel { BotsViewModel() },
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val petPickerState by viewModel.petPickerState.collectAsStateWithLifecycle()
+    var showCreate by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val center =
+        state.profiles.firstOrNull { it.is_default == true }
+            ?: state.profiles.firstOrNull { it.name.equals("default", ignoreCase = true) }
+            ?: state.profiles.firstOrNull()
+    val others =
+        state.displayProfiles.filter { profile ->
+            profile.name != center?.name
+        }
+
+    LaunchedEffect(Unit) {
+        viewModel.loadBots()
+    }
+
+    if (showCreate) {
+        CreateBotDialog(
+            onDismiss = { showCreate = false },
+            onCreate = { name, title, description, shape, color, imageUrl ->
+                viewModel.createBot(name, title, description, shape, color, imageUrl) {
+                    showCreate = false
+                }
+            },
+            petPickerState = petPickerState,
+            onLoadPetOptions = viewModel::loadPetAvatarOptions,
+            onRequestPetThumb = viewModel::loadPetAvatarThumb,
+            onPickPet = { pet, onPicked ->
+                viewModel.pickPetAvatar(pet.slug, pet.spritesheetUrl, onPicked)
+            },
+        )
+    }
+
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme.grokBot()) {
+        Column(
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .background(GrokCanvas)
+                    .statusBarsPadding(),
+        ) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(GrokChip)
+                            .clickable { showCreate = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.bots_action_create),
+                        tint = GrokInk,
+                    )
+                }
+            }
+
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 28.dp, bottom = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (center != null) {
+                    BotAvatar(
+                        name = center.effectiveTitle,
+                        avatar = center.resolvedAvatar(state.avatarDataUrls),
+                        size = 112.dp,
+                        showPresence = false,
+                        modifier =
+                            Modifier.clickable {
+                                openBot(scope, viewModel, center)
+                            },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = center.effectiveTitle,
+                        color = GrokInk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+
+            LazyColumn(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 8.dp),
+            ) {
+                items(others, key = { it.name }) { profile ->
+                    BotRow(
+                        profile = profile,
+                        avatar = profile.resolvedAvatar(state.avatarDataUrls),
+                        onClick = { openBot(scope, viewModel, profile) },
+                    )
+                }
+            }
+
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(GrokChip)
+                            .clickable(onClick = onOpenDrawer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.GridView,
+                        contentDescription = stringResource(R.string.content_desc_open_drawer),
+                        tint = GrokInk,
+                    )
+                }
+                OutlinedTextField(
+                    value = state.searchQuery,
+                    onValueChange = viewModel::setSearchQuery,
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    shape = RoundedCornerShape(24.dp),
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.grok_search),
+                            color = GrokMuted,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Search,
+                            contentDescription = null,
+                            tint = GrokMuted,
+                        )
+                    },
+                    colors =
+                        OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = GrokChip,
+                            unfocusedContainerColor = GrokChip,
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent,
+                            cursorColor = GrokInk,
+                            focusedTextColor = GrokInk,
+                            unfocusedTextColor = GrokInk,
+                        ),
+                )
+            }
+        }
+    }
+    DisableDrawerGestures()
+}
+
+@Composable
+private fun BotRow(
+    profile: ProfileInfo,
+    avatar: BotAvatarMeta?,
+    onClick: () -> Unit,
+) {
+    val preview =
+        profile.canonical_session?.preview?.takeIf { it.isNotBlank() }
+            ?: profile.last_session?.preview?.takeIf { it.isNotBlank() }
+            ?: profile.effectiveDescription
+    val whenActive =
+        profile.canonical_session?.last_active
+            ?: profile.last_session?.last_active
+            ?: 0.0
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BotAvatar(
+            name = profile.effectiveTitle,
+            avatar = avatar,
+            size = 48.dp,
+            showPresence = false,
+        )
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
+        ) {
+            Text(
+                text = profile.effectiveTitle,
+                color = GrokInk,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (preview.isNotBlank()) {
+                Text(
+                    text = preview,
+                    color = GrokMuted,
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        val stamp = formatBotTime(whenActive)
+        if (stamp.isNotEmpty()) {
+            Text(
+                text = stamp,
+                color = GrokMuted,
+                fontSize = 13.sp,
+            )
+        }
+    }
+}
+
+private fun openBot(
+    scope: kotlinx.coroutines.CoroutineScope,
+    viewModel: BotsViewModel,
+    profile: ProfileInfo,
+) {
+    scope.launch {
+        viewModel.selectBot(profile)
+        val sessionId =
+            profile.canonical_session?.resolved_id
+                ?: profile.canonical_session?.id
+                ?: profile.last_session?.id
+        if (!sessionId.isNullOrBlank()) {
+            NavigationController.openChatSession(sessionId)
+        } else {
+            NavigationController.openNewChat(returnToList = true)
+        }
+    }
+}
+
+private fun ProfileInfo.resolvedAvatar(urls: Map<String, String>): BotAvatarMeta? {
+    val fetched = urls[name]?.takeIf { it.isNotBlank() }
+    val meta = botMeta()?.avatar
+    return when {
+        fetched != null -> (meta ?: BotAvatarMeta()).copy(image_url = fetched)
+        else -> meta
+    }
+}
+
+private fun formatBotTime(epochSeconds: Double): String {
+    if (epochSeconds <= 0.0) return ""
+    val zone = ZoneId.systemDefault()
+    val dateTime = Instant.ofEpochMilli((epochSeconds * 1000).toLong()).atZone(zone)
+    val pattern = if (dateTime.toLocalDate() == LocalDate.now(zone)) "HH:mm" else "dd.MM."
+    return dateTime.format(DateTimeFormatter.ofPattern(pattern))
+}

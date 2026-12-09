@@ -163,13 +163,8 @@ fun UserBubble(
                         Modifier
                             .widthIn(max = maxBubbleWidth)
                             .clip(
-                                RoundedCornerShape(
-                                    topStart = 16.dp,
-                                    topEnd = 16.dp,
-                                    bottomStart = 16.dp,
-                                    bottomEnd = 4.dp,
-                                ),
-                            ).background(color = primary)
+                                RoundedCornerShape(22.dp),
+                            ).background(color = com.m57.hermescontrol.theme.GrokBubble)
                             .testTag("chat_bubble_user"),
                     color = Color.Transparent,
                     tonalElevation = 0.dp,
@@ -181,7 +176,7 @@ fun UserBubble(
                             SelectionContainer {
                                 Text(
                                     text = highlightedText,
-                                    color = userBubbleTextColor,
+                                    color = com.m57.hermescontrol.theme.GrokInk,
                                     style =
                                         MaterialTheme.typography.bodyMedium.copy(
                                             textDirection =

@@ -8,8 +8,11 @@ import com.m57.hermescontrol.data.model.BotRosterMeta
 import com.m57.hermescontrol.data.model.CreateProfileRequest
 import com.m57.hermescontrol.data.model.GroupChatRoomMeta
 import com.m57.hermescontrol.data.model.GroupChatSyncSnapshot
+import com.m57.hermescontrol.data.model.ModelProvider
+import com.m57.hermescontrol.data.model.PinnedModel
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.model.ProfilesResponse
+import com.m57.hermescontrol.data.model.UpdateProfileModelRequest
 import com.m57.hermescontrol.data.remote.ApiClient
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.OkHttpProvider
@@ -24,6 +27,8 @@ import com.m57.hermescontrol.data.ws.contract.PetGalleryParams
 import com.m57.hermescontrol.data.ws.contract.PetThumbParams
 import com.m57.hermescontrol.data.ws.contract.ProfilesConfigureParams
 import com.m57.hermescontrol.data.ws.contract.ProfilesListParams
+import com.m57.hermescontrol.data.ws.contract.ProfilesGetAssetParams
+import com.m57.hermescontrol.data.ws.contract.ProfilesGetAssetResult
 import com.m57.hermescontrol.data.ws.contract.ProfilesSetAssetParams
 import com.m57.hermescontrol.data.ws.contract.RpcMethods
 import com.m57.hermescontrol.data.ws.contract.TypedRpcCaller
@@ -74,6 +79,11 @@ data class BotsUiState(
     val selectedTab: BotsTab = BotsTab.BOTS,
     val errorMessage: String? = null,
     val toastMessage: String? = null,
+    /** Server avatar data URLs, keyed by profile name. Filled from `profiles.get_asset` and bot meta. */
+    val avatarDataUrls: Map<String, String> = emptyMap(),
+    val modelProviders: List<ModelProvider> = emptyList(),
+    val isLoadingModelOptions: Boolean = false,
+    val modelPickerPinned: List<PinnedModel> = emptyList(),
 ) {
     val hasHiddenBots: Boolean
         get() = profiles.any { it.isHidden || it.name in hiddenProfiles }
@@ -300,6 +310,7 @@ class BotsViewModel(
                             errorMessage = null,
                         )
                     }
+                    loadAvatarUrls(profilesWithMeta)
                 } else if (profilesResult is NetworkResult.Success) {
                     val activeName = (activeResult as? NetworkResult.Success)?.data?.active
                     _uiState.update {
@@ -312,6 +323,7 @@ class BotsViewModel(
                             errorMessage = null,
                         )
                     }
+                    loadAvatarUrls(profilesResult.data.profiles.orEmpty())
                 } else {
                     val err =
                         (profilesResult as? NetworkResult.Failure)?.error?.message
@@ -326,6 +338,39 @@ class BotsViewModel(
                 }
             }
         }
+    }
+
+    private suspend fun loadAvatarUrls(profiles: List<ProfileInfo>) {
+        val urls = mutableMapOf<String, String>()
+        for (profile in profiles) {
+            val metaUrl = profile.botMeta()?.avatar?.image_url?.takeIf { it.isNotBlank() }
+            if (profile.has_avatar == true) {
+                try {
+                    val element =
+                        HermesWsClient.call(
+                            RpcMethods.PROFILES_GET_ASSET,
+                            ProfilesGetAssetParams(name = profile.name, asset = "avatar"),
+                        )
+                    if (element !is JsonNull) {
+                        val result = OkHttpProvider.json.decodeFromJsonElement<ProfilesGetAssetResult>(element)
+                        val data = result.data?.takeIf { result.found && it.isNotBlank() }
+                        if (data != null) {
+                            urls[profile.name] =
+                                if (data.startsWith("data:")) {
+                                    data
+                                } else {
+                                    "data:${result.mime ?: "image/png"};base64,$data"
+                                }
+                            continue
+                        }
+                    }
+                } catch (_: Exception) {
+                    // The roster icon in ui_meta still paints when the asset call fails.
+                }
+            }
+            if (metaUrl != null) urls[profile.name] = metaUrl
+        }
+        _uiState.update { it.copy(avatarDataUrls = urls) }
     }
 
     fun setSearchQuery(query: String) {
@@ -540,6 +585,68 @@ class BotsViewModel(
             }
             loadBots()
             onSuccess()
+        }
+    }
+
+    /** Loads the global model catalog for the per-bot model picker (spec point 10). */
+    fun loadModelOptions() {
+        if (_uiState.value.modelProviders.isNotEmpty() || _uiState.value.isLoadingModelOptions) return
+        _uiState.update { it.copy(isLoadingModelOptions = true) }
+        viewModelScope.launch(ioDispatcher) {
+            val result = safeApiRead { ApiClient.hermesApi.getModelOptions() }
+            when (result) {
+                is NetworkResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingModelOptions = false,
+                            modelProviders = result.data.providers,
+                            modelPickerPinned = AuthManager.getPinnedModels(),
+                        )
+                    }
+                }
+
+                is NetworkResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingModelOptions = false,
+                            toastMessage = "Failed to load models: ${result.error.message}",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun togglePinModel(
+        providerSlug: String,
+        modelName: String,
+    ) {
+        val target = PinnedModel(providerSlug, modelName)
+        val current = AuthManager.getPinnedModels().toMutableList()
+        if (target in current) current.remove(target) else current.add(target)
+        AuthManager.savePinnedModels(current)
+        _uiState.update { it.copy(modelPickerPinned = current) }
+    }
+
+    /** Persists the bot's default model (name/memory/history untouched, spec point 10). */
+    fun updateBotModel(
+        name: String,
+        provider: String,
+        model: String,
+        onSuccess: () -> Unit,
+    ) {
+        viewModelScope.launch(ioDispatcher) {
+            val result =
+                safeApiCall {
+                    ApiClient.hermesApi.updateProfileModel(name, UpdateProfileModelRequest(provider, model))
+                }
+            if (result is NetworkResult.Success) {
+                loadBots()
+                onSuccess()
+            } else {
+                val err = (result as? NetworkResult.Failure)?.error?.message ?: "Failed to update model"
+                _uiState.update { it.copy(toastMessage = err) }
+            }
         }
     }
 

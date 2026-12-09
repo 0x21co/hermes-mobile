@@ -16,9 +16,24 @@ data class ProfilesConfigureParams(
 )
 
 /**
- * `profiles.set_asset` params for storing or clearing a profile avatar image.
- * Matches desktop `apps/desktop/src/plugins/hermes-bots/profile-ops.ts`.
+ * `profiles.get_asset` params. `data` on the result is a data URL when the server has an avatar.
+ * `profiles.set_asset` stores or clears that image.
  */
+@Serializable
+data class ProfilesGetAssetParams(
+    @SerialName("profile") val profile: String? = null,
+    @SerialName("name") val name: String? = null,
+    @SerialName("asset") val asset: String? = null,
+)
+
+@Serializable
+data class ProfilesGetAssetResult(
+    val found: Boolean = false,
+    val mime: String? = null,
+    val size: Int? = null,
+    val data: String? = null,
+)
+
 @Serializable
 data class ProfilesSetAssetParams(
     @SerialName("name") val name: String,

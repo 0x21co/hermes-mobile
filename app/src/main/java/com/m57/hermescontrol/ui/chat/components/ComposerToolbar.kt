@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -137,6 +138,7 @@ fun ComposerToolbar(
     isVoiceNoteLocked: Boolean = false,
     onSlideProgress: (Float) -> Unit = {},
     onStopGeneration: () -> Unit = {},
+    hideModel: Boolean = false,
 ) {
     var showReasoningMenu by remember { mutableStateOf(false) }
     val palette = composerPalette()
@@ -499,7 +501,7 @@ fun ComposerToolbar(
         // moves the gesture owner between rows. Only width/font changes adapt.
         val separateModelRow = maxWidth < 192.dp + 136.dp * LocalDensity.current.fontScale
         Column {
-            if (separateModelRow) {
+            if (separateModelRow && !hideModel) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 6.dp)) {
                     modelControl()
                 }
@@ -526,10 +528,25 @@ fun ComposerToolbar(
                     )
                 }
 
-                if (!separateModelRow) {
+                if (!separateModelRow && !hideModel) {
                     Box(Modifier.weight(1f)) { modelControl() }
                 } else {
                     Spacer(Modifier.weight(1f))
+                }
+
+                if (hideModel) {
+                    FilledIconButton(
+                        onClick = onMicTap,
+                        shapes = IconButtonDefaults.shapes(),
+                        enabled = isConnected,
+                        colors = flatIconButtonColors(palette),
+                        modifier = Modifier.size(ControlSize).testTag("grok_voice_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Call,
+                            contentDescription = stringResource(R.string.grok_voice),
+                        )
+                    }
                 }
 
                 // Flat slot — mic while idle. While a generation can be interrupted and a

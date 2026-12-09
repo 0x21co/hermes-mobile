@@ -66,9 +66,12 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev"
-
+            // -PinstallOverRelease=true keeps applicationId com.m57.hermescontrol
+            // so the APK replaces the phone app the user actually opens.
+            if (providers.gradleProperty("installOverRelease").orNull != "true") {
+                applicationIdSuffix = ".dev"
+                versionNameSuffix = "-dev"
+            }
         }
 
         release {

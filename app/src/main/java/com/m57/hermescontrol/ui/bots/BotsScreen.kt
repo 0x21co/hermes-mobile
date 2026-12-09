@@ -76,6 +76,7 @@ import com.m57.hermescontrol.ui.common.HermesTooltip
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
+import com.m57.hermescontrol.ui.model.components.ModelPickerDialog
 import kotlinx.coroutines.launch
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
 import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
@@ -95,6 +96,7 @@ fun BotsScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var showCreateGroupDialog by remember { mutableStateOf(false) }
     var editingBot by remember { mutableStateOf<ProfileInfo?>(null) }
+    var modelEditingBot by remember { mutableStateOf<ProfileInfo?>(null) }
     var disbandingGroup by remember { mutableStateOf<GroupInfo?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -165,12 +167,32 @@ fun BotsScreen(
                     editingBot = null
                 }
             },
+            onEditModel = {
+                viewModel.loadModelOptions()
+                modelEditingBot = bot
+            },
             petPickerState = petPickerState,
             onLoadPetOptions = viewModel::loadPetAvatarOptions,
             onRequestPetThumb = viewModel::loadPetAvatarThumb,
             onPickPet = { pet, onPicked ->
                 viewModel.pickPetAvatar(pet.slug, pet.spritesheetUrl, onPicked)
             },
+        )
+    }
+
+    modelEditingBot?.let { bot ->
+        ModelPickerDialog(
+            providers = state.modelProviders,
+            title = stringResource(R.string.bots_model_label),
+            isLoading = state.isLoadingModelOptions && state.modelProviders.isEmpty(),
+            pinnedModels = state.modelPickerPinned,
+            onPinToggle = viewModel::togglePinModel,
+            onSelect = { provider, model ->
+                viewModel.updateBotModel(bot.name, provider, model) {
+                    modelEditingBot = null
+                }
+            },
+            onDismiss = { modelEditingBot = null },
         )
     }
 

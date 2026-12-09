@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DrawerState
@@ -138,7 +139,7 @@ private fun appEntryProvider(
     entry<AuthLoginScreen> {
         AuthLoginScreenContent(
             onConnected = {
-                NavigationController.resetTo(ChatScreen)
+                NavigationController.resetTo(GrokHomeScreen)
             },
             onBack = {
                 NavigationController.goBack()
@@ -147,9 +148,13 @@ private fun appEntryProvider(
         DisableDrawerGestures()
     }
 
+    entry<GrokHomeScreen> {
+        com.m57.hermescontrol.ui.grok.GrokHome(onOpenDrawer = openDrawer)
+    }
+
     entry<AddGatewayScreen> {
         AuthLoginScreenContent(
-            onConnected = { NavigationController.resetTo(ChatScreen) },
+            onConnected = { NavigationController.resetTo(GrokHomeScreen) },
             onBack = { NavigationController.goBack() },
             addGateway = true,
         )
@@ -287,7 +292,7 @@ private fun appEntryProvider(
 fun MainNavigation(sessionId: String? = null) {
     val token by AuthManager.tokenFlow.collectAsState()
     val hasToken = !token.isNullOrBlank()
-    val startScreen: NavKey = if (hasToken) ChatScreen else LandingScreen
+    val startScreen: NavKey = if (hasToken) GrokHomeScreen else LandingScreen
 
     val backStack = remember(startScreen) { NavBackStack(startScreen) }
     NavigationController.backStack = backStack
@@ -380,7 +385,7 @@ fun MainNavigation(sessionId: String? = null) {
     // Double-back to exit on root ChatScreen — unless the chat was opened from
     // a list (History, Bots): then the first back returns to that list (Telegram
     // chat-list parity) and only a further double-back exits.
-    BackHandler(enabled = currentScreen == ChatScreen && backStack.size == 1) {
+    BackHandler(enabled = (currentScreen == ChatScreen || currentScreen == GrokHomeScreen) && backStack.size == 1) {
         val pendingReturn = NavigationController.chatReturnScreen
         if (pendingReturn != null) {
             NavigationController.consumeChatReturnScreen()
@@ -398,7 +403,11 @@ fun MainNavigation(sessionId: String? = null) {
 
     // Safety fallback: if a non-chat screen somehow sits alone on stack, swipe back returns to ChatScreen
     BackHandler(
-        enabled = currentScreen != ChatScreen && currentScreen != LandingScreen && backStack.size == 1,
+        enabled =
+            currentScreen != ChatScreen &&
+                currentScreen != LandingScreen &&
+                currentScreen != GrokHomeScreen &&
+                backStack.size == 1,
     ) {
         NavigationController.goBack()
     }
@@ -561,6 +570,19 @@ private fun NavigationDrawerBody(
     val lockState by ProfileLock.state.collectAsState()
     val inboxBadgeState by CronInboxBadgeStore.state.collectAsState()
     val cronInboxUnread = inboxBadgeState.unreadCountFor(dataScope)
+
+    if (hasToken && (!lockState.locked || ProfileLock.allows(GrokHomeScreen))) {
+        NavigationDrawerItem(
+            icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+            label = { Text(stringResource(R.string.grok_home)) },
+            selected = currentScreen == GrokHomeScreen,
+            onClick = {
+                onItemClick()
+                NavigationController.navigateTo(GrokHomeScreen)
+            },
+        )
+    }
+
     for (section in DrawerSection.entries) {
         val entries =
             ScreenRegistry.ALL_SCREENS.filter {
