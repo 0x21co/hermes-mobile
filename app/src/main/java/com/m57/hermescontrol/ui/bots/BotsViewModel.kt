@@ -825,7 +825,16 @@ class BotsViewModel(
             try {
                 wsClientConfigureBot(name, updatedMeta)
                 syncAvatarAsset(name = name, imageUrl = cleanImage, hadPreviousImage = hadPreviousImage)
-            } catch (_: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Previously swallowed outright: onSuccess() ran unconditionally below, closing
+                // the sheet and refreshing from the server as if the save had worked even though
+                // nothing was persisted (visible as an avatar upload/pet-pick that "does nothing").
+                _uiState.update {
+                    it.copy(toastMessage = "Failed to update bot: ${e.message ?: e.javaClass.simpleName}")
+                }
+                return@launch
             }
             loadBots()
             onSuccess()
