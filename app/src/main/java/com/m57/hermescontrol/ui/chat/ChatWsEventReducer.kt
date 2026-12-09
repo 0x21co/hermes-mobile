@@ -215,7 +215,11 @@ object ChatWsEventReducer {
         }
         val result = reduceInternal(state, streamingState, event, mediaUrl, allowModelUpdate)
         val hydratedTodos =
-            if (result.state.todos.isEmpty() && result.state.messages.isNotEmpty()) {
+            if (
+                result.state.todos.isEmpty() &&
+                result.state.messages.isNotEmpty() &&
+                result.state.messages !== state.messages
+            ) {
                 hydrateTodosFromMessages(result.state.messages)
             } else {
                 result.state.todos
@@ -1775,7 +1779,12 @@ fun extractTodosFromJson(content: String): List<TodoItem>? {
 
 fun hydrateTodosFromMessages(messages: List<ChatMessage>): List<TodoItem> {
     for (msg in messages.asReversed()) {
-        if (msg.role == MessageRole.TOOL && (msg.toolName == "todo" || msg.content.contains("\"todos\""))) {
+        // Only tool rows can carry structured todo payloads. Avoid scanning
+        // every assistant paragraph (often the largest strings in a transcript)
+        // on the main-thread reducer path.
+        if (msg.role == MessageRole.TOOL &&
+            (msg.toolName == "todo" || msg.content.contains("\"todos\""))
+        ) {
             val todos = extractTodosFromJson(msg.content)
             if (!todos.isNullOrEmpty()) {
                 return todos
