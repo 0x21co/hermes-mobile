@@ -284,7 +284,7 @@ private fun BotRow(
         BotAvatar(
             name = profile.effectiveTitle,
             avatar = avatar,
-            size = 52.dp,
+            size = 58.dp,
             showPresence = false,
             mobileIcon = mobileIcon,
         )
