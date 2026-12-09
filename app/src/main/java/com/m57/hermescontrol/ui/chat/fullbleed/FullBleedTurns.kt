@@ -5,6 +5,7 @@ import com.m57.hermescontrol.ui.chat.DisplayKind
 import com.m57.hermescontrol.ui.chat.MessageRole
 import com.m57.hermescontrol.ui.chat.SearchMatch
 import com.m57.hermescontrol.ui.chat.SearchTarget
+import com.m57.hermescontrol.ui.chat.ToolStatus
 
 /**
  * Turn model for the full-bleed chat renderer (issue #866).
@@ -69,8 +70,20 @@ internal fun ChatMessage.isSyntheticSystemRow(): Boolean =
 
 private const val HIDDEN_TOOL_NAME = "react_to_message"
 
+private val EPHEMERAL_TERMINAL_TOOLS = setOf("terminal", "execute_code")
+
 /** Tool rows that never get a transcript bubble. */
 internal fun ChatMessage.isHiddenTool(): Boolean = role == MessageRole.TOOL && toolName == HIDDEN_TOOL_NAME
+
+/**
+ * Successful shell/code output is useful while a turn is running, but becomes
+ * visual noise once the assistant has moved on to its prose response. Keep
+ * failed calls visible so an error is never silently discarded.
+ */
+internal fun ChatMessage.isCompletedEphemeralTerminal(): Boolean =
+    role == MessageRole.TOOL &&
+        toolStatus == ToolStatus.COMPLETED &&
+        toolName in EPHEMERAL_TERMINAL_TOOLS
 
 internal fun ChatMessage.isTimelineMarker(): Boolean = displayKind != null && displayKind !in DisplayKind.nonMarkerKinds
 
@@ -140,6 +153,11 @@ fun groupIntoTurns(
 
             message.isHiddenTool() -> {
                 // Reaction tool calls have no useful bubble; the reaction itself is the feedback.
+            }
+
+            message.isCompletedEphemeralTerminal() -> {
+                // Terminal/code output is transient UI. It remains visible while
+                // RUNNING and disappears after a successful completion.
             }
 
             MessageRole.TOOL == message.role -> {
