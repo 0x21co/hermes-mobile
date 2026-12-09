@@ -79,6 +79,7 @@ import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.SkeletonListState
 import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
+import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import com.m57.hermescontrol.ui.model.components.ModelPickerDialog
 import kotlinx.coroutines.launch
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
@@ -478,11 +479,9 @@ fun BotsScreen(
                                                 onClick = {
                                                     scope.launch {
                                                         viewModel.selectBot(profile)
-                                                        val canonicalId =
-                                                            profile.canonical_session?.resolved_id
-                                                                ?: profile.canonical_session?.id
-                                                        if (!canonicalId.isNullOrBlank()) {
-                                                            NavigationController.openChatSession(canonicalId)
+                                                        val sessionId = profile.resolvedOpenSessionId()
+                                                        if (!sessionId.isNullOrBlank()) {
+                                                            NavigationController.openChatSession(sessionId)
                                                         } else {
                                                             NavigationController.navigateTo(
                                                                 com.m57.hermescontrol.ChatScreen,

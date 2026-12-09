@@ -62,6 +62,7 @@ import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.HoodieBotLogo
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
+import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -351,10 +352,7 @@ private fun openBot(
 ) {
     scope.launch {
         viewModel.selectBot(profile)
-        val sessionId =
-            profile.canonical_session?.resolved_id
-                ?: profile.canonical_session?.id
-                ?: profile.last_session?.id
+        val sessionId = profile.resolvedOpenSessionId()
         if (!sessionId.isNullOrBlank()) {
             NavigationController.openChatSession(sessionId)
         } else {
