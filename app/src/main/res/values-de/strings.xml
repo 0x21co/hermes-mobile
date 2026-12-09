@@ -2487,6 +2487,7 @@
     <string name="bots_icon_roster_unavailable">Die Icon-Liste ist nicht verfügbar. Stelle die Verbindung wieder her oder aktualisiere die Liste.</string>
     <string name="bots_icon_refresh_failed">Einige Bot-Icons konnten nicht zugewiesen werden. Tippe hier, um es erneut zu versuchen.</string>
     <string name="bots_icon_create_retry">Der Bot wurde erstellt. Das Icon konnte nicht gespeichert werden. Du kannst die Zuweisung hier wiederholen.</string>
+    <string name="bots_create_icon_step_hint">Bot erstellt — wähle unten sein Icon.</string>
     <string name="bots_icon_save_failed">Das Icon konnte nicht gespeichert werden. Wähle es erneut, um es noch einmal zu versuchen.</string>
     <string name="bots_icon_stale">Dieser Bot wurde seit dem Öffnen der Auswahl geändert. Prüfe die aktualisierte Liste und versuche es erneut.</string>
     <string name="bots_icon_retry">Icon erneut zuweisen</string>

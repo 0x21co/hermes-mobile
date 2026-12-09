@@ -151,7 +151,16 @@ fun CreateBotDialog(
                         else -> null
                     }
                 iconMessage?.let { Text(stringResource(it)) }
-                if (state.createdBotName != null) return@Column
+                if (state.createdBotName != null) {
+                    // The form below (name/title/avatar/...) only applies before creation —
+                    // make it clear this is a second, smaller step, not a lost form.
+                    Text(
+                        text = stringResource(R.string.bots_create_icon_step_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    return@Column
+                }
 
                 // Live Avatar Preview Header
                 Box(

@@ -2754,6 +2754,7 @@
     <string name="bots_icon_roster_unavailable">The bot icon list is unavailable. Reconnect or refresh to try again.</string>
     <string name="bots_icon_refresh_failed">Some bot icons could not be assigned. Tap to retry.</string>
     <string name="bots_icon_create_retry">The bot was created, but its icon could not be saved. You can retry the icon assignment here.</string>
+    <string name="bots_create_icon_step_hint">Bot created — choose its icon below.</string>
     <string name="bots_icon_save_failed">Could not save the icon. Choose it again to retry.</string>
     <string name="bots_icon_stale">This bot changed since you opened the picker. Check the refreshed list and try again.</string>
     <string name="bots_icon_retry">Retry icon assignment</string>

@@ -101,9 +101,16 @@ data class BotsUiState(
     val savingIcon: Boolean = false,
     @StringRes val editIconError: Int? = null,
 ) {
-    internal val iconOwners: Map<BotIcon, ProfileInfo> = iconOwners(profiles)
+    // Lazy + cached per instance: `profiles` is unchanged by most .copy() calls (toggling
+    // isLoading, savingIcon, ...), so there is no reason to re-sort/re-map it on every state
+    // update. iconByBotName turns iconFor() from an O(n) scan into an O(1) lookup, which
+    // otherwise runs once per visible bot row on every recomposition of the bots list.
+    internal val iconOwners: Map<BotIcon, ProfileInfo> by lazy { iconOwners(profiles) }
+    private val iconByBotName: Map<String, BotIcon> by lazy {
+        iconOwners.entries.associate { (icon, profile) -> profile.name to icon }
+    }
 
-    internal fun iconFor(name: String): BotIcon? = iconOwners.entries.firstOrNull { it.value.name == name }?.key
+    internal fun iconFor(name: String): BotIcon? = iconByBotName[name]
 
     val hasHiddenBots: Boolean
         get() = profiles.any { it.isHidden || it.name in hiddenProfiles }

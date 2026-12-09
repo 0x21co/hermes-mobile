@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.chat.fullbleed
 
+import androidx.compose.runtime.Immutable
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.ChatTimelineState
@@ -15,7 +16,17 @@ import com.m57.hermescontrol.ui.chat.artifacts.ArtifactModel
 import com.m57.hermescontrol.ui.chat.messagesWithoutUnconfirmedReceipts
 import com.m57.hermescontrol.ui.chat.messagesWithoutUnsentQueue
 
-/** The transcript's resolved, read-only state; the list never receives the whole chat ViewModel. */
+/**
+ * The transcript's resolved, read-only state; the list never receives the whole chat ViewModel.
+ *
+ * Marked [Immutable] so Compose can skip recomposing [FullBleedChatList] when an unrelated
+ * part of [com.m57.hermescontrol.ui.chat.ChatUiState] changes (todos, subagent indicators,
+ * account usage, ...): without this, the `messages: List<ChatMessage>` field makes the whole
+ * class compiler-unstable, forcing every chat-screen recomposition to re-walk the entire
+ * transcript even while the visible content hasn't changed — the busier the chat, the more
+ * often that happens, which is what made scrolling feel janky specifically in active chats.
+ */
+@Immutable
 data class TranscriptUiState(
     val messages: List<ChatMessage>,
     val streamingState: StreamingState,

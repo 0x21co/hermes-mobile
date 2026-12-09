@@ -453,11 +453,18 @@ fun ChatScreen(
     // (issue #682). Replaces the old item-count heuristic that ignored the
     // streaming tail.
     val displayedMessagesSize = displayedMessages.size
-    val displayedMessagesLastId = displayedMessages.lastOrNull()?.id
+    val displayedMessagesLastMessage = displayedMessages.lastOrNull()
+    val displayedMessagesLastId = displayedMessagesLastMessage?.id
+    // Completed ephemeral terminal/code output drops out of the rendered transcript
+    // (FullBleedTurns.isCompletedEphemeralTerminal) without the message count or the
+    // last id changing, so the tool status of the last raw message is its own key —
+    // otherwise follow/unseen tracking can go stale exactly when that row disappears.
+    val displayedMessagesLastToolStatus = displayedMessagesLastMessage?.toolStatus
     LaunchedEffect(
         timelineState.isHistorical,
         displayedMessagesSize,
         displayedMessagesLastId,
+        displayedMessagesLastToolStatus,
         streamingState.streamingMessage,
         streamingState.isThinking,
         state.subagentIndicators,
@@ -1154,20 +1161,34 @@ fun ChatScreen(
                             ChatComposerBar(entrance = true)
                         }
                     } else {
-                        // Full-bleed chat renderer (issue #866) — the single chat
-                        // surface since the bubble renderer was removed.
-                        FullBleedChatList(
-                            transcript =
+                        // Memoized against its real inputs (instead of a fresh .copy() on every
+                        // ChatScreen recomposition) so FullBleedChatList — now that
+                        // TranscriptUiState is @Immutable — can actually skip recomposing while
+                        // unrelated state (todos, subagent indicators, streaming ticks, account
+                        // usage polling, ...) churns during an active chat. That churn is exactly
+                        // what made scrolling feel janky in busy chats but not quiet ones.
+                        val transcriptForList =
+                            remember(transcriptState, pendingSavePath, speakingMessageId, preparingSpeechId) {
                                 transcriptState.copy(
                                     savingAttachmentPath = pendingSavePath ?: transcriptState.savingAttachmentPath,
                                     speakingMessageId = speakingMessageId,
                                     preparingSpeechId = preparingSpeechId,
-                                ),
-                            actions =
+                                )
+                            }
+                        // TranscriptActions is a plain class (identity equals), so it must keep a
+                        // stable instance across recompositions too, or the memoized transcript
+                        // above buys nothing: FullBleedChatList would still see a "changed"
+                        // parameter every time. Captures that legitimately vary while the actions
+                        // object stays put are read through rememberUpdatedState.
+                        val currentOnSaveAttachment = rememberUpdatedState(onSaveAttachment)
+                        val currentDataScope = rememberUpdatedState(dataScope)
+                        val currentActiveSessionId = rememberUpdatedState(activeSessionId)
+                        val transcriptActions =
+                            remember(viewModel, scrollScope, snackbarHostState, speechController) {
                                 TranscriptActions(
                                     onLoadOlder = viewModel::loadOlderMessages,
                                     onOpenAttachment = viewModel::openAttachment,
-                                    onSaveAttachment = onSaveAttachment,
+                                    onSaveAttachment = { attachment -> currentOnSaveAttachment.value(attachment) },
                                     onImageClick = { viewingImage = it },
                                     onArtifactClick = { viewingArtifact = it },
                                     onRespondApproval = { action, requestId, reason ->
@@ -1186,7 +1207,9 @@ fun ChatScreen(
                                     onRespondVaultCode = viewModel::respondToVaultCode,
                                     onDismissVaultCode = viewModel::dismissVaultCode,
                                     onToggleSpeak = { message ->
-                                        val scopeKey = "${dataScope?.inMemoryKey(localKey = activeSessionId ?: "none")}"
+                                        val owner = currentDataScope.value
+                                        val sessionId = currentActiveSessionId.value ?: "none"
+                                        val scopeKey = "${owner?.inMemoryKey(localKey = sessionId)}"
                                         speechController.toggle(
                                             SpeechRequest(
                                                 scopeKey = scopeKey,
@@ -1195,7 +1218,14 @@ fun ChatScreen(
                                             ),
                                         )
                                     },
-                                ),
+                                )
+                            }
+
+                        // Full-bleed chat renderer (issue #866) — the single chat
+                        // surface since the bubble renderer was removed.
+                        FullBleedChatList(
+                            transcript = transcriptForList,
+                            actions = transcriptActions,
                             searchState = searchState,
                             listState = listState,
                             scrollController = scrollController,
