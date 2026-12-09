@@ -122,9 +122,15 @@ object ReferenceImageEncoder {
                     } ?: ExifInterface.ORIENTATION_NORMAL
                 }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
 
+            // decodeStream always returns null in inJustDecodeBounds mode (by design: it only
+            // populates outWidth/outHeight) — chaining it straight into `?: throw` made this
+            // throw "Could not open selected image" unconditionally, for every uri, regardless
+            // of whether openInputStream actually succeeded. Use a non-null marker instead so a
+            // genuinely unopenable stream (openInputStream returning null) is what's detected.
             val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             resolver.openInputStream(uri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, boundsOpts)
+                true
             } ?: throw IllegalArgumentException("Could not open selected image")
 
             val rawW = boundsOpts.outWidth
