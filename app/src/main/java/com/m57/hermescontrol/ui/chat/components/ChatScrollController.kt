@@ -224,12 +224,22 @@ fun tailContentKey(
     clarifyRequest: Any?,
 ): Any =
     listOf(
-        messages.lastOrNull(),
-        streamingMessage?.hashCode() ?: 0,
+        // Do not use the full data-class hash here: streaming messages can
+        // contain a very long cumulative response, and hashing that text on
+        // every flush blocks the UI thread while the user is scrolling.
+        lightweightTailKey(messages.lastOrNull()),
+        lightweightTailKey(streamingMessage),
         isThinking,
         subagentIndicators.size,
         clarifyRequest?.hashCode() ?: 0,
     )
+
+private fun lightweightTailKey(value: Any?): Any? =
+    when (value) {
+        is com.m57.hermescontrol.ui.chat.ChatMessage ->
+            listOf(value.id, value.content.length, value.reasoningText.length, value.toolStatus)
+        else -> value?.javaClass?.name
+    }
 
 /**
  * Continuous bottom-follow tracker derived from [LazyListState]: true when the

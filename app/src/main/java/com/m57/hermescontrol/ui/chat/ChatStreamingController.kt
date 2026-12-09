@@ -23,7 +23,9 @@ class ChatStreamingController(
     private val isTestEnvironment: () -> Boolean,
 ) {
     private companion object {
-        const val FLUSH_INTERVAL_MS = 33L
+        // Keep live output responsive without forcing a full Markdown/layout
+        // pass at 30 Hz while the reader is interacting with the list.
+        const val FLUSH_INTERVAL_MS = 50L
     }
 
     private fun nowMs(): Long = System.nanoTime() / 1_000_000L
