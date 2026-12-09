@@ -56,7 +56,6 @@ import com.m57.hermescontrol.theme.GrokMuted
 import com.m57.hermescontrol.theme.grokBot
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.CreateBotDialog
-import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -85,6 +84,14 @@ fun GrokHome(
     val others =
         state.displayProfiles.filter { profile ->
             profile.name != center?.name
+        }
+    // Client-only icon variety for the list below the default bot: never read
+    // from or written back to the server-configured avatar, assigned once per
+    // known bot name so it stays stable across reloads and never collides
+    // between two bots shown at the same time.
+    val personaAssignment =
+        remember(state.profiles.map { it.name }) {
+            assignGrokPersonas(state.profiles.map { it.name })
         }
 
     LaunchedEffect(Unit) {
@@ -149,11 +156,10 @@ fun GrokHome(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (center != null) {
-                    BotAvatar(
+                    GrokBotIcon(
                         name = center.effectiveTitle,
                         avatar = center.resolvedAvatar(state.avatarDataUrls),
-                        size = 112.dp,
-                        showPresence = false,
+                        size = 128.dp,
                         modifier =
                             Modifier.clickable {
                                 openBot(scope, viewModel, center)
@@ -180,7 +186,7 @@ fun GrokHome(
                 items(others, key = { it.name }) { profile ->
                     BotRow(
                         profile = profile,
-                        avatar = profile.resolvedAvatar(state.avatarDataUrls),
+                        personaIndex = personaAssignment[profile.name],
                         onClick = { openBot(scope, viewModel, profile) },
                     )
                 }
@@ -248,7 +254,7 @@ fun GrokHome(
 @Composable
 private fun BotRow(
     profile: ProfileInfo,
-    avatar: BotAvatarMeta?,
+    personaIndex: Int?,
     onClick: () -> Unit,
 ) {
     val preview =
@@ -267,11 +273,12 @@ private fun BotRow(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BotAvatar(
+        GrokBotIcon(
             name = profile.effectiveTitle,
-            avatar = avatar,
-            size = 48.dp,
-            showPresence = false,
+            avatar = null,
+            size = 57.6.dp,
+            useCustomImage = false,
+            personaIndex = personaIndex,
         )
         Column(
             modifier =
