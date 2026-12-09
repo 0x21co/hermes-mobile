@@ -13,6 +13,18 @@ enum class BotIcon(
     YELLOW_STAR("yellow-star"),
     BLUE_WAVE("blue-wave"),
     ULTRAVIOLET_GEM("ultraviolet-gem"),
+    SCULPTED_PAPER_FOLD("sculpted-paper-fold"),
+    SCULPTED_ORANGE_SPIRAL("sculpted-orange-spiral"),
+    SCULPTED_EMERALD_RIBBON("sculpted-emerald-ribbon"),
+    SCULPTED_YELLOW_STAR("sculpted-yellow-star"),
+    SCULPTED_BLUE_WAVE("sculpted-blue-wave"),
+    SCULPTED_ULTRAVIOLET_GEM("sculpted-ultraviolet-gem"),
+    MATTE_COBALT_SHIELD("matte-cobalt-shield"),
+    MATTE_CORAL_CAPSULE("matte-coral-capsule"),
+    MATTE_LIME_ARCH("matte-lime-arch"),
+    MATTE_AMBER_DIAMOND("matte-amber-diamond"),
+    MATTE_VIOLET_CUBE("matte-violet-cube"),
+    MATTE_TEAL_WAVE("matte-teal-wave"),
 }
 
 internal const val BOT_ICON_META_KEY = "hermes-mobile"

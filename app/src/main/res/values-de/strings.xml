@@ -2482,7 +2482,7 @@
     <string name="bots_icon_change">Icon ändern</string>
     <string name="bots_icon_automatic">Erstes freies Icon</string>
     <string name="bots_icon_occupied">Belegt von %1$s</string>
-    <string name="bots_icon_exhausted">Alle sechs Icons sind belegt. Bots ohne eigenes Icon zeigen ihren Server-Avatar.</string>
+    <string name="bots_icon_exhausted">Alle 18 Icons sind belegt. Bots ohne eigenes Icon zeigen ihren Server-Avatar.</string>
     <string name="bots_icon_taken">Dieses Icon ist inzwischen belegt. Wähle ein freies Icon.</string>
     <string name="bots_icon_roster_unavailable">Die Icon-Liste ist nicht verfügbar. Stelle die Verbindung wieder her oder aktualisiere die Liste.</string>
     <string name="bots_icon_refresh_failed">Einige Bot-Icons konnten nicht zugewiesen werden. Tippe hier, um es erneut zu versuchen.</string>
@@ -2496,6 +2496,18 @@
     <string name="bots_icon_yellow_star">Bernsteinfarbene Raute</string>
     <string name="bots_icon_blue_wave">Violetter Würfel</string>
     <string name="bots_icon_ultraviolet_gem">Türkise Welle</string>
+    <string name="bots_icon_sculpted_paper_fold">Skulpturale Falte</string>
+    <string name="bots_icon_sculpted_orange_spiral">Skulpturale Spirale</string>
+    <string name="bots_icon_sculpted_emerald_ribbon">Skulpturales Band</string>
+    <string name="bots_icon_sculpted_yellow_star">Skulpturaler Stern</string>
+    <string name="bots_icon_sculpted_blue_wave">Skulpturale Welle</string>
+    <string name="bots_icon_sculpted_ultraviolet_gem">Skulpturaler Edelstein</string>
+    <string name="bots_icon_matte_cobalt_shield">Matter kobaltblauer Schild</string>
+    <string name="bots_icon_matte_coral_capsule">Matte korallenrote Kapsel</string>
+    <string name="bots_icon_matte_lime_arch">Matter limettengrüner Bogen</string>
+    <string name="bots_icon_matte_amber_diamond">Matte bernsteinfarbene Raute</string>
+    <string name="bots_icon_matte_violet_cube">Matter violetter Würfel</string>
+    <string name="bots_icon_matte_teal_wave">Matte türkise Welle</string>
     <string name="bots_icon_conflict">Ein anderer Bot hat dasselbe Icon beansprucht. Wähle ein freies Icon, um den Konflikt zu beheben.</string>
     <string name="bots_default_logo_description">Hermes-Standardfigur mit Hoodie</string>
 </resources>

@@ -2749,7 +2749,7 @@
     <string name="bots_icon_change">Change icon</string>
     <string name="bots_icon_automatic">First available icon</string>
     <string name="bots_icon_occupied">Used by %1$s</string>
-    <string name="bots_icon_exhausted">All six icons are in use. Bots without one use their server avatar.</string>
+    <string name="bots_icon_exhausted">All 18 icons are in use. Bots without one use their server avatar.</string>
     <string name="bots_icon_taken">Another bot now uses this icon. Choose a free icon.</string>
     <string name="bots_icon_roster_unavailable">The bot icon list is unavailable. Reconnect or refresh to try again.</string>
     <string name="bots_icon_refresh_failed">Some bot icons could not be assigned. Tap to retry.</string>
@@ -2763,6 +2763,18 @@
     <string name="bots_icon_yellow_star">Amber diamond</string>
     <string name="bots_icon_blue_wave">Violet cube</string>
     <string name="bots_icon_ultraviolet_gem">Teal wave</string>
+    <string name="bots_icon_sculpted_paper_fold">Sculpted fold</string>
+    <string name="bots_icon_sculpted_orange_spiral">Sculpted spiral</string>
+    <string name="bots_icon_sculpted_emerald_ribbon">Sculpted ribbon</string>
+    <string name="bots_icon_sculpted_yellow_star">Sculpted star</string>
+    <string name="bots_icon_sculpted_blue_wave">Sculpted wave</string>
+    <string name="bots_icon_sculpted_ultraviolet_gem">Sculpted gem</string>
+    <string name="bots_icon_matte_cobalt_shield">Matte cobalt shield</string>
+    <string name="bots_icon_matte_coral_capsule">Matte coral capsule</string>
+    <string name="bots_icon_matte_lime_arch">Matte lime arch</string>
+    <string name="bots_icon_matte_amber_diamond">Matte amber diamond</string>
+    <string name="bots_icon_matte_violet_cube">Matte violet cube</string>
+    <string name="bots_icon_matte_teal_wave">Matte teal wave</string>
     <string name="bots_icon_conflict">Another bot has the same icon claim. Choose a free icon to resolve the conflict.</string>
     <string name="bots_default_logo_description">Hermes default hoodie character</string>
 </resources>

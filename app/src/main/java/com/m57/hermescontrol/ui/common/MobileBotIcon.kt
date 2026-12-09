@@ -21,6 +21,18 @@ internal fun botIconLabel(icon: BotIcon): Int =
         BotIcon.YELLOW_STAR -> R.string.bots_icon_yellow_star
         BotIcon.BLUE_WAVE -> R.string.bots_icon_blue_wave
         BotIcon.ULTRAVIOLET_GEM -> R.string.bots_icon_ultraviolet_gem
+        BotIcon.SCULPTED_PAPER_FOLD -> R.string.bots_icon_sculpted_paper_fold
+        BotIcon.SCULPTED_ORANGE_SPIRAL -> R.string.bots_icon_sculpted_orange_spiral
+        BotIcon.SCULPTED_EMERALD_RIBBON -> R.string.bots_icon_sculpted_emerald_ribbon
+        BotIcon.SCULPTED_YELLOW_STAR -> R.string.bots_icon_sculpted_yellow_star
+        BotIcon.SCULPTED_BLUE_WAVE -> R.string.bots_icon_sculpted_blue_wave
+        BotIcon.SCULPTED_ULTRAVIOLET_GEM -> R.string.bots_icon_sculpted_ultraviolet_gem
+        BotIcon.MATTE_COBALT_SHIELD -> R.string.bots_icon_matte_cobalt_shield
+        BotIcon.MATTE_CORAL_CAPSULE -> R.string.bots_icon_matte_coral_capsule
+        BotIcon.MATTE_LIME_ARCH -> R.string.bots_icon_matte_lime_arch
+        BotIcon.MATTE_AMBER_DIAMOND -> R.string.bots_icon_matte_amber_diamond
+        BotIcon.MATTE_VIOLET_CUBE -> R.string.bots_icon_matte_violet_cube
+        BotIcon.MATTE_TEAL_WAVE -> R.string.bots_icon_matte_teal_wave
     }
 
 @Composable
@@ -38,6 +50,18 @@ internal fun MobileBotIcon(
             BotIcon.YELLOW_STAR -> R.drawable.bot_icon_yellow_star
             BotIcon.BLUE_WAVE -> R.drawable.bot_icon_blue_wave
             BotIcon.ULTRAVIOLET_GEM -> R.drawable.bot_icon_ultraviolet_gem
+            BotIcon.SCULPTED_PAPER_FOLD -> R.drawable.bot_icon_sculpted_paper_fold
+            BotIcon.SCULPTED_ORANGE_SPIRAL -> R.drawable.bot_icon_sculpted_orange_spiral
+            BotIcon.SCULPTED_EMERALD_RIBBON -> R.drawable.bot_icon_sculpted_emerald_ribbon
+            BotIcon.SCULPTED_YELLOW_STAR -> R.drawable.bot_icon_sculpted_yellow_star
+            BotIcon.SCULPTED_BLUE_WAVE -> R.drawable.bot_icon_sculpted_blue_wave
+            BotIcon.SCULPTED_ULTRAVIOLET_GEM -> R.drawable.bot_icon_sculpted_ultraviolet_gem
+            BotIcon.MATTE_COBALT_SHIELD -> R.drawable.bot_icon_matte_paper_fold
+            BotIcon.MATTE_CORAL_CAPSULE -> R.drawable.bot_icon_matte_orange_spiral
+            BotIcon.MATTE_LIME_ARCH -> R.drawable.bot_icon_matte_emerald_ribbon
+            BotIcon.MATTE_AMBER_DIAMOND -> R.drawable.bot_icon_matte_yellow_star
+            BotIcon.MATTE_VIOLET_CUBE -> R.drawable.bot_icon_matte_ultraviolet_gem
+            BotIcon.MATTE_TEAL_WAVE -> R.drawable.bot_icon_matte_blue_wave
         }
     Image(
         painter = painterResource(resource),
