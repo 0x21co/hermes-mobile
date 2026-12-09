@@ -142,21 +142,11 @@ fun UserBubble(
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            val primary = MaterialTheme.colorScheme.primary
-            val userBubbleTextColor =
-                if (primary.luminance() > 0.5f) {
-                    if (MaterialTheme.colorScheme.onPrimary.luminance() < 0.5f) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        LightOnSurface
-                    }
-                } else {
-                    if (MaterialTheme.colorScheme.onPrimary.luminance() > 0.5f) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        DarkOnSurface
-                    }
-                }
+            // The bubble background is the fixed Grok-style blue below, not the
+            // theme's primary/onPrimary pair, so the contrast color must be
+            // fixed too — it was picking onPrimary (black in the Grok scheme)
+            // and rendering the timestamp/delivery row invisible on the bubble.
+            val userBubbleTextColor = com.m57.hermescontrol.theme.GrokInk
             Box {
                 Surface(
                     modifier =
@@ -164,7 +154,7 @@ fun UserBubble(
                             .widthIn(max = maxBubbleWidth)
                             .clip(
                                 RoundedCornerShape(22.dp),
-                            ).background(color = com.m57.hermescontrol.theme.GrokBubble)
+                            ).background(color = com.m57.hermescontrol.theme.GrokBubbleUser)
                             .testTag("chat_bubble_user"),
                     color = Color.Transparent,
                     tonalElevation = 0.dp,

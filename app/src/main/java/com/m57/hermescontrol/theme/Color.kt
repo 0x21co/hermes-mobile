@@ -101,6 +101,10 @@ val GrokChatCanvas = Color(0xFF141416)
 val GrokInk = Color(0xFFFFFFFF)
 val GrokMuted = Color(0xFF8E8E93)
 val GrokBubble = Color(0xFF2C2C2E)
+
+// Outgoing (user) chat bubble: a friendly blue instead of the gray chip tone,
+// which hid the black timestamp/delivery row below the message.
+val GrokBubbleUser = Color(0xFF0A84FF)
 val GrokChip = Color(0xFF1C1C1E)
 val GrokField = Color(0xFF2A2A2C)
 val GrokHairline = Color(0xFF3A3A3C)
