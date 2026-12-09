@@ -167,7 +167,7 @@ fun GrokHome(
                     Text(
                         text = center.effectiveTitle,
                         color = GrokInk,
-                        fontSize = 16.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
                     )
