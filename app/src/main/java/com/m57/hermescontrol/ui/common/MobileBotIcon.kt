@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import com.m57.hermescontrol.R
@@ -55,6 +56,13 @@ internal fun HoodieBotLogo(
     Image(
         painter = painterResource(R.mipmap.ic_launcher_foreground),
         contentDescription = contentDescription,
-        modifier = modifier.size(size).clip(CircleShape),
+        modifier =
+            modifier
+                .size(size)
+                .clip(CircleShape)
+                .graphicsLayer {
+                    scaleX = 1.28f
+                    scaleY = 1.28f
+                },
     )
 }
