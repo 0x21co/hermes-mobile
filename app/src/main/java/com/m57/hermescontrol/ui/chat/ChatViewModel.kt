@@ -8441,7 +8441,16 @@ class ChatViewModel(
                                 return@async null
                             }
                             try {
-                                wsClient.call(RpcMethods.SESSION_CONTEXT_BREAKDOWN, SessionIdParams(rpcSessionId))
+                                wsClient.call(
+                                    RpcMethods.SESSION_CONTEXT_BREAKDOWN,
+                                    SessionIdParams(rpcSessionId),
+                                    // Best-effort live read (see comment above): some gateways don't
+                                    // register this method. The try/catch already keeps the last known
+                                    // meter value on failure — without this flag the swallowed error
+                                    // still reaches ChatWsEventReducer.onRpcError and surfaces as a raw
+                                    // "Error: JsonRpcError(...)" banner on every reconnect/session-switch.
+                                    suppressErrorEvent = true,
+                                )
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (_: Exception) {
@@ -8463,7 +8472,11 @@ class ChatViewModel(
                                 null
                             } else {
                                 try {
-                                    wsClient.call(RpcMethods.SESSION_USAGE, SessionIdParams(rpcSessionId))
+                                    wsClient.call(
+                                        RpcMethods.SESSION_USAGE,
+                                        SessionIdParams(rpcSessionId),
+                                        suppressErrorEvent = true,
+                                    )
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (_: Exception) {
