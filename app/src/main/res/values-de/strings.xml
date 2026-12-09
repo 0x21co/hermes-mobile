@@ -2490,11 +2490,12 @@
     <string name="bots_icon_save_failed">Das Icon konnte nicht gespeichert werden. Wähle es erneut, um es noch einmal zu versuchen.</string>
     <string name="bots_icon_stale">Dieser Bot wurde seit dem Öffnen der Auswahl geändert. Prüfe die aktualisierte Liste und versuche es erneut.</string>
     <string name="bots_icon_retry">Icon erneut zuweisen</string>
-    <string name="bots_icon_paper_fold">Papierfalte</string>
-    <string name="bots_icon_orange_spiral">Orangefarbene Spirale</string>
-    <string name="bots_icon_emerald_ribbon">Smaragdgrünes Band</string>
-    <string name="bots_icon_yellow_star">Gelber Stern</string>
-    <string name="bots_icon_blue_wave">Blaue Welle</string>
-    <string name="bots_icon_ultraviolet_gem">Ultravioletter Edelstein</string>
+    <string name="bots_icon_paper_fold">Kobaltblauer Schild</string>
+    <string name="bots_icon_orange_spiral">Korallenrote Kapsel</string>
+    <string name="bots_icon_emerald_ribbon">Limettengrüner Bogen</string>
+    <string name="bots_icon_yellow_star">Bernsteinfarbene Raute</string>
+    <string name="bots_icon_blue_wave">Violetter Würfel</string>
+    <string name="bots_icon_ultraviolet_gem">Türkise Welle</string>
     <string name="bots_icon_conflict">Ein anderer Bot hat dasselbe Icon beansprucht. Wähle ein freies Icon, um den Konflikt zu beheben.</string>
+    <string name="bots_default_logo_description">Hermes-Standardfigur mit Hoodie</string>
 </resources>

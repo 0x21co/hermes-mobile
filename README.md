@@ -59,7 +59,7 @@ The app connects to the Hermes dashboard over its REST API and WebSocket gateway
 - Chat with your agent (including an animated in-chat Petdex companion synced with your gateway). History is stored locally in Room, and notifications support inline replies.
 - Enable **Notify when a cron job completes** for cron results on the selected profile while the app stays connected in the background. The cron API exposes each job’s latest result, so quick successive runs can appear as one alert.
 - Manage profiles, skills, plugins, toolsets, and model/provider selections.
-- Choose from six Hermes Mobile bot icons when creating a bot or through **Bots → Edit → Change icon**. The first free icon is assigned automatically. Hidden bots keep their icons, and bots without a pool icon use their server avatar.
+- Choose from six Hermes Mobile bot icons when creating a bot or through **Bots → Edit → Change icon**. The first free icon is assigned automatically. Hidden bots keep their icons, and bots without a pool icon use their server avatar. The pool uses the calmer second set of saturated shield, capsule, arch, diamond, cube and wave forms. The fixed hoodie character remains the Home screen's central logo.
 - Stream and filter live logs, manage cron jobs, edit environment keys, test webhooks, and monitor processes.
 - Check the WebSocket connection, MCP servers, messaging channels, and OAuth providers.
 - Manage tasks on Kanban boards, track agent milestones, and browse session history.

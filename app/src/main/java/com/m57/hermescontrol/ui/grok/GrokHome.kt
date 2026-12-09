@@ -59,6 +59,7 @@ import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.CreateBotDialog
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
+import com.m57.hermescontrol.ui.common.HoodieBotLogo
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -153,13 +154,9 @@ fun GrokHome(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (center != null) {
-                    BotAvatar(
-                        name = center.effectiveTitle,
-                        avatar = center.resolvedBotAvatar(state.avatarDataUrls),
+                    HoodieBotLogo(
                         size = 128.dp,
-                        showPresence = false,
-                        mobileIcon = state.iconFor(center.name),
-                        mobileIconDescription = center.effectiveTitle,
+                        contentDescription = stringResource(R.string.bots_default_logo_description),
                         modifier =
                             Modifier.clickable {
                                 openBot(scope, viewModel, center)

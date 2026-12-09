@@ -2,9 +2,11 @@ package com.m57.hermescontrol.ui.common
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import com.m57.hermescontrol.R
@@ -41,5 +43,18 @@ internal fun MobileBotIcon(
         painter = painterResource(resource),
         contentDescription = contentDescription,
         modifier = modifier.size(size),
+    )
+}
+
+@Composable
+internal fun HoodieBotLogo(
+    modifier: Modifier = Modifier,
+    size: Dp,
+    contentDescription: String,
+) {
+    Image(
+        painter = painterResource(R.mipmap.ic_launcher_foreground),
+        contentDescription = contentDescription,
+        modifier = modifier.size(size).clip(CircleShape),
     )
 }
