@@ -31,13 +31,20 @@
 
 ## Overview
 
-Hermes Mobile is a native Android app for your [Hermes Agent](https://hermes-agent.nousresearch.com). Chat with your agent and manage cron jobs, skills, models, and more from your phone.
+Hermes Mobile is a native Android companion for your [Hermes Agent](https://hermes-agent.nousresearch.com). The project uses the upstream Hermes Mobile codebase as its open-source foundation, while its product direction is to recreate the focused look and feel of the Grokboard mobile interface: a calm, chat-first home screen, expressive bot identity, and fast, readable conversation views.
+
+That visual direction does not mean giving up the broader Hermes portfolio. Chat, sessions, tools, cron jobs, skills, plugins, models, providers, channels, Kanban, analytics, and the rest of the gateway-backed controls remain part of the app. The goal is a Grokboard-inspired experience on top of Hermes' complete capability set, not a separate replacement for Hermes.
 
 The app connects to the Hermes dashboard over its REST API and WebSocket gateway, so the dashboard must run on a host your phone can reach.
 
 ---
 
 ## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/readme-2026-12/home.png" width="240" alt="Grokboard-inspired Hermes Mobile home screen and fixed hoodie logo" />
+  <img src="docs/screenshots/readme-2026-12/plugins.png" width="240" alt="Hermes Mobile plugins screen" />
+</p>
 
 <p align="center">
   <img src="docs/screenshots/chat.png" width="180" alt="Hermes Mobile chat screen" />
