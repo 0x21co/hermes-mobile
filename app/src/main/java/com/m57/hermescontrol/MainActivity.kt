@@ -437,6 +437,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        // Dismiss any open text-selection toolbar (floating ActionMode) before the window goes away;
+        // otherwise the framework's SelectionToolbarClientWrapper keeps this destroyed activity alive.
+        currentFocus?.clearFocus()
+        window.decorView.cancelPendingInputEvents()
         appLockController.stop()
         // isChangingConfigurations is reliable here, not during onPause.
         // Keep the shared socket alive across recreation, but still release an
