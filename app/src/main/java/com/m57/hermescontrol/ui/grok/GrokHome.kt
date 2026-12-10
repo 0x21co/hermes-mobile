@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -298,14 +299,19 @@ private fun BotRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .layout { measurable, constraints ->
+                    // Icons carry transparent padding, so trim row pitch by ~1/4 of the visible gap.
+                    val placeable = measurable.measure(constraints)
+                    val trim = 12.dp.roundToPx()
+                    layout(placeable.width, placeable.height - trim) { placeable.place(0, -trim / 2) }
+                }.clickable(onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 3.5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BotAvatar(
             name = profile.effectiveTitle,
             avatar = avatar,
-            size = 80.dp,
+            size = 88.dp,
             showPresence = false,
             mobileIcon = mobileIcon,
         )
