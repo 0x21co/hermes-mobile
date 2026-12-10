@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="chat_send_desc">Siųsti</string>
-    <string name="app_name">Hermes Mobile</string>
+    <string name="app_name">Hermes 0x21</string>
     <string name="chat_mic_listening">Klausomasi…</string>
     <string name="chat_voice_cancel">Atšaukti</string>
     <string name="chat_voice_lock_hint">Braukite aukštyn, kad įrašymas tęstųsi atleidus mygtuką</string>

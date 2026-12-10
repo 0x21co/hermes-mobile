@@ -2,7 +2,7 @@
 <resources>
     <!-- タスク詳細 -->
 
-    <string name="app_name">Hermes Mobile</string>
+    <string name="app_name">Hermes 0x21</string>
     <!-- Chat -->
     <string name="chat_send_desc">送信</string>
     <string name="chat_mic_listening">音声を認識中…</string>

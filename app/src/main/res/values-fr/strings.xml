@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hermes Mobile</string>
+    <string name="app_name">Hermes 0x21</string>
     <string name="chat_send_desc">Envoyer</string>
     <string name="chat_mic_listening">Écoute en cours…</string>
     <string name="chat_voice_cancel">Annuler</string>
