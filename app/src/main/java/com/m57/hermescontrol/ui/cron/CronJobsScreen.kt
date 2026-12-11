@@ -2,6 +2,7 @@ package com.m57.hermescontrol.ui.cron
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Pause
@@ -40,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +59,7 @@ import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.AlertDialog
 import com.m57.hermescontrol.applock.Dialog
+import com.m57.hermescontrol.applock.DropdownMenu
 import com.m57.hermescontrol.applock.PrivateExposedDropdownMenu
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.local.DataScope
@@ -63,9 +67,12 @@ import com.m57.hermescontrol.data.model.CronBlueprint
 import com.m57.hermescontrol.data.model.CronBlueprintField
 import com.m57.hermescontrol.data.model.CronJob
 import com.m57.hermescontrol.data.model.DeliveryTarget
+import com.m57.hermescontrol.data.session.ProfileSwitchCoordinator
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
+import com.m57.hermescontrol.data.ws.HomeCronInboxStore
 import com.m57.hermescontrol.theme.LocalSpacing
+import com.m57.hermescontrol.ui.bots.connectionOwner
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.ExposedDropdownField
@@ -82,9 +89,50 @@ import com.m57.hermescontrol.ui.common.listContentPadding
 import com.m57.hermescontrol.ui.common.listItemSpacing
 import com.m57.hermescontrol.ui.common.rememberSyncedTextFieldState
 import com.m57.hermescontrol.util.CronExpressionFormatter
+import kotlinx.coroutines.launch
 import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
 import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
+
+@Composable
+private fun CronInboxProfilePicker(dataScope: DataScope?) {
+    val homeInbox by HomeCronInboxStore.state.collectAsStateWithLifecycle()
+    val profiles = homeInbox.profilesFor(dataScope?.connectionOwner())
+    val activeProfile = profiles.firstOrNull { it.name == dataScope?.activeProfileId } ?: return
+    if (profiles.size < 2) return
+    var expanded by remember(dataScope) { mutableStateOf(false) }
+    var switching by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+        TextButton(onClick = { expanded = true }, enabled = !switching) {
+            Text(activeProfile.title)
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            profiles.sortedByDescending { it.unreadCount }.forEach { profile ->
+                DropdownMenuItem(
+                    text = { Text(profile.title) },
+                    trailingIcon = {
+                        if (profile.unreadCount > 0) Text(profile.unreadCount.toString())
+                    },
+                    onClick = {
+                        expanded = false
+                        if (profile.name != activeProfile.name) {
+                            switching = true
+                            scope.launch {
+                                try {
+                                    ProfileSwitchCoordinator.switchProfile(profile.name)
+                                } finally {
+                                    switching = false
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun CronJobsScreen(
@@ -177,6 +225,7 @@ fun CronJobsScreen(
             }
 
             if (showingInbox) {
+                if (inboxOnly) CronInboxProfilePicker(dataScope)
                 val awaitingInbox =
                     inboxOnly && !state.inboxSupported && !state.inboxUnavailable && state.inboxErrorMessage == null
                 val error =

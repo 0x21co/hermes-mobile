@@ -258,19 +258,28 @@ internal fun ProfileInfo.resolvedBotAvatar(urls: Map<String, String>): BotAvatar
     return if (fetched != null) (meta ?: BotAvatarMeta()).copy(image_url = fetched) else meta
 }
 
-/**
- * The session to resume when a bot is tapped. `canonical_session` is a fixed/pinned pointer
- * that doesn't move when a fresh chat is started and used; `last_session` does. Preferring
- * canonical unconditionally meant starting a new chat and backing out always bounced back to
- * the old one, even right after it, because canonical never caught up. Pick whichever of the
- * two was actually active more recently instead.
- */
-internal fun ProfileInfo.resolvedOpenSessionId(): String? {
-    val canonicalId = canonical_session?.resolved_id ?: canonical_session?.id
-    val lastId = last_session?.id
-    if (canonicalId == null) return lastId
-    if (lastId == null) return canonicalId
-    val canonicalActive = canonical_session?.last_active ?: 0.0
-    val lastActive = last_session?.last_active ?: 0.0
-    return if (lastActive > canonicalActive) lastId else canonicalId
+internal data class BotRecentSession(
+    val id: String,
+    val preview: String?,
+    val lastActivity: Double,
+)
+
+/** Prefer the newest activity so an older pinned chat cannot supply the home preview. */
+internal fun ProfileInfo.mostRecentBotSession(): BotRecentSession? {
+    val canonical =
+        canonical_session?.let {
+            BotRecentSession(it.resolved_id ?: it.id, it.preview, it.last_active ?: it.started_at ?: 0.0)
+        }
+    val recent =
+        last_session?.let {
+            BotRecentSession(it.id, it.preview, it.last_active ?: it.started_at ?: 0.0)
+        }
+
+    return if (recent != null && (canonical == null || recent.lastActivity >= canonical.lastActivity)) {
+        recent
+    } else {
+        canonical
+    }
 }
+
+internal fun ProfileInfo.resolvedOpenSessionId(): String? = mostRecentBotSession()?.id

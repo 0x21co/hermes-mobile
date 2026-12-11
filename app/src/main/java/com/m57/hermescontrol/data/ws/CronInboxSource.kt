@@ -6,9 +6,16 @@ import com.m57.hermescontrol.data.ws.contract.InboxListResult
 import com.m57.hermescontrol.data.ws.contract.InboxReadParams
 import com.m57.hermescontrol.data.ws.contract.InboxReadResult
 import com.m57.hermescontrol.data.ws.contract.RpcMethods
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 
 private const val JSON_RPC_METHOD_NOT_FOUND = -32601
 
@@ -108,3 +115,51 @@ object CronInboxBadgeStore {
         }
     }
 }
+
+internal data class CronInboxProfile(
+    val name: String,
+    val title: String,
+    val unreadCount: Int = 0,
+)
+
+internal data class HomeCronInboxState(
+    val owner: DataScope? = null,
+    val profiles: List<CronInboxProfile> = emptyList(),
+) {
+    fun profilesFor(connectionOwner: DataScope?): List<CronInboxProfile> =
+        if (connectionOwner != null && owner == connectionOwner) profiles else emptyList()
+
+    fun otherProfilesUnread(
+        connectionOwner: DataScope?,
+        activeProfile: String?,
+    ): Int =
+        profilesFor(connectionOwner)
+            .filter { it.name != activeProfile }
+            .sumOf { it.unreadCount }
+}
+
+internal object HomeCronInboxStore {
+    private val _state = MutableStateFlow(HomeCronInboxState())
+    val state: StateFlow<HomeCronInboxState> = _state.asStateFlow()
+
+    fun publish(
+        owner: DataScope,
+        profiles: List<CronInboxProfile>,
+    ) {
+        _state.value = HomeCronInboxState(owner, profiles)
+    }
+}
+
+/** React to gateway changes and periodically check for deliveries without a change event. */
+internal fun cronInboxRefreshes(): Flow<Unit> =
+    merge(
+        flow {
+            while (true) {
+                emit(Unit)
+                delay(20_000L)
+            }
+        },
+        ChangeEventHub.events
+            .filter { it.type == ChangeEvents.CRON || it.type == ChangeEvents.SESSIONS }
+            .map { Unit },
+    ).conflate()

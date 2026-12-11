@@ -62,6 +62,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -70,12 +73,11 @@ import androidx.navigation3.ui.NavDisplay
 import com.m57.hermescontrol.data.local.AgentDisplayName
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.update.WhatsNewNotice
-import com.m57.hermescontrol.data.ws.ChangeEventHub
-import com.m57.hermescontrol.data.ws.ChangeEvents
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.WsCronInboxSource
+import com.m57.hermescontrol.data.ws.cronInboxRefreshes
 import com.m57.hermescontrol.data.ws.isInboxMethodUnsupported
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.profilelock.ProfileLockEnforcer
@@ -103,7 +105,6 @@ import com.m57.hermescontrol.ui.settings.SettingsViewModel
 import com.m57.hermescontrol.ui.settings.components.KO_FI_URL
 import com.m57.hermescontrol.ui.toolsets.ToolsetDetailScreen
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import com.m57.hermescontrol.ui.authlogin.AuthLoginScreen as AuthLoginScreenContent
 import com.m57.hermescontrol.ui.common.ExpressiveFilledTonalButton as FilledTonalButton
@@ -669,8 +670,9 @@ private fun NavigationDrawerBody(
 private fun CronInboxBadgeEffect(hasToken: Boolean) {
     val dataScope by AuthManager.dataScopeFlow.collectAsState()
     val wsStatus by HermesWsClient.connectionStatus.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    LaunchedEffect(hasToken, dataScope, wsStatus) {
+    LaunchedEffect(hasToken, dataScope, wsStatus, lifecycle) {
         val scope = dataScope
         if (!hasToken || scope == null) {
             CronInboxBadgeStore.clear(null)
@@ -683,7 +685,7 @@ private fun CronInboxBadgeEffect(hasToken: Boolean) {
 
         suspend fun refreshBadge(): Boolean =
             try {
-                val result = WsCronInboxSource.list(profile = profile)
+                val result = WsCronInboxSource.list(profile = profile, limit = 1)
                 if (AuthManager.currentDataScope() == scope) {
                     CronInboxBadgeStore.publish(scope, supported = true, unreadCount = result.unreadCount)
                 }
@@ -698,14 +700,11 @@ private fun CronInboxBadgeEffect(hasToken: Boolean) {
                 !unsupported
             }
 
-        if (!refreshBadge()) return@LaunchedEffect
-
-        ChangeEventHub.events
-            .filter { it.type == ChangeEvents.CRON || it.type == ChangeEvents.SESSIONS }
-            .collect {
-                if (AuthManager.currentDataScope() == scope) {
-                    refreshBadge()
-                }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var supported = true
+            cronInboxRefreshes().collect {
+                if (supported && AuthManager.currentDataScope() == scope) supported = refreshBadge()
             }
+        }
     }
 }

@@ -23,7 +23,7 @@ import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.hasBlinkingEyes
 import kotlin.random.Random
 
-private const val IDLE_CYCLE_MS = 14_000
+private const val IDLE_CYCLE_MS = 10_000
 
 @Composable
 internal fun rememberHomeBotAvatarMotion(): InfiniteTransition? {
@@ -45,17 +45,17 @@ internal fun HomeBotAvatar(
 ) {
     val tiltSpec =
         remember(botId) {
-            val angle = if (botId.hashCode() and 1 == 0) 5f else -5f
+            val angle = if (botId.hashCode() and 1 == 0) 8f else -8f
             infiniteRepeatable(
                 animation =
                     keyframes {
                         durationMillis = IDLE_CYCLE_MS
-                        0f at 2400 using FastOutSlowInEasing
-                        angle at 2720 using FastOutSlowInEasing
-                        0f at 3160
-                        0f at 9400 using FastOutSlowInEasing
-                        -angle at 9720 using FastOutSlowInEasing
-                        0f at 10_160
+                        0f at 650 using FastOutSlowInEasing
+                        angle at 1000 using FastOutSlowInEasing
+                        0f at 1500
+                        0f at 5400 using FastOutSlowInEasing
+                        -angle at 5750 using FastOutSlowInEasing
+                        0f at 6250
                     },
                 initialStartOffset = idleStartOffset(botId),
             )
@@ -69,10 +69,10 @@ internal fun HomeBotAvatar(
                         animation =
                             keyframes {
                                 durationMillis = IDLE_CYCLE_MS
-                                0f at 5700
-                                1f at 5770
-                                1f at 5820
-                                0f at 5930
+                                0f at 2600
+                                1f at 2680
+                                1f at 2760
+                                0f at 2860
                             },
                         initialStartOffset = idleStartOffset(botId),
                     )
@@ -92,4 +92,4 @@ internal fun HomeBotAvatar(
     )
 }
 
-private fun idleStartOffset(botId: String): StartOffset = StartOffset(Random(botId.hashCode()).nextInt(7000))
+private fun idleStartOffset(botId: String): StartOffset = StartOffset(Random(botId.hashCode()).nextInt(1800))

@@ -30,7 +30,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +50,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.CronInboxScreen
@@ -62,6 +63,8 @@ import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
+import com.m57.hermescontrol.data.ws.CronInboxProfile
+import com.m57.hermescontrol.data.ws.HomeCronInboxStore
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.theme.GrokCanvas
 import com.m57.hermescontrol.theme.GrokChip
@@ -71,10 +74,12 @@ import com.m57.hermescontrol.theme.GrokMuted
 import com.m57.hermescontrol.theme.grokBot
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.CreateBotDialog
+import com.m57.hermescontrol.ui.bots.connectionOwner
 import com.m57.hermescontrol.ui.bots.loadRecentBotChats
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.HoodieBotLogo
+import com.m57.hermescontrol.ui.common.mostRecentBotSession
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import kotlinx.coroutines.launch
@@ -109,7 +114,7 @@ fun GrokHome(
         state.displayProfiles.filter { profile ->
             profile.name != center?.name
         }
-    LaunchedEffect(Unit) { viewModel.loadBots() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.loadBots() }
 
     if (showCreate) {
         CreateBotDialog(
@@ -148,6 +153,11 @@ fun GrokHome(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!lockState.locked) {
+                    val inboxProfiles =
+                        remember(state.profiles) {
+                            state.profiles.map { CronInboxProfile(it.name, it.effectiveTitle) }
+                        }
+                    HomeCronInboxRefresh(state.connectionOwner, inboxProfiles)
                     CronInboxButton()
                 }
                 Spacer(Modifier.weight(1f))
@@ -304,7 +314,13 @@ fun GrokHome(
 private fun CronInboxButton() {
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
     val badgeState by CronInboxBadgeStore.state.collectAsStateWithLifecycle()
-    val unreadCount = badgeState.unreadCountFor(dataScope)
+    val homeInbox by HomeCronInboxStore.state.collectAsStateWithLifecycle()
+    val unreadCount =
+        badgeState.unreadCountFor(dataScope) +
+            homeInbox
+                .profilesFor(dataScope?.connectionOwner())
+                .filter { it.name != dataScope?.activeProfileId }
+                .sumOf { it.unreadCount }
     val unreadDescription =
         if (unreadCount > 0) {
             pluralStringResource(R.plurals.cron_inbox_unread_count, unreadCount, unreadCount)
@@ -344,14 +360,9 @@ private fun BotRow(
     avatarMotion: InfiniteTransition?,
     onClick: () -> Unit,
 ) {
-    val preview =
-        profile.canonical_session?.preview?.takeIf { it.isNotBlank() }
-            ?: profile.last_session?.preview?.takeIf { it.isNotBlank() }
-            ?: profile.effectiveDescription
-    val whenActive =
-        profile.canonical_session?.last_active
-            ?: profile.last_session?.last_active
-            ?: 0.0
+    val recentSession = profile.mostRecentBotSession()
+    val preview = recentSession?.preview?.takeIf { it.isNotBlank() } ?: profile.effectiveDescription
+    val whenActive = recentSession?.lastActivity ?: 0.0
     Row(
         modifier =
             Modifier
