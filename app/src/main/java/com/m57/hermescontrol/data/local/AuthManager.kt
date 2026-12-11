@@ -968,6 +968,10 @@ object AuthManager {
         serverStore.update { it.copy(useDynamicColors = value) }
     }
 
+    internal fun enableComfortFeatures() {
+        serverStore.update { it.withComfortFeatures() }
+    }
+
     fun getThemePreset(): ThemePreset = serverStore.getLatestState().themePreset
 
     fun setThemePreset(preset: ThemePreset) {

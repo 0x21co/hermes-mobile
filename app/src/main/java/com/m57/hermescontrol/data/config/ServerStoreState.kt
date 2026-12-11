@@ -71,4 +71,18 @@ data class ServerStoreState(
     val dismissedUpdateTag: String? = null,
     // App version whose post-update "What's new" dialog was already handled.
     val lastSeenVersion: String? = null,
-)
+) {
+    internal val comfortFeaturesEnabled: Boolean
+        get() =
+            chatFontScale == COMFORT_CHAT_FONT_SCALE && groupConsecutiveTools && compactChatActivity && useDynamicColors
+
+    internal fun withComfortFeatures(): ServerStoreState =
+        copy(
+            chatFontScale = COMFORT_CHAT_FONT_SCALE,
+            groupConsecutiveTools = true,
+            compactChatActivity = true,
+            useDynamicColors = true,
+        )
+}
+
+private const val COMFORT_CHAT_FONT_SCALE = 1.2f

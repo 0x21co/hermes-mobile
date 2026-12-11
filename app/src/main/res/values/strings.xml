@@ -1681,6 +1681,9 @@
     <string name="add_gateway_transport_in_use">These connection options are shared with the active gateway. Change them in Connections.</string>
     <string name="auth_login_desc">Connect to your Hermes dashboard</string>
     <string name="auth_login_base_url_label">Server URL</string>
+    <string name="auth_login_enable_comfort">Enable comfort features</string>
+    <string name="auth_login_comfort_enabled">Comfort features enabled</string>
+    <string name="auth_login_comfort_description">Sets chat text to 1.2× and enables grouped tool calls, compact chat activity, and dynamic colors.</string>
     <string name="auth_login_token_label">Session Token</string>
     <string name="auth_login_username_label">Username</string>
     <string name="auth_login_password_label">Password</string>
