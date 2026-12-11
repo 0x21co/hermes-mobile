@@ -18,6 +18,7 @@ import com.m57.hermescontrol.data.ws.contract.PromptImageRef
 import com.m57.hermescontrol.data.ws.contract.PromptSubmitParams
 import com.m57.hermescontrol.data.ws.contract.RpcMethods
 import com.m57.hermescontrol.data.ws.contract.SessionCorrectionParams
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -272,12 +273,9 @@ internal class WsTransport(
             // The loopback dashboard token is regenerated on every server
             // restart. Refresh it before each WebSocket handshake so automatic
             // reconnect does not get stuck in AUTH_EXPIRED with a stale token.
-            val token =
-                runCatching {
-                    DashboardSessionTokenRefresher.refreshAsync()
-                }.getOrNull()
+            val token = DashboardSessionTokenRefresher.refreshAsync()
             synchronized(outboundLock) {
-                if (isCurrentGeneration(generation) && token != null) {
+                if (isCurrentGeneration(generation) && AuthManager.currentDataScope() == owner && token != null) {
                     runCatching { AuthManager.setRefreshedSocketToken(token) }
                 }
             }
@@ -364,12 +362,10 @@ internal class WsTransport(
                 Log.w(TAG, "WS ticket mint failed: HTTP $code")
                 return TicketRequestResult(null, code)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            // Include the stack: the exception class alone (e.g.
-            // NetworkOnMainThreadException) can't show WHICH caller on what
-            // thread tripped the mint (main-scope kanban events connect vs
-            // the WS reconnect path).
-            Log.w(TAG, "WS ticket mint failed: ${e.javaClass.simpleName}", e)
+            Log.w(TAG, "WS ticket mint failed: ${e.javaClass.simpleName}")
             return TicketRequestResult(null, null, exception = true)
         }
         return TicketRequestResult(null, null)
@@ -669,25 +665,18 @@ internal class WsTransport(
                     return@launch
                 }
                 if (!isCurrentGeneration(generation) || AuthManager.currentDataScope() != owner) return@launch
-                val url = AuthManager.wsUrl()
-                val backendKey = normalizeWsBackendKey(url)
-                val safeUrl = url.replace(Regex("token=[^&]+"), "token=REDACTED")
-                if (BuildConfig.DEBUG) Log.d(TAG, "Connecting to $safeUrl")
-
-                val request = Request.Builder().url(url).build()
-                val newSocket =
-                    OkHttpProvider.websocket.newWebSocket(
-                        request,
-                        WsListenerImpl(generation, owner, backendKey),
-                    )
+                val request = Request.Builder().url(AuthManager.wsUrl()).build()
+                val backendKey = normalizeWsBackendKey(request.url.toString())
                 synchronized(outboundLock) {
-                    if (isCurrentGeneration(generation) && AuthManager.currentDataScope() == owner) {
-                        boundSocketOwner = owner
-                        currentBackendKey = backendKey
-                        webSocket = newSocket
-                    } else {
-                        newSocket.cancel()
-                    }
+                    if (!isCurrentGeneration(generation) || AuthManager.currentDataScope() != owner) return@launch
+                    if (BuildConfig.DEBUG) Log.d(TAG, "Connecting to WebSocket at ${request.url.redact()}")
+                    boundSocketOwner = owner
+                    currentBackendKey = backendKey
+                    webSocket =
+                        OkHttpProvider.websocket.newWebSocket(
+                            request,
+                            WsListenerImpl(generation, owner, backendKey),
+                        )
                 }
             }
         openSocketJobs.add(job)
@@ -879,7 +868,7 @@ internal class WsTransport(
                 // Log the exception class only — [Throwable.message] can leak URLs
                 // or headers. The message is still inspected internally for auth
                 // detection.
-                Log.e(TAG, "WebSocket failure: ${t.javaClass.simpleName}", t)
+                Log.e(TAG, "WebSocket failure: ${t.javaClass.simpleName}")
                 connected.set(false)
                 ActiveSessionHolder.clear()
                 connectionHealth.stop()

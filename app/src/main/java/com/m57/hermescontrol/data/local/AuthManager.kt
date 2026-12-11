@@ -293,6 +293,8 @@ object AuthManager {
         return requirePrefs()
     }
 
+    internal fun outboxPreferences(): SharedPreferences = requirePrefs()
+
     /** Synchronous APIs are ready-only; entry points must await initialization first. */
     private fun requirePrefs(): SharedPreferences =
         checkNotNull(readyPrefs) { "AuthManager is not ready. Await initialization before accessing credentials." }
@@ -977,11 +979,10 @@ object AuthManager {
 
     /** Canonical WebSocket URL with an encoded token or short-lived ticket. */
     fun wsUrl(): String {
-        val raw = serverStore.getLatestState().wsAuthParam
-        val authParam = if (raw.isBlank()) "token" else raw
-        return endpointForBuild().webSocketUrl(
-            authParameter = authParam,
-            credential = getToken().orEmpty(),
+        val selected = serverStore.getLatestState()
+        return ServerEndpoint.parseForBuild(selected.resolvedBaseUrl).webSocketUrl(
+            authParameter = selected.wsAuthParam.ifBlank { "token" },
+            credential = resolveConnectionToken(selected.selectedProfileId, ::getProfileToken).orEmpty(),
         )
     }
 

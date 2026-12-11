@@ -93,18 +93,20 @@ internal class BotIconGateway(
     suspend fun <P, R> call(
         method: RpcMethod<P, R>,
         params: P,
+        timeoutMs: Long = HermesWsClient.REQUEST_TIMEOUT_MS,
     ): R =
         HermesWsClient.callOnSocket(
             method,
             params,
             expectedOwner = owner,
             expectedGeneration = generation,
+            timeoutMs = timeoutMs,
             suppressErrorEvent = true,
         )
 
     suspend fun roster(): ProfilesResponse? =
         try {
-            val result = call(RpcMethods.PROFILES_LIST, ProfilesListParams)
+            val result = call(RpcMethods.PROFILES_LIST, ProfilesListParams, timeoutMs = 5_000L)
             OkHttpProvider.json.decodeFromJsonElement<ProfilesResponse>(result).takeIf { it.profiles.isNotEmpty() }
         } catch (e: CancellationException) {
             throw e

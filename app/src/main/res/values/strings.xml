@@ -113,6 +113,7 @@
     <string name="screen_account_connectors">Connectors</string>
     <string name="screen_profiles">Profiles</string>
     <string name="screen_bots">Bots</string>
+    <string name="bots_open_profile_failed">Could not open this bot. Try again.</string>
     <string name="bots_empty_title">No Bots Found</string>
     <string name="bots_empty_description">Create an agent profile to start using Bot Mode.</string>
     <string name="bots_search_placeholder">Search bots…</string>
@@ -320,14 +321,6 @@
     <string name="chat_relogin_error_empty">Username and password cannot be empty</string>
     <string name="chat_empty_title">Ready to chat</string>
     <string name="chat_empty_subtitle">Send a message to start a conversation</string>
-    <string name="grok_agenda_title">What\'s on the agenda today?</string>
-    <string name="grok_composer_placeholder">Ask, create images, or build anything\u2026</string>
-    <string name="grok_starter_image">Create an image</string>
-    <string name="grok_starter_image_prompt">Create an image of </string>
-    <string name="grok_starter_write">Write or edit</string>
-    <string name="grok_starter_write_prompt">Help me write or edit </string>
-    <string name="grok_starter_search">Search the web</string>
-    <string name="grok_starter_search_prompt">Search the web for </string>
     <string name="grok_search">Search</string>
     <string name="grok_home">Home</string>
     <string name="grok_ask_bot">Ask %1$s</string>
@@ -1730,8 +1723,6 @@
     <string name="action_remove">Remove</string>
 
     <!-- Google Play closed testing notice (non-Play builds) -->
-    <string name="play_testing_notice_text">Help test Hermes Mobile on Google Play</string>
-    <string name="play_testing_notice_action">Join</string>
 
     <!-- Update notice banner (issue #890) -->
     <string name="update_notice_banner_text">Hermes Mobile %1$s is available</string>

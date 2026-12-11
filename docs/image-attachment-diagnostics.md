@@ -19,7 +19,7 @@ It does **not** normalize older model-facing multipart image payloads (the separ
 
 ## Capture on the affected device
 
-1. Install the debug APK (`com.m57.hermescontrol.dev`), which coexists with the release app. Configure the same gateway and authentication mode in it. Do not uninstall the release app or clear its data.
+1. Install the debug APK (`co.hermes0x21.mobile.dev`), which coexists with the release app. Configure the same gateway and authentication mode in it. Do not uninstall the release app or clear its data.
 2. Open a fresh session, send one image with a short caption, and wait for the reply. Note whether the image stays, shows **Could not load image**, or disappears entirely. If an error card appears, tap **Retry** once.
 3. Leave and reopen that session once to exercise cached and REST history as well.
 4. Export only the diagnostic tag:

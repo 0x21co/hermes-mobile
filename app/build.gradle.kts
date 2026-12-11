@@ -8,6 +8,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val forkApplicationId = "co.hermes0x21.mobile"
+val installOverRelease = providers.gradleProperty("installOverRelease").orNull == "true"
 val playDistribution = providers.gradleProperty("playDistribution").map(String::toBooleanStrict).orElse(false).get()
 
 android {
@@ -32,7 +34,8 @@ android {
     }
     buildToolsVersion = "37.0.0"
     defaultConfig {
-        applicationId = "com.m57.hermescontrol"
+        applicationId = forkApplicationId
+        resValue("string", "shortcut_target_package", forkApplicationId)
         minSdk = 26
         // uses-sdk targetSdkVersion is an integer API level. A minor SDK cannot be targeted.
         targetSdk = 37
@@ -66,10 +69,9 @@ android {
 
     buildTypes {
         debug {
-            // -PinstallOverRelease=true keeps applicationId com.m57.hermescontrol
-            // so the APK replaces the phone app the user actually opens.
-            if (providers.gradleProperty("installOverRelease").orNull != "true") {
+            if (!installOverRelease) {
                 applicationIdSuffix = ".dev"
+                resValue("string", "shortcut_target_package", "$forkApplicationId.dev")
                 versionNameSuffix = "-dev"
             }
         }
@@ -93,6 +95,7 @@ android {
         compose = true
         aidl = false
         buildConfig = true
+        resValues = true
         shaders = false
     }
 

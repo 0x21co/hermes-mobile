@@ -236,9 +236,13 @@ fun tailContentKey(
 
 private fun lightweightTailKey(value: Any?): Any? =
     when (value) {
-        is com.m57.hermescontrol.ui.chat.ChatMessage ->
+        is com.m57.hermescontrol.ui.chat.ChatMessage -> {
             listOf(value.id, value.content.length, value.reasoningText.length, value.toolStatus)
-        else -> value?.javaClass?.name
+        }
+
+        else -> {
+            value?.javaClass?.name
+        }
     }
 
 /**

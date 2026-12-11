@@ -166,7 +166,7 @@ fun FullBleedChatList(
                 appendStreamingTurn(settledTurns, settledIds, streamingState.streamingMessage)
             }
         val expandedToolMembers = remember(listState, pagingSessionId) { mutableStateOf(emptySet<String>()) }
-        val currentToolMemberIds = remember(turns) { toolMemberIds(turns) }
+        val currentToolMemberIds = remember(settledTurns) { toolMemberIds(settledTurns) }
         val activeExpandedToolMembers = expandedToolMembers.value intersect currentToolMemberIds
         val searchExpandedToolMembers =
             if (searchState.isActive) {
@@ -175,11 +175,18 @@ fun FullBleedChatList(
                 emptySet()
             }
         val expandedToolGroupIds =
-            remember(turns, activeExpandedToolMembers, searchExpandedToolMembers) {
+            remember(settledTurns, activeExpandedToolMembers, searchExpandedToolMembers) {
                 expandedToolGroups(
-                    turns,
+                    settledTurns,
                     activeExpandedToolMembers + searchExpandedToolMembers,
                 )
+            }
+        val groupMembers =
+            remember(settledTurns) {
+                settledTurns
+                    .filterIsInstance<ChatTurn.Agent>()
+                    .flatMap { it.entries.filterIsInstance<AgentEntry.ToolGroup>() }
+                    .associate { it.key to it.id }
             }
         val previousGroupMembers = remember(listState, pagingSessionId) { mutableStateOf(emptyMap<String, String>()) }
         val agentStatus = deriveAgentStatus(isAgentTyping, streamingState, renderedMessages)
@@ -276,11 +283,7 @@ fun FullBleedChatList(
                 }
             }
             previousFirstId.value = firstId
-            previousGroupMembers.value =
-                turns
-                    .filterIsInstance<ChatTurn.Agent>()
-                    .flatMap { it.entries.filterIsInstance<AgentEntry.ToolGroup>() }
-                    .associate { it.key to it.id }
+            previousGroupMembers.value = groupMembers
         }
         val prefetch = remember(pagingSessionId) { ChatHistoryPrefetch() }
         val canLoad = rememberUpdatedState(hasOlderMessages && !isLoadingOlder && !isLoading)

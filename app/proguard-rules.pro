@@ -2,14 +2,7 @@
 -dontwarn kotlinx.coroutines.**
 
 
-# ── Room ─────────────────────────────────────────────────────────────────
--keep class * extends androidx.room.RoomDatabase { *; }
--keep @androidx.room.Entity class * { *; }
--keepclassmembers class * { @androidx.room.* <methods>; }
--dontwarn androidx.room.**
-
-# ── Gson / Serialization ─────────────────────────────────────────────────
-# Keep all data model classes — Gson uses reflection to access fields
+# ── Serialization and application models ─────────────────────────────────
 -keep class com.m57.hermescontrol.data.model.** { *; }
 -keep class com.m57.hermescontrol.data.ws.JsonRpc* { *; }
 -keep class com.m57.hermescontrol.data.ws.WsEvent* { *; }

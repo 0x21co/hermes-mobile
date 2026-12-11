@@ -96,6 +96,9 @@ fun ChatLifecycleEffects(
         val newChatRequest = NavigationController.consumePendingNewChatNavigation()
         val request = NavigationController.consumePendingChatNavigation()
         if (newChatRequest != null) {
+            if (newChatRequest.scope != null && newChatRequest.scope != AuthManager.currentDataScope()) {
+                return@LaunchedEffect
+            }
             if (newChatRequest.fromTile) onClearDraft()
             viewModel.startNewChat(newChatRequest.project)
             return@LaunchedEffect

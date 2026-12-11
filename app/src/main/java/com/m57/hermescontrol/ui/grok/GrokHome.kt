@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,7 +29,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,16 +52,16 @@ import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.ProfileInfo
-import com.m57.hermescontrol.theme.GrokCanvas
-import com.m57.hermescontrol.theme.GrokChip
-import com.m57.hermescontrol.theme.GrokInk
-import com.m57.hermescontrol.theme.GrokMuted
 import com.m57.hermescontrol.theme.grokBot
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.CreateBotDialog
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
+import com.m57.hermescontrol.ui.common.EmptyState
+import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HoodieBotLogo
+import com.m57.hermescontrol.ui.common.LoadingState
+import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import kotlinx.coroutines.launch
@@ -85,6 +85,8 @@ fun GrokHome(
     val petPickerState by viewModel.petPickerState.collectAsStateWithLifecycle()
     var showCreate by remember(state.connectionOwner) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val openError = stringResource(R.string.bots_open_profile_failed)
+    ToastEffect(toastMessage = state.toastMessage, onClearToast = viewModel::clearToast)
     val center =
         state.profiles.firstOrNull { it.is_default == true }
             ?: state.profiles.firstOrNull { it.name.equals("default", ignoreCase = true) }
@@ -93,7 +95,6 @@ fun GrokHome(
         state.displayProfiles.filter { profile ->
             profile.name != center?.name
         }
-    LaunchedEffect(Unit) { viewModel.loadBots() }
 
     if (showCreate) {
         CreateBotDialog(
@@ -121,8 +122,9 @@ fun GrokHome(
             modifier =
                 modifier
                     .fillMaxSize()
-                    .background(GrokCanvas)
-                    .statusBarsPadding(),
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .imePadding(),
         ) {
             Row(
                 modifier =
@@ -137,14 +139,14 @@ fun GrokHome(
                         Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(GrokChip)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
                             .clickable { showCreate = true },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Add,
                         contentDescription = stringResource(R.string.bots_action_create),
-                        tint = GrokInk,
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -171,7 +173,7 @@ fun GrokHome(
                             showPresence = false,
                             modifier =
                                 Modifier.clickable {
-                                    openBot(scope, viewModel, center)
+                                    openBot(scope, viewModel, center, openError)
                                 },
                         )
                     } else {
@@ -180,14 +182,14 @@ fun GrokHome(
                             contentDescription = stringResource(R.string.bots_default_logo_description),
                             modifier =
                                 Modifier.clickable {
-                                    openBot(scope, viewModel, center)
+                                    openBot(scope, viewModel, center, openError)
                                 },
                         )
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = center.effectiveTitle,
-                        color = GrokInk,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
@@ -195,29 +197,50 @@ fun GrokHome(
                 }
             }
 
-            LazyColumn(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                contentPadding =
-                    androidx.compose.foundation.layout
-                        .PaddingValues(bottom = 8.dp),
-            ) {
-                state.iconRefreshError?.let { error ->
-                    item {
-                        TextButton(onClick = { viewModel.loadBots(isRefresh = true) }) {
-                            Text(stringResource(error))
+            val error = state.errorMessage
+            when {
+                state.profiles.isEmpty() && state.isLoading -> {
+                    LoadingState(modifier = Modifier.weight(1f))
+                }
+
+                state.profiles.isEmpty() && error != null -> {
+                    ErrorState(
+                        error,
+                        onRetry = { viewModel.loadBots(isRefresh = true) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                state.profiles.isEmpty() -> {
+                    EmptyState(stringResource(R.string.bots_empty_title), modifier = Modifier.weight(1f))
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        contentPadding =
+                            androidx.compose.foundation.layout
+                                .PaddingValues(bottom = 8.dp),
+                    ) {
+                        state.iconRefreshError?.let { error ->
+                            item {
+                                TextButton(onClick = { viewModel.loadBots(isRefresh = true) }) {
+                                    Text(stringResource(error))
+                                }
+                            }
+                        }
+                        items(others, key = { it.name }) { profile ->
+                            BotRow(
+                                profile = profile,
+                                avatar = profile.resolvedBotAvatar(state.avatarDataUrls),
+                                mobileIcon = state.iconFor(profile.name),
+                                onClick = { openBot(scope, viewModel, profile, openError) },
+                            )
                         }
                     }
-                }
-                items(others, key = { it.name }) { profile ->
-                    BotRow(
-                        profile = profile,
-                        avatar = profile.resolvedBotAvatar(state.avatarDataUrls),
-                        mobileIcon = state.iconFor(profile.name),
-                        onClick = { openBot(scope, viewModel, profile) },
-                    )
                 }
             }
 
@@ -232,16 +255,16 @@ fun GrokHome(
                 Box(
                     modifier =
                         Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(GrokChip)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
                             .clickable(onClick = onOpenDrawer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.GridView,
                         contentDescription = stringResource(R.string.content_desc_open_drawer),
-                        tint = GrokInk,
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 OutlinedTextField(
@@ -253,25 +276,25 @@ fun GrokHome(
                     placeholder = {
                         Text(
                             text = stringResource(R.string.grok_search),
-                            color = GrokMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Filled.Search,
                             contentDescription = null,
-                            tint = GrokMuted,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
                     colors =
                         OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = GrokChip,
-                            unfocusedContainerColor = GrokChip,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                             focusedBorderColor = Color.Transparent,
                             unfocusedBorderColor = Color.Transparent,
-                            cursorColor = GrokInk,
-                            focusedTextColor = GrokInk,
-                            unfocusedTextColor = GrokInk,
+                            cursorColor = MaterialTheme.colorScheme.onSurface,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                         ),
                 )
             }
@@ -324,7 +347,7 @@ private fun BotRow(
         ) {
             Text(
                 text = profile.effectiveTitle,
-                color = GrokInk,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -333,7 +356,7 @@ private fun BotRow(
             if (preview.isNotBlank()) {
                 Text(
                     text = preview,
-                    color = GrokMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -344,7 +367,7 @@ private fun BotRow(
         if (stamp.isNotEmpty()) {
             Text(
                 text = stamp,
-                color = GrokMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
             )
         }
@@ -355,14 +378,19 @@ private fun openBot(
     scope: kotlinx.coroutines.CoroutineScope,
     viewModel: BotsViewModel,
     profile: ProfileInfo,
+    openError: String,
 ) {
     scope.launch {
-        viewModel.selectBot(profile)
+        val owner = viewModel.selectBot(profile)
+        if (owner == null) {
+            viewModel.showToast(openError)
+            return@launch
+        }
         val sessionId = profile.resolvedOpenSessionId()
         if (!sessionId.isNullOrBlank()) {
-            NavigationController.openChatSession(sessionId)
+            NavigationController.openChatSession(sessionId, scope = owner)
         } else {
-            NavigationController.openNewChat(returnToList = true)
+            NavigationController.openNewChat(returnToList = true, scope = owner)
         }
     }
 }

@@ -76,6 +76,8 @@ Releases are coming. Until then, build from source:
 
 3. Open the app, tap **Sign in**, enter the dashboard host and port, and log in.
 
+The fork installs as `co.hermes0x21.mobile` and can coexist with upstream Hermes Mobile. Android keeps each app’s settings and credentials separate.
+
 Use HTTPS when the dashboard is reachable outside your local network. Plain HTTP does not encrypt the connection.
 
 For connection setups (token login, SSH tunnels, TLS/mTLS), the [upstream wiki](https://github.com/Hy4ri/hermes-mobile/wiki) is still the best reference — most of it applies to this fork unchanged.

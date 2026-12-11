@@ -133,6 +133,9 @@ class ProfileLockTest {
         assertFalse(ProfileLock.allowsConnection("work"))
         assertFalse(ProfileLock.allowsConnection(null))
 
+        assertFalse(ProfileLock.allowsRpc("profiles.configure", mapOf("name" to "work")))
+        assertFalse(ProfileLock.allowsRpc("profiles.set_asset", mapOf("name" to "work")))
+        assertTrue(ProfileLock.allowsRpc("profiles.list", emptyMap()))
         assertFalse(ProfileLock.allowsRpc("config.set", mapOf("key" to "reasoning", "scope" to "global")))
         assertTrue(ProfileLock.allowsRpc("config.set", mapOf("key" to "reasoning", "scope" to "session")))
         assertTrue(ProfileLock.allowsRpc("config.set", mapOf("key" to "model", "session_id" to "s1")))

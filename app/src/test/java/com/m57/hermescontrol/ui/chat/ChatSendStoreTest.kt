@@ -1,11 +1,14 @@
 package com.m57.hermescontrol.ui.chat
 
+import android.content.Context
 import android.content.SharedPreferences
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.model.BusySendMode
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,6 +26,38 @@ class ChatSendStoreTest {
         incoming.zip(matchTranscriptMessages(incoming, existing)) { rest, match ->
             match?.copy(restId = rest.canonicalRestId) ?: rest
         }
+
+    @Test
+    fun legacyPromptIsRemovedOnlyAfterEncryptedCommit() {
+        val context = mockk<Context>()
+        val legacy = mockk<SharedPreferences>()
+        val encrypted = mockk<SharedPreferences>()
+        val legacyEditor = mockk<SharedPreferences.Editor>(relaxed = true)
+        val editor = mockk<SharedPreferences.Editor>()
+        val key = "chat_send_outbox_rows"
+        val prompt = pending("one", "private", PendingSendState.SENDING)
+        var commitSucceeds = false
+        every { context.applicationContext } returns context
+        every { context.getSharedPreferences("chat_send_outbox", Context.MODE_PRIVATE) } returns legacy
+        every { legacy.getString("rows", null) } returns
+            kotlinx.serialization.json.Json
+                .encodeToString(listOf(prompt))
+        every { legacy.contains("rows") } returns true
+        every { legacy.edit() } returns legacyEditor
+        every { legacyEditor.remove("rows") } returns legacyEditor
+        every { encrypted.getString(key, null) } returns null
+        every { encrypted.edit() } returns editor
+        every { editor.putString(key, any()) } returns editor
+        every { editor.commit() } answers { commitSucceeds }
+
+        assertThrows(IllegalStateException::class.java) { ChatSendStore.get(context, encrypted) }
+        verify(exactly = 0) { legacyEditor.remove(any()) }
+
+        commitSucceeds = true
+        val restored = ChatSendStore.get(context, encrypted)
+        assertEquals(prompt.copy(state = PendingSendState.UNKNOWN), restored.all().single())
+        verify(exactly = 1) { legacyEditor.remove("rows") }
+    }
 
     @Test
     fun rejectedReasonSurvivesStoredRowsAndLegacyRowLoadsWithoutReason() {

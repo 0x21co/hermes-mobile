@@ -33,6 +33,7 @@ data class PendingNewChatNavigation(
     // Project to start the chat in; null keeps the default workspace.
     val project: ProjectInfo? = null,
     val fromTile: Boolean = false,
+    val scope: DataScope? = null,
 )
 
 /**
@@ -139,11 +140,12 @@ object NavigationController {
     fun openChatSession(
         sessionId: String,
         readOnly: Boolean = false,
+        scope: DataScope? = null,
     ) {
         // Opened from a list (History cards, search results, Bots, Cron Inbox): arm the
         // return so back from the chat lands back on that list instead of
         // exiting the app (Telegram chat-list parity).
-        queueChatNavigation(sessionId, scrollToBottom = false, returnToList = true, readOnly = readOnly)
+        queueChatNavigation(sessionId, scrollToBottom = false, returnToList = true, scope = scope, readOnly = readOnly)
     }
 
     /** Queue a Kanban task deep link; MainNavigation applies it once a dashboard credential exists. */
@@ -216,6 +218,7 @@ object NavigationController {
     fun openNewChat(
         project: ProjectInfo? = null,
         returnToList: Boolean = false,
+        scope: DataScope? = null,
     ) {
         pendingChatNavigation = null
         val returnScreen =
@@ -230,6 +233,7 @@ object NavigationController {
             PendingNewChatNavigation(
                 requestId = ++nextNewChatNavigationRequestId,
                 project = project,
+                scope = scope,
             )
         navigateTo(ChatScreen)
         chatReturnScreen = returnScreen

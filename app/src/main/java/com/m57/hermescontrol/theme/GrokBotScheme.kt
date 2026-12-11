@@ -2,10 +2,12 @@ package com.m57.hermescontrol.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
-/** Grok Bot palette. [canvas] is pure black on the home and a dark gray in chat. */
-fun ColorScheme.grokBot(canvas: Color = GrokCanvas): ColorScheme =
-    copy(
+/** Grok dark palette. Light mode keeps the resolved light colors. */
+fun ColorScheme.grokBot(canvas: Color = GrokCanvas): ColorScheme {
+    if (background.luminance() >= 0.5f) return this
+    return copy(
         background = canvas,
         surface = canvas,
         surfaceDim = canvas,
@@ -26,7 +28,8 @@ fun ColorScheme.grokBot(canvas: Color = GrokCanvas): ColorScheme =
         primaryContainer = GrokBubble,
         onPrimaryContainer = GrokInk,
         secondary = GrokMuted,
-        onSecondary = GrokInk,
+        onSecondary = GrokCanvas,
         inverseSurface = GrokInk,
         inverseOnSurface = GrokCanvas,
     )
+}
