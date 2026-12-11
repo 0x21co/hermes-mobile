@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -120,6 +121,7 @@ fun GrokHome(
         }
     val workingBots = rememberWorkingHomeBots(state.connectionOwner, profilesOnHome)
     val workPhase = rememberHomeBotWorkPhase(avatarMotion, workingBots.isNotEmpty())
+    val centerIsWorking = center != null && center.name in workingBots
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.loadBots() }
 
     if (showCreate) {
@@ -188,14 +190,19 @@ fun GrokHome(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 28.dp, bottom = 20.dp),
+                        .padding(bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Box(
+                    modifier = Modifier.height(28.dp).padding(bottom = 6.dp),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    if (centerIsWorking) HomeBotWorkDots(workPhase)
+                }
                 if (center != null) {
                     val centerAvatar = center.resolvedBotAvatar(state.avatarDataUrls)
                     val centerImageUrl = centerAvatar?.image_url?.takeIf { it.isNotBlank() }
-                    val isWorking = center.name in workingBots
-                    val workDescription = if (isWorking) stringResource(R.string.bots_status_working) else null
+                    val workDescription = if (centerIsWorking) stringResource(R.string.bots_status_working) else null
                     Box(
                         modifier =
                             Modifier
@@ -218,11 +225,15 @@ fun GrokHome(
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    HomeBotName(
-                        name = center.effectiveTitle,
-                        isWorking = isWorking,
-                        workPhase = workPhase,
+                    Text(
+                        text = center.effectiveTitle,
                         modifier = Modifier.padding(horizontal = 16.dp),
+                        color = GrokInk,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -419,10 +430,8 @@ private fun HomeBotName(
     name: String,
     isWorking: Boolean,
     workPhase: State<Float>?,
-    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
