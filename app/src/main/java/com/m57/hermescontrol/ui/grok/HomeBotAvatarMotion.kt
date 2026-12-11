@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -109,11 +111,11 @@ internal fun rememberHomeBotWorkPulse(
 ): State<Float>? =
     if (anyWorking) {
         motion?.animateFloat(
-            initialValue = 0.55f,
+            initialValue = 0.40f,
             targetValue = 1f,
             animationSpec =
                 infiniteRepeatable(
-                    animation = tween(durationMillis = 1_500, easing = FastOutSlowInEasing),
+                    animation = tween(durationMillis = 1_200, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse,
                 ),
             label = "bot work glow",
@@ -128,14 +130,15 @@ internal fun Modifier.homeBotWorkGlow(
     pulse: State<Float>?,
 ): Modifier {
     if (!isWorking) return this
-    val color = LocalHermesStatusColors.current.success
+    val color = lerp(LocalHermesStatusColors.current.success, MaterialTheme.colorScheme.onBackground, 0.22f)
     return drawWithCache {
-        val radius = size.minDimension * 0.65f
+        val radius = size.minDimension * 0.72f
         val glow =
             Brush.radialGradient(
-                0f to color.copy(alpha = 0.50f),
-                0.54f to color.copy(alpha = 0.36f),
-                0.77f to color.copy(alpha = 0.18f),
+                0f to color.copy(alpha = 0.94f),
+                0.55f to color.copy(alpha = 0.82f),
+                0.72f to color.copy(alpha = 0.62f),
+                0.90f to color.copy(alpha = 0.23f),
                 1f to color.copy(alpha = 0f),
                 center = Offset(size.width / 2f, size.height / 2f),
                 radius = radius,
