@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,8 +80,6 @@ import com.m57.hermescontrol.ui.bots.loadRecentBotChats
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.HoodieBotLogo
-import com.m57.hermescontrol.ui.common.StatusBadge
-import com.m57.hermescontrol.ui.common.StatusBadgeType
 import com.m57.hermescontrol.ui.common.mostRecentBotSession
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
@@ -121,6 +120,7 @@ fun GrokHome(
             (listOfNotNull(center) + others).filter { ProfileLock.allowsActiveProfile(it.name) }
         }
     val workingBots = rememberWorkingHomeBots(state.connectionOwner, profilesOnHome)
+    val workPulse = rememberHomeBotWorkPulse(avatarMotion, workingBots.isNotEmpty())
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.loadBots() }
 
     if (showCreate) {
@@ -195,49 +195,38 @@ fun GrokHome(
                 if (center != null) {
                     val centerAvatar = center.resolvedBotAvatar(state.avatarDataUrls)
                     val centerImageUrl = centerAvatar?.image_url?.takeIf { it.isNotBlank() }
-                    if (centerAvatar != null && centerImageUrl != null) {
-                        BotAvatar(
-                            name = center.effectiveTitle,
-                            // GrokHome's center slot is always a circle (matches HoodieBotLogo's
-                            // forced CircleShape clip below) — ignore any stored shape so a bot
-                            // whose avatar metadata says "square"/"rounded" (set via the normal
-                            // bot-edit sheet) doesn't look different here than the round default did.
-                            avatar = centerAvatar.copy(shape = "circle"),
-                            size = 128.dp,
-                            showPresence = false,
-                            modifier =
-                                Modifier.clickable {
-                                    openBot(scope, viewModel, center)
-                                },
-                        )
-                    } else {
-                        HoodieBotLogo(
-                            size = 128.dp,
-                            contentDescription = stringResource(R.string.bots_default_logo_description),
-                            modifier =
-                                Modifier.clickable {
-                                    openBot(scope, viewModel, center)
-                                },
-                        )
+                    val isWorking = center.name in workingBots
+                    val workDescription = if (isWorking) stringResource(R.string.bots_status_working) else null
+                    Box(
+                        modifier =
+                            Modifier
+                                .homeBotWorkGlow(isWorking, workPulse)
+                                .clickable { openBot(scope, viewModel, center) }
+                                .semantics { workDescription?.let { stateDescription = it } },
+                    ) {
+                        if (centerAvatar != null && centerImageUrl != null) {
+                            BotAvatar(
+                                name = center.effectiveTitle,
+                                // Match the round default avatar even if the stored shape differs.
+                                avatar = centerAvatar.copy(shape = "circle"),
+                                size = 128.dp,
+                                showPresence = false,
+                            )
+                        } else {
+                            HoodieBotLogo(
+                                size = 128.dp,
+                                contentDescription = stringResource(R.string.bots_default_logo_description),
+                            )
+                        }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = center.effectiveTitle,
-                            color = GrokInk,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (center.name in workingBots) WorkingBotBadge()
-                    }
+                    Text(
+                        text = center.effectiveTitle,
+                        color = GrokInk,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
 
@@ -264,6 +253,7 @@ fun GrokHome(
                         mobileIcon = state.iconFor(profile.name),
                         avatarMotion = avatarMotion,
                         isWorking = profile.name in workingBots,
+                        workPulse = workPulse,
                         onClick = { openBot(scope, viewModel, profile) },
                     )
                 }
@@ -377,16 +367,19 @@ private fun BotRow(
     mobileIcon: BotIcon?,
     avatarMotion: InfiniteTransition?,
     isWorking: Boolean,
+    workPulse: State<Float>?,
     onClick: () -> Unit,
 ) {
     val recentSession = profile.mostRecentBotSession()
     val preview = recentSession?.preview?.takeIf { it.isNotBlank() } ?: profile.effectiveDescription
-    val whenActive = recentSession?.lastActivity ?: 0.0
+    val stamp = formatBotTime(recentSession?.lastActivity ?: 0.0)
+    val workDescription = if (isWorking) stringResource(R.string.bots_status_working) else null
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
+                .semantics { workDescription?.let { stateDescription = it } }
                 .padding(horizontal = 16.dp, vertical = 3.5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -396,6 +389,7 @@ private fun BotRow(
             avatar = avatar,
             mobileIcon = mobileIcon,
             motion = avatarMotion,
+            modifier = Modifier.homeBotWorkGlow(isWorking, workPulse),
         )
         Column(
             modifier =
@@ -421,24 +415,14 @@ private fun BotRow(
                 )
             }
         }
-        if (isWorking) {
-            WorkingBotBadge()
-        } else {
-            val stamp = formatBotTime(whenActive)
-            if (stamp.isNotEmpty()) {
-                Text(
-                    text = stamp,
-                    color = GrokMuted,
-                    fontSize = 13.sp,
-                )
-            }
+        if (stamp.isNotEmpty()) {
+            Text(
+                text = stamp,
+                color = GrokMuted,
+                fontSize = 13.sp,
+            )
         }
     }
-}
-
-@Composable
-private fun WorkingBotBadge() {
-    StatusBadge(text = stringResource(R.string.bots_status_working), status = StatusBadgeType.SUCCESS)
 }
 
 private fun openBot(
