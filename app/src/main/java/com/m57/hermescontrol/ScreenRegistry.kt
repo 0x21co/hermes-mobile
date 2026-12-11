@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HistoryEdu
+import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Memory
@@ -119,6 +120,12 @@ object ScreenRegistry {
                 Icons.Filled.Schedule,
                 DrawerSection.AUTOMATE,
             ) { sessionId, openDrawer -> CronJobsScreenContent(onOpenDrawer = openDrawer) },
+            ScreenDefinition(
+                CronInboxScreen,
+                R.string.cron_inbox_title,
+                Icons.Filled.Inbox,
+                null,
+            ) { _, _ -> CronJobsScreenContent(inboxOnly = true) },
             ScreenDefinition(
                 WebhooksScreen,
                 R.string.screen_webhooks,

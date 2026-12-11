@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -83,6 +84,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.BotSettingsKey
 import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.ExternalActivityLifecycleGuard
 import com.m57.hermescontrol.HistoryScreen
@@ -127,6 +129,7 @@ import com.m57.hermescontrol.ui.chat.components.ChatInputBar
 import com.m57.hermescontrol.ui.chat.components.ChatLifecycleEffects
 import com.m57.hermescontrol.ui.chat.components.ChatLoadingOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatOverflowMenuContent
+import com.m57.hermescontrol.ui.chat.components.ChatRecentSessionsMenu
 import com.m57.hermescontrol.ui.chat.components.ChatResumeErrorOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
 import com.m57.hermescontrol.ui.chat.components.ChatSessionActions
@@ -830,7 +833,9 @@ fun ChatScreen(
                 )
 
                 // Session actions overflow menu (issue #1091, #1886)
-                var showSessionMenu by remember { mutableStateOf(false) }
+                var showSessionMenu by remember(dataScope) { mutableStateOf(false) }
+                var showRecentChats by remember(dataScope) { mutableStateOf(false) }
+                val sessionMenuScroll = key(showRecentChats) { rememberScrollState() }
                 Box {
                     HermesIconButton(
                         imageVector = Icons.Filled.MoreVert,
@@ -839,6 +844,7 @@ fun ChatScreen(
                             settingsViewModel.refreshConnectionProfiles()
                             settingsViewModel.refreshKeepScreenAwake()
                             settingsViewModel.refreshKeepConnectedInBackground()
+                            showRecentChats = false
                             showSessionMenu = true
                         },
                         modifier = Modifier.testTag("chat_session_menu_button"),
@@ -846,7 +852,26 @@ fun ChatScreen(
                     DropdownMenu(
                         expanded = showSessionMenu,
                         onDismissRequest = { showSessionMenu = false },
+                        scrollState = sessionMenuScroll,
                     ) {
+                        val botScope = dataScope
+                        if (showRecentChats && botScope != null) {
+                            ChatRecentSessionsMenu(
+                                scope = botScope,
+                                currentSessionId = state.currentSessionId,
+                                onBack = { showRecentChats = false },
+                                onSelect = { sessionId ->
+                                    showSessionMenu = false
+                                    if (
+                                        AuthManager.currentDataScope() == botScope &&
+                                        ProfileLock.allowsActiveProfile(botScope.activeProfileId)
+                                    ) {
+                                        viewModel.switchSession(sessionId)
+                                    }
+                                },
+                            )
+                            return@DropdownMenu
+                        }
                         val activeConnection =
                             activeConnectionProfile(settingsState.profiles, settingsState.selectedProfileId)
                         val activeConnectionName =
@@ -867,6 +892,16 @@ fun ChatScreen(
                                 showSessionMenu = false
                                 showConnectionSwitcher = true
                             },
+                            onOpenRecentChats = { showRecentChats = true }.takeIf { botScope != null },
+                            onOpenBotSettings =
+                                dataScope?.let { scope ->
+                                    {
+                                        showSessionMenu = false
+                                        if (AuthManager.currentDataScope() == scope) {
+                                            NavigationController.navigateTo(BotSettingsKey(scope.inMemoryKey()))
+                                        }
+                                    }
+                                },
                             onOpenTimeline = {
                                 showSessionMenu = false
                                 viewModel.openTimeline()
@@ -1080,9 +1115,8 @@ fun ChatScreen(
                     )
                 }
 
-                // Pinch-to-zoom steps through the same presets as Settings → Chat,
-                // so whatever the gesture applies is exactly what the settings
-                // slider shows. Opt-in from Settings → Chat.
+                // Pinch-to-zoom uses larger steps. Render the saved scale directly
+                // so finer values set by the slider carry through to the transcript.
                 val pinchZoomEnabled by AuthManager.chatPinchZoomEnabledFlow.collectAsStateWithLifecycle()
                 val savedChatFontScale = LocalChatFontScale.current
                 val savedChatFontIndex = chatFontScaleIndex(savedChatFontScale)
@@ -1100,13 +1134,13 @@ fun ChatScreen(
                 // Release the pinch override only once the persisted scale arrives
                 // through LocalChatFontScale (a recomposition later); clearing it
                 // immediately would flash the old size for a frame.
-                LaunchedEffect(savedChatFontIndex, pinchChatFontIndex) {
+                LaunchedEffect(savedChatFontScale, pinchChatFontIndex) {
                     val pinched = pinchChatFontIndex
-                    if (pinched != null && pinched == savedChatFontIndex) {
+                    if (pinched != null && chatFontScaleForIndex(pinched) == savedChatFontScale) {
                         pinchChatFontIndex = null
                     }
                 }
-                val chatFontScale = chatFontScaleForIndex(chatFontIndex)
+                val chatFontScale = pinchChatFontIndex?.let(::chatFontScaleForIndex) ?: savedChatFontScale
                 Box(
                     modifier =
                         Modifier

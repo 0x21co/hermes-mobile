@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.grok
 
+import androidx.compose.animation.core.InfiniteTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,14 +22,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MarkunreadMailbox
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,22 +43,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.CronInboxScreen
 import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.ProfileInfo
+import com.m57.hermescontrol.data.remote.NetworkResult
+import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
+import com.m57.hermescontrol.data.ws.CronInboxProfile
+import com.m57.hermescontrol.data.ws.HomeCronInboxStore
+import com.m57.hermescontrol.profilelock.ProfileLock
+import com.m57.hermescontrol.theme.GrokInboxUnread
 import com.m57.hermescontrol.theme.grokBot
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.CreateBotDialog
+import com.m57.hermescontrol.ui.bots.connectionOwner
+import com.m57.hermescontrol.ui.bots.loadRecentBotChats
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -62,9 +83,11 @@ import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HoodieBotLogo
 import com.m57.hermescontrol.ui.common.LoadingState
 import com.m57.hermescontrol.ui.common.ToastEffect
+import com.m57.hermescontrol.ui.common.mostRecentBotSession
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -82,11 +105,13 @@ fun GrokHome(
     viewModel: BotsViewModel = viewModel { BotsViewModel() },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val lockState by ProfileLock.state.collectAsStateWithLifecycle()
     val petPickerState by viewModel.petPickerState.collectAsStateWithLifecycle()
     var showCreate by remember(state.connectionOwner) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val openError = stringResource(R.string.bots_open_profile_failed)
     ToastEffect(toastMessage = state.toastMessage, onClearToast = viewModel::clearToast)
+    val avatarMotion = rememberHomeBotAvatarMotion()
     val center =
         state.profiles.firstOrNull { it.is_default == true }
             ?: state.profiles.firstOrNull { it.name.equals("default", ignoreCase = true) }
@@ -95,6 +120,14 @@ fun GrokHome(
         state.displayProfiles.filter { profile ->
             profile.name != center?.name
         }
+    val profilesOnHome =
+        remember(center, others, lockState) {
+            (listOfNotNull(center) + others).filter { ProfileLock.allowsActiveProfile(it.name) }
+        }
+    val workingBots = rememberWorkingHomeBots(state.connectionOwner, profilesOnHome)
+    val workPhase = rememberHomeBotWorkPhase(avatarMotion, workingBots.isNotEmpty())
+    val centerIsWorking = center != null && center.name in workingBots
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.loadBots() }
 
     if (showCreate) {
         CreateBotDialog(
@@ -131,9 +164,17 @@ fun GrokHome(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (!lockState.locked) {
+                    val inboxProfiles =
+                        remember(state.profiles) {
+                            state.profiles.map { CronInboxProfile(it.name, it.effectiveTitle) }
+                        }
+                    HomeCronInboxRefresh(state.connectionOwner, inboxProfiles)
+                    CronInboxButton()
+                }
+                Spacer(Modifier.weight(1f))
                 Box(
                     modifier =
                         Modifier
@@ -155,45 +196,51 @@ fun GrokHome(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 28.dp, bottom = 20.dp),
+                        .padding(top = 28.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (center != null) {
                     val centerAvatar = center.resolvedBotAvatar(state.avatarDataUrls)
                     val centerImageUrl = centerAvatar?.image_url?.takeIf { it.isNotBlank() }
-                    if (centerAvatar != null && centerImageUrl != null) {
-                        BotAvatar(
-                            name = center.effectiveTitle,
-                            // GrokHome's center slot is always a circle (matches HoodieBotLogo's
-                            // forced CircleShape clip below) — ignore any stored shape so a bot
-                            // whose avatar metadata says "square"/"rounded" (set via the normal
-                            // bot-edit sheet) doesn't look different here than the round default did.
-                            avatar = centerAvatar.copy(shape = "circle"),
-                            size = 128.dp,
-                            showPresence = false,
-                            modifier =
-                                Modifier.clickable {
-                                    openBot(scope, viewModel, center, openError)
-                                },
-                        )
-                    } else {
-                        HoodieBotLogo(
-                            size = 128.dp,
-                            contentDescription = stringResource(R.string.bots_default_logo_description),
-                            modifier =
-                                Modifier.clickable {
-                                    openBot(scope, viewModel, center, openError)
-                                },
-                        )
+                    val workDescription = if (centerIsWorking) stringResource(R.string.bots_status_working) else null
+                    Box(
+                        modifier =
+                            Modifier
+                                .clickable { openBot(scope, viewModel, center, openError) }
+                                .semantics { workDescription?.let { stateDescription = it } },
+                    ) {
+                        if (centerAvatar != null && centerImageUrl != null) {
+                            BotAvatar(
+                                name = center.effectiveTitle,
+                                // Match the round default avatar even if the stored shape differs.
+                                avatar = centerAvatar.copy(shape = "circle"),
+                                size = 128.dp,
+                                showPresence = false,
+                            )
+                        } else {
+                            HoodieBotLogo(
+                                size = 128.dp,
+                                contentDescription = stringResource(R.string.bots_default_logo_description),
+                            )
+                        }
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = center.effectiveTitle,
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                }
+                Box(
+                    modifier = Modifier.height(12.dp).padding(top = 4.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    if (centerIsWorking) HomeBotWorkDots(workPhase)
                 }
             }
 
@@ -237,6 +284,9 @@ fun GrokHome(
                                 profile = profile,
                                 avatar = profile.resolvedBotAvatar(state.avatarDataUrls),
                                 mobileIcon = state.iconFor(profile.name),
+                                avatarMotion = avatarMotion,
+                                isWorking = profile.name in workingBots,
+                                workPhase = workPhase,
                                 onClick = { openBot(scope, viewModel, profile, openError) },
                             )
                         }
@@ -304,20 +354,58 @@ fun GrokHome(
 }
 
 @Composable
+private fun CronInboxButton() {
+    val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
+    val badgeState by CronInboxBadgeStore.state.collectAsStateWithLifecycle()
+    val homeInbox by HomeCronInboxStore.state.collectAsStateWithLifecycle()
+    val unreadCount =
+        badgeState.unreadCountFor(dataScope) +
+            homeInbox.otherProfilesUnread(dataScope?.connectionOwner(), dataScope?.activeProfileId)
+    val unreadDescription =
+        if (unreadCount > 0) {
+            pluralStringResource(R.plurals.cron_inbox_unread_count, unreadCount, unreadCount)
+        } else {
+            null
+        }
+    Box(
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .clickable(role = Role.Button) { NavigationController.navigateTo(CronInboxScreen) }
+                .semantics { unreadDescription?.let { stateDescription = it } }
+                .testTag("home_cron_inbox"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.MarkunreadMailbox,
+            contentDescription = stringResource(R.string.cron_inbox_title),
+            tint = if (unreadCount > 0) GrokInboxUnread else MaterialTheme.colorScheme.onSurface,
+        )
+        if (unreadCount > 0) {
+            Badge(
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp),
+                containerColor = GrokInboxUnread,
+            )
+        }
+    }
+}
+
+@Composable
 private fun BotRow(
     profile: ProfileInfo,
     avatar: BotAvatarMeta?,
     mobileIcon: BotIcon?,
+    avatarMotion: InfiniteTransition?,
+    isWorking: Boolean,
+    workPhase: State<Float>?,
     onClick: () -> Unit,
 ) {
-    val preview =
-        profile.canonical_session?.preview?.takeIf { it.isNotBlank() }
-            ?: profile.last_session?.preview?.takeIf { it.isNotBlank() }
-            ?: profile.effectiveDescription
-    val whenActive =
-        profile.canonical_session?.last_active
-            ?: profile.last_session?.last_active
-            ?: 0.0
+    val recentSession = profile.mostRecentBotSession()
+    val preview = recentSession?.preview?.takeIf { it.isNotBlank() } ?: profile.effectiveDescription
+    val stamp = formatBotTime(recentSession?.lastActivity ?: 0.0)
+    val workDescription = if (isWorking) stringResource(R.string.bots_status_working) else null
     Row(
         modifier =
             Modifier
@@ -328,31 +416,25 @@ private fun BotRow(
                     val trim = 12.dp.roundToPx()
                     layout(placeable.width, placeable.height - trim) { placeable.place(0, -trim / 2) }
                 }.clickable(onClick = onClick)
+                .semantics { workDescription?.let { stateDescription = it } }
                 .padding(horizontal = 16.dp, vertical = 3.5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BotAvatar(
+        HomeBotAvatar(
+            botId = profile.name,
             name = profile.effectiveTitle,
             avatar = avatar,
-            size = 88.dp,
-            showPresence = false,
             mobileIcon = mobileIcon,
+            motion = avatarMotion,
         )
         Column(
             modifier =
                 Modifier
                     .weight(1f)
                     .offset(x = (-6).dp)
-                    .padding(start = 0.dp, end = 12.dp),
+                    .padding(end = 12.dp),
         ) {
-            Text(
-                text = profile.effectiveTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            HomeBotName(name = profile.effectiveTitle, isWorking = isWorking, workPhase = workPhase)
             if (preview.isNotBlank()) {
                 Text(
                     text = preview,
@@ -363,7 +445,6 @@ private fun BotRow(
                 )
             }
         }
-        val stamp = formatBotTime(whenActive)
         if (stamp.isNotEmpty()) {
             Text(
                 text = stamp,
@@ -371,6 +452,29 @@ private fun BotRow(
                 fontSize = 13.sp,
             )
         }
+    }
+}
+
+@Composable
+private fun HomeBotName(
+    name: String,
+    isWorking: Boolean,
+    workPhase: State<Float>?,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name,
+            modifier = Modifier.weight(1f, fill = false),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (isWorking) HomeBotWorkDots(workPhase)
     }
 }
 
@@ -386,7 +490,13 @@ private fun openBot(
             viewModel.showToast(openError)
             return@launch
         }
-        val sessionId = profile.resolvedOpenSessionId()
+        val recentChats = withTimeoutOrNull(1_500) { loadRecentBotChats(owner) }
+        if (AuthManager.currentDataScope() != owner) return@launch
+        val sessionId =
+            when (recentChats) {
+                is NetworkResult.Success -> recentChats.data.firstOrNull()?.id
+                else -> profile.resolvedOpenSessionId()
+            }
         if (!sessionId.isNullOrBlank()) {
             NavigationController.openChatSession(sessionId, scope = owner)
         } else {

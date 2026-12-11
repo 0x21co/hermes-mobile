@@ -107,6 +107,14 @@
     <!-- Screen Names -->
     <string name="screen_chat">Chat</string>
     <string name="screen_skills">Skills</string>
+    <string name="bot_settings_title">Bot Settings</string>
+    <string name="bot_settings_untitled_chat">Untitled chat</string>
+    <string name="chat_recent_sessions_loading">Loading chats…</string>
+    <string name="chat_recent_sessions_retry">Couldn\'t load chats. Try again</string>
+    <string name="chat_recent_sessions_current">Current chat</string>
+    <string name="bot_settings_chats">Chats</string>
+    <string name="bot_settings_routines">Routines</string>
+    <string name="bot_settings_scope_changed">This bot is no longer active. Go back to its chat to open Bot Settings.</string>
     <string name="screen_cron">Cron</string>
     <string name="screen_system">System</string>
     <string name="screen_settings">Settings</string>
@@ -120,6 +128,7 @@
     <string name="bots_hidden_badge">Hidden</string>
     <string name="bots_show_hidden">Show hidden bots</string>
     <string name="bots_hide_hidden">Hide hidden bots</string>
+    <string name="bots_status_working">Working</string>
     <string name="bots_action_create">Create Bot</string>
     <string name="bots_create_title">New Bot</string>
     <string name="bots_create_name_label">Handle / Slug</string>
@@ -1513,6 +1522,13 @@
     <string name="cron_delete_message">Delete \"%1$s\"? This can\'t be undone.</string>
     <string name="cron_tab_jobs">Jobs</string>
     <string name="cron_tab_inbox">Inbox</string>
+    <string name="cron_inbox_title">Cron inbox</string>
+    <plurals name="cron_inbox_unread_count">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+    <string name="cron_inbox_disconnected">Connect to the gateway to load the Cron inbox.</string>
+    <string name="cron_inbox_unavailable">This gateway does not support the Cron inbox.</string>
     <string name="cron_inbox_empty_title">No inbox results yet</string>
     <string name="cron_inbox_empty_desc">Scheduled jobs that deliver to Inbox will show their run results here.</string>
     <string name="cron_inbox_action_mark_read">Mark read</string>

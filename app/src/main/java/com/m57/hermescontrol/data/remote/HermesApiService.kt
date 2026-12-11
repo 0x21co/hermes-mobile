@@ -214,6 +214,7 @@ interface HermesApiService : KanbanApiService {
         @Query("exclude_sources") excludeSources: String? = null,
         // exclude (backend default) | include | only (issue #1496)
         @Query("archived") archived: String? = null,
+        @Tag scope: DataScope? = null,
     ): Response<SessionListResponse>
 
     @GET("api/sessions/search")

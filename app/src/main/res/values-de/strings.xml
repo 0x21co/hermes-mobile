@@ -96,6 +96,14 @@
     <!-- Screen Names -->
     <string name="screen_chat">Chat</string>
     <string name="screen_skills">Skills</string>
+    <string name="bot_settings_title">Bot Settings</string>
+    <string name="bot_settings_untitled_chat">Chat ohne Titel</string>
+    <string name="chat_recent_sessions_loading">Chats werden geladen…</string>
+    <string name="chat_recent_sessions_retry">Chats konnten nicht geladen werden. Erneut versuchen</string>
+    <string name="chat_recent_sessions_current">Aktueller Chat</string>
+    <string name="bot_settings_chats">Chats</string>
+    <string name="bot_settings_routines">Routinen</string>
+    <string name="bot_settings_scope_changed">Dieser Bot ist nicht mehr aktiv. Öffne seine Einstellungen erneut aus dem Chat.</string>
     <string name="screen_cron">Cron</string>
     <string name="screen_system">System</string>
     <string name="screen_settings">Einstellungen</string>
@@ -109,6 +117,7 @@
     <string name="bots_hidden_badge">Ausgeblendet</string>
     <string name="bots_show_hidden">Ausgeblendete Bots anzeigen</string>
     <string name="bots_hide_hidden">Ausgeblendete Bots verbergen</string>
+    <string name="bots_status_working">Arbeitet</string>
     <string name="bots_action_create">Bot erstellen</string>
     <string name="bots_create_title">Neuer Bot</string>
     <string name="bots_create_name_label">Handle / Slug</string>
@@ -1316,6 +1325,16 @@
     <string name="pressure_banner_memory_elevated">Dem Agent wird der Arbeitsspeicher knapp</string>
 
     <!-- CronJobs Screen -->
+    <string name="cron_tab_inbox">Posteingang</string>
+    <string name="cron_inbox_title">Cron-Posteingang</string>
+    <plurals name="cron_inbox_unread_count">
+        <item quantity="one">%d ungelesene Nachricht</item>
+        <item quantity="other">%d ungelesene Nachrichten</item>
+    </plurals>
+    <string name="cron_inbox_disconnected">Verbinde dich mit dem Gateway, um den Cron-Posteingang zu laden.</string>
+    <string name="cron_inbox_unavailable">Dieses Gateway unterstützt den Cron-Posteingang nicht.</string>
+    <string name="cron_inbox_empty_title">Der Cron-Posteingang ist leer</string>
+    <string name="cron_inbox_empty_desc">Hier erscheinen die Ergebnisse von Cron-Jobs, die an den Posteingang liefern.</string>
     <string name="cron_empty_title">Keine Cron-Jobs</string>
     <string name="cron_empty_desc">Geplante Aufgaben von Hermes erscheinen hier.</string>
     <string name="cron_status_scheduled">Geplant</string>

@@ -103,7 +103,7 @@ class FullBleedToolGroupTest {
                     "t$it",
                     MessageRole.TOOL,
                     "output $it",
-                    toolName = "terminal",
+                    toolName = "web_search",
                     toolStatus = ToolStatus.COMPLETED,
                 )
             }

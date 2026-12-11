@@ -13,6 +13,7 @@ import com.m57.hermescontrol.data.model.DeliveryTarget
 import com.m57.hermescontrol.data.model.InstantiateBlueprintRequest
 import com.m57.hermescontrol.data.model.UpdateCronJobRequest
 import com.m57.hermescontrol.data.remote.ApiClient
+import com.m57.hermescontrol.data.remote.HermesApiService
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.safeApiRead
@@ -65,6 +66,7 @@ data class CronJobsUiState(
     val inboxUnreadCount: Int = 0,
     val inboxErrorMessage: String? = null,
     val pendingInboxReadIds: Set<String> = emptySet(),
+    val inboxUnavailable: Boolean = false,
 )
 
 data class CronJobEditorState(
@@ -129,8 +131,14 @@ data class CronJobEditorState(
 
 class CronJobsViewModel(
     application: Application,
+    private val scopedApi: HermesApiService?,
 ) : AndroidViewModel(application),
     ToastHost {
+    constructor(application: Application) : this(application, null)
+
+    private val api: HermesApiService
+        get() = scopedApi ?: ApiClient.hermesApi
+
     private val _uiState = MutableStateFlow(CronJobsUiState())
     val uiState: StateFlow<CronJobsUiState> = _uiState.asStateFlow()
 
@@ -161,6 +169,7 @@ class CronJobsViewModel(
                 inboxUnreadCount = 0,
                 inboxErrorMessage = null,
                 pendingInboxReadIds = emptySet(),
+                inboxUnavailable = false,
             )
         }
     }
@@ -170,7 +179,7 @@ class CronJobsViewModel(
         // silently on change instead of waiting for a manual pull.
         refreshOnChange(
             eventType = ChangeEvents.CRON,
-            apiCall = { safeApiRead { ApiClient.hermesApi.getCronJobs() } },
+            apiCall = { safeApiRead { api.getCronJobs() } },
             onSuccess = { data ->
                 val jobs = data.orEmpty()
                 val requestScope = scopeProvider()
@@ -208,6 +217,7 @@ class CronJobsViewModel(
                     inboxErrorMessage = null,
                     inboxSupported = false,
                     activeSection = CronSection.JOBS,
+                    inboxUnavailable = false,
                 )
             }
             return
@@ -227,6 +237,7 @@ class CronJobsViewModel(
                     _uiState.update {
                         it.copy(
                             inboxSupported = true,
+                            inboxUnavailable = false,
                             inboxLoading = false,
                             inboxItems = result.items,
                             inboxUnreadCount = unreadCount,
@@ -243,6 +254,7 @@ class CronJobsViewModel(
                         _uiState.update {
                             it.copy(
                                 inboxSupported = false,
+                                inboxUnavailable = true,
                                 inboxLoading = false,
                                 inboxItems = emptyList(),
                                 inboxUnreadCount = 0,
@@ -362,7 +374,7 @@ class CronJobsViewModel(
                 onCacheHit = { cached ->
                     _uiState.update { it.copy(isLoading = false, jobs = cached, errorMessage = null) }
                 },
-                apiCall = { safeApiRead { ApiClient.hermesApi.getCronJobs() } },
+                apiCall = { safeApiRead { api.getCronJobs() } },
                 onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
                 onSuccess = { data ->
                     _uiState.update { it.copy(isLoading = false, jobs = data.orEmpty()) }
@@ -392,7 +404,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.pauseCronJob(id) }
+                    safeApiCall { api.pauseCronJob(id) }
                 }
             val currentScope = runCatching { AuthManager.currentDataScope() }.getOrNull()
             if (requestScope != null && currentScope != requestScope) return@launch
@@ -423,7 +435,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.resumeCronJob(id) }
+                    safeApiCall { api.resumeCronJob(id) }
                 }
             val currentScope = runCatching { AuthManager.currentDataScope() }.getOrNull()
             if (requestScope != null && currentScope != requestScope) return@launch
@@ -444,7 +456,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.triggerCronJob(id) }
+                    safeApiCall { api.triggerCronJob(id) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -465,7 +477,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.cancelCronJob(id) }
+                    safeApiCall { api.cancelCronJob(id) }
                 }
             val currentScope = runCatching { AuthManager.currentDataScope() }.getOrNull()
             if (requestScope != null && currentScope != requestScope) {
@@ -518,7 +530,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.deleteCronJob(id) }
+                    safeApiCall { api.deleteCronJob(id) }
                 }
             val currentScope = runCatching { AuthManager.currentDataScope() }.getOrNull()
             if (requestScope != null && currentScope != requestScope) return@launch
@@ -570,7 +582,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiRead { ApiClient.hermesApi.getCronBlueprints() }
+                    safeApiRead { api.getCronBlueprints() }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -597,7 +609,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiRead { ApiClient.hermesApi.getCronDeliveryTargets() }
+                    safeApiRead { api.getCronDeliveryTargets() }
                 }
             if (result is NetworkResult.Success) {
                 _uiState.update {
@@ -624,7 +636,7 @@ class CronJobsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiRead { ApiClient.hermesApi.getCronJob(id) }
+                    safeApiRead { api.getCronJob(id) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -780,7 +792,7 @@ class CronJobsViewModel(
                 withContext(ioDispatcher) {
                     if (editor.isNew && editor.selectedBlueprintKey != null) {
                         safeApiCall {
-                            ApiClient.hermesApi.instantiateBlueprint(
+                            api.instantiateBlueprint(
                                 InstantiateBlueprintRequest(
                                     blueprint = editor.selectedBlueprintKey,
                                     values = editor.blueprintValues,
@@ -817,7 +829,7 @@ class CronJobsViewModel(
                         updates["monitor_script"] = editor.monitor_script.ifBlank { null }
                         updates["monitor_url"] = editor.monitor_url.ifBlank { null }
                         safeApiCall {
-                            ApiClient.hermesApi.updateCronJob(
+                            api.updateCronJob(
                                 editor.jobId ?: "",
                                 UpdateCronJobRequest(updates = updates.mapValues { it.value.toJsonElement() }),
                             )
@@ -869,7 +881,7 @@ class CronJobsViewModel(
     ): NetworkResult<CronJob> {
         val createdResult =
             safeApiCall {
-                ApiClient.hermesApi.createCronJob(
+                api.createCronJob(
                     CreateCronJobRequest(
                         name = editor.name,
                         schedule = editor.schedule,
@@ -902,7 +914,7 @@ class CronJobsViewModel(
         }
         val applyResult =
             safeApiCall {
-                ApiClient.hermesApi.updateCronJob(
+                api.updateCronJob(
                     createdResult.data.id,
                     UpdateCronJobRequest(updates = monitorUpdates.mapValues { it.value.toJsonElement() }),
                 )
@@ -911,7 +923,7 @@ class CronJobsViewModel(
             return createdResult
         }
         // Roll back: the job exists but is missing its monitor source.
-        safeApiCall { ApiClient.hermesApi.deleteCronJob(createdResult.data.id) }
+        safeApiCall { api.deleteCronJob(createdResult.data.id) }
         return applyResult
     }
 

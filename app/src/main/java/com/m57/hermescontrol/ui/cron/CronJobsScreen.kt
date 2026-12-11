@@ -2,6 +2,7 @@ package com.m57.hermescontrol.ui.cron
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Pause
@@ -40,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +59,7 @@ import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.AlertDialog
 import com.m57.hermescontrol.applock.Dialog
+import com.m57.hermescontrol.applock.DropdownMenu
 import com.m57.hermescontrol.applock.PrivateExposedDropdownMenu
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.local.DataScope
@@ -63,9 +67,12 @@ import com.m57.hermescontrol.data.model.CronBlueprint
 import com.m57.hermescontrol.data.model.CronBlueprintField
 import com.m57.hermescontrol.data.model.CronJob
 import com.m57.hermescontrol.data.model.DeliveryTarget
+import com.m57.hermescontrol.data.session.ProfileSwitchCoordinator
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
+import com.m57.hermescontrol.data.ws.HomeCronInboxStore
 import com.m57.hermescontrol.theme.LocalSpacing
+import com.m57.hermescontrol.ui.bots.connectionOwner
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.ExposedDropdownField
@@ -82,15 +89,58 @@ import com.m57.hermescontrol.ui.common.listContentPadding
 import com.m57.hermescontrol.ui.common.listItemSpacing
 import com.m57.hermescontrol.ui.common.rememberSyncedTextFieldState
 import com.m57.hermescontrol.util.CronExpressionFormatter
+import kotlinx.coroutines.launch
 import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
 import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
+
+@Composable
+private fun CronInboxProfilePicker(dataScope: DataScope?) {
+    val homeInbox by HomeCronInboxStore.state.collectAsStateWithLifecycle()
+    val profiles = homeInbox.profilesFor(dataScope?.connectionOwner())
+    val activeProfile = profiles.firstOrNull { it.name == dataScope?.activeProfileId } ?: return
+    if (profiles.size < 2) return
+    var expanded by remember(dataScope) { mutableStateOf(false) }
+    var switching by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+        TextButton(onClick = { expanded = true }, enabled = !switching) {
+            Text(activeProfile.title)
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            profiles.sortedByDescending { it.unreadCount }.forEach { profile ->
+                DropdownMenuItem(
+                    text = { Text(profile.title) },
+                    trailingIcon = {
+                        if (profile.unreadCount > 0) Text(profile.unreadCount.toString())
+                    },
+                    onClick = {
+                        expanded = false
+                        if (profile.name != activeProfile.name) {
+                            switching = true
+                            scope.launch {
+                                try {
+                                    ProfileSwitchCoordinator.switchProfile(profile.name)
+                                } finally {
+                                    switching = false
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun CronJobsScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: CronJobsViewModel = viewModel(),
+    onBack: (() -> Unit)? = null,
+    inboxOnly: Boolean = false,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
@@ -109,12 +159,12 @@ fun CronJobsScreen(
     LaunchedEffect(dataScope) {
         selectedJobScopeId = null
         viewModel.clearScopeOwnedState()
-        viewModel.loadCronJobs()
+        if (!inboxOnly) viewModel.loadCronJobs()
     }
 
     LaunchedEffect(dataScope, wsStatus) {
         if (dataScope != null && wsStatus == ConnectionStatus.CONNECTED) {
-            viewModel.loadInbox(silent = true)
+            viewModel.loadInbox(silent = !inboxOnly)
         }
     }
 
@@ -126,11 +176,24 @@ fun CronJobsScreen(
 
     ToastEffect(toastMessage = state.toastMessage, onClearToast = viewModel::clearToast)
 
-    val showingInbox = state.inboxSupported && state.activeSection == CronSection.INBOX
+    val hasTabs = !inboxOnly && onBack == null
+    val showingInbox = inboxOnly || (hasTabs && state.inboxSupported && state.activeSection == CronSection.INBOX)
+    val title =
+        when {
+            inboxOnly -> R.string.cron_inbox_title
+            onBack != null -> R.string.bot_settings_routines
+            else -> R.string.screen_cron
+        }
 
     HermesScaffold(
-        title = { Text(stringResource(R.string.screen_cron)) },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        title = { Text(stringResource(title)) },
+        navigationIcon =
+            when {
+                onBack != null -> NavIcon.Back(onBack)
+                inboxOnly -> NavIcon.Back { NavigationController.goBack() }
+                else -> onOpenDrawer?.let { NavIcon.Menu(it) }
+            },
+        drawerGesturesEnabled = hasTabs,
         isRefreshing = if (showingInbox) state.inboxLoading else state.isLoading,
         onRefresh = {
             if (showingInbox) {
@@ -143,15 +206,17 @@ fun CronJobsScreen(
             }
         },
         actions = {
-            HermesIconButton(
-                imageVector = Icons.Filled.Add,
-                label = stringResource(R.string.cron_action_add),
-                onClick = { viewModel.openNewJobDialog() },
-            )
+            if (!inboxOnly) {
+                HermesIconButton(
+                    imageVector = Icons.Filled.Add,
+                    label = stringResource(R.string.cron_action_add),
+                    onClick = { viewModel.openNewJobDialog() },
+                )
+            }
         },
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (state.inboxSupported) {
+            if (hasTabs && state.inboxSupported) {
                 CronSectionTabs(
                     activeSection = state.activeSection,
                     unreadCount = state.inboxUnreadCount,
@@ -160,10 +225,27 @@ fun CronJobsScreen(
             }
 
             if (showingInbox) {
+                if (inboxOnly) CronInboxProfilePicker(dataScope)
+                val awaitingInbox =
+                    inboxOnly && !state.inboxSupported && !state.inboxUnavailable && state.inboxErrorMessage == null
+                val error =
+                    when {
+                        state.inboxUnavailable -> {
+                            stringResource(R.string.cron_inbox_unavailable)
+                        }
+
+                        inboxOnly && wsStatus != ConnectionStatus.CONNECTED -> {
+                            stringResource(R.string.cron_inbox_disconnected)
+                        }
+
+                        else -> {
+                            state.inboxErrorMessage
+                        }
+                    }
                 CronInboxContent(
                     items = state.inboxItems,
-                    isLoading = state.inboxLoading,
-                    errorMessage = state.inboxErrorMessage,
+                    isLoading = error == null && (state.inboxLoading || awaitingInbox),
+                    errorMessage = error,
                     pendingReadIds = state.pendingInboxReadIds,
                     onRetry = { viewModel.loadInbox(silent = false) },
                     onOpenItem = { item ->

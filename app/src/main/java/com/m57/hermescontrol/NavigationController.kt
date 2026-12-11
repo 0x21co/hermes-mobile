@@ -93,11 +93,9 @@ object NavigationController {
         // #1643: protected destinations are unreachable while a profile lock is on, from any entry point.
         if (!ProfileLock.allows(key)) return
 
-        // Any explicit navigation invalidates the pending chat return — only a
-        // session/chat opened from a list arms it again (see [queueChatNavigation]).
-        // This must precede the dedup guard: re-selecting Chat in the drawer is
-        // still an explicit navigation and must not keep a stale return armed.
-        chatReturnScreen = null
+        // Bot Settings belongs to the current chat, so keep its existing return target.
+        // Other explicit navigation clears the target even when the dedup guard matches.
+        if (key !is BotSettingsKey) chatReturnScreen = null
 
         if (stack.lastOrNull() == key) return
 
@@ -122,15 +120,20 @@ object NavigationController {
         if (isPrimaryScreen(key)) {
             // Connection management must return to Landing before the first login.
             val root =
-                when (stack.firstOrNull()) {
-                    LandingScreen -> LandingScreen
-                    GrokHomeScreen -> GrokHomeScreen
+                when {
+                    stack.firstOrNull() == LandingScreen -> LandingScreen
+                    key == CronInboxScreen || stack.firstOrNull() == GrokHomeScreen -> GrokHomeScreen
                     else -> ChatScreen
                 }
             stack.clear()
             stack.add(root)
             stack.add(key)
             return
+        }
+
+        // A chat resumed from Bot Settings can return directly to a subpage.
+        if (key is BotSettingsKey && key.page != BotSettingsPage.OVERVIEW && stack.lastOrNull() == ChatScreen) {
+            stack.add(key.copy(page = BotSettingsPage.OVERVIEW))
         }
 
         // Subscreen / drill-down navigation: append to current stack
@@ -260,7 +263,13 @@ object NavigationController {
             if (returnToList) {
                 backStack
                     ?.lastOrNull()
-                    ?.takeIf { it != ChatScreen && (isPrimaryScreen(it) || it == GrokHomeScreen) }
+                    ?.takeIf { entry ->
+                        when (entry) {
+                            ChatScreen -> false
+                            GrokHomeScreen, is BotSettingsKey -> true
+                            else -> isPrimaryScreen(entry)
+                        }
+                    }
             } else {
                 null
             }
