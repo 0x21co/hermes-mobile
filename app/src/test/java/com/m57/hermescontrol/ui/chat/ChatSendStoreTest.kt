@@ -35,7 +35,7 @@ class ChatSendStoreTest {
         val legacyEditor = mockk<SharedPreferences.Editor>(relaxed = true)
         val editor = mockk<SharedPreferences.Editor>()
         val key = "chat_send_outbox_rows"
-        val prompt = pending("one", "private", PendingSendState.SENDING)
+        val prompt = pending("one", "private", PendingSendState.SENDING).copy(createdAt = 1_700_000_000_000L)
         var commitSucceeds = false
         every { context.applicationContext } returns context
         every { context.getSharedPreferences("chat_send_outbox", Context.MODE_PRIVATE) } returns legacy
