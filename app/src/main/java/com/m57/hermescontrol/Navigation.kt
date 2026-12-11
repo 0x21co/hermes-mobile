@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,10 +58,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -485,6 +492,7 @@ internal fun AdaptiveNavigationShell(
     onModalItemClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    var drawerSheetWidth by remember { mutableIntStateOf(0) }
     Row(modifier = Modifier.fillMaxSize()) {
         if (wideWindow && sidebarVisible) {
             PermanentDrawerSheet(
@@ -501,13 +509,34 @@ internal fun AdaptiveNavigationShell(
                 gesturesEnabled = gesturesEnabled && !wideWindow,
                 drawerContent = {
                     ModalDrawerSheet(
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        modifier =
+                            Modifier
+                                .onSizeChanged { drawerSheetWidth = it.width }
+                                .verticalScroll(rememberScrollState()),
                     ) {
                         drawerBody(onModalItemClick)
                     }
                 },
                 content = content,
             )
+            // Material gates scrim taps and drawer swipes with the same flag.
+            if (!wideWindow && !gesturesEnabled && drawerState.isOpen && drawerSheetWidth > 0) {
+                val sheetWidth = with(LocalDensity.current) { drawerSheetWidth.toDp() }
+                val closeLabel = stringResource(R.string.content_desc_close_drawer)
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .padding(start = sheetWidth)
+                        .clipToBounds()
+                        .clickable(
+                            interactionSource = null,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onModalItemClick,
+                        ).semantics { contentDescription = closeLabel }
+                        .testTag("nav_drawer_tap_to_close"),
+                )
+            }
         }
     }
 }
