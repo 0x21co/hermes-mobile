@@ -1047,6 +1047,12 @@ object AuthManager {
         serverStore.update { it.copy(showModelProvider = shown) }
     }
 
+    fun isCompactChatActivityEnabled(): Boolean = serverStore.getLatestState().compactChatActivity
+
+    fun setCompactChatActivityEnabled(enabled: Boolean) {
+        serverStore.update { it.copy(compactChatActivity = enabled) }
+    }
+
     fun isGroupConsecutiveTools(): Boolean = serverStore.getLatestState().groupConsecutiveTools
 
     fun setGroupConsecutiveTools(enabled: Boolean) {

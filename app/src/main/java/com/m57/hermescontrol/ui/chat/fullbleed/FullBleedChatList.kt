@@ -105,8 +105,18 @@ fun FullBleedChatList(
     /** Live chat text scale (pinch-to-zoom overrides the persisted value). */
     chatFontScale: Float = LocalChatFontScale.current,
 ) {
-    val messages = transcript.messages
+    val compactActivity = transcript.compactChatActivity
+    val messages =
+        remember(transcript.messages, compactActivity) {
+            transcript.messages.forChatActivityMode(compactActivity)
+        }
     val streamingState = transcript.streamingState
+    val streamingMessage =
+        if (compactActivity) {
+            streamingState.streamingMessage?.withoutRoutineActivity()
+        } else {
+            streamingState.streamingMessage
+        }
     val isAgentTyping = transcript.isAgentTyping
     val typingEffectEnabled = transcript.typingEffectEnabled
     val typingEffectDelayMs = transcript.typingEffectDelayMs
@@ -162,8 +172,8 @@ fun FullBleedChatList(
             }
         val settledIds = remember(renderedMessages) { renderedMessages.mapTo(HashSet()) { it.id } }
         val turns =
-            remember(settledTurns, streamingState.streamingMessage) {
-                appendStreamingTurn(settledTurns, settledIds, streamingState.streamingMessage)
+            remember(settledTurns, streamingMessage) {
+                appendStreamingTurn(settledTurns, settledIds, streamingMessage)
             }
         val expandedToolMembers = remember(listState, pagingSessionId) { mutableStateOf(emptySet<String>()) }
         val currentToolMemberIds = remember(settledTurns) { toolMemberIds(settledTurns) }
@@ -189,12 +199,17 @@ fun FullBleedChatList(
                     .associate { it.key to it.id }
             }
         val previousGroupMembers = remember(listState, pagingSessionId) { mutableStateOf(emptyMap<String, String>()) }
-        val agentStatus = deriveAgentStatus(isAgentTyping, streamingState, renderedMessages)
+        val agentStatus =
+            if (compactActivity) {
+                compactAgentStatus(isWorking = isAgentTyping || isCompressing, streamingMessage = streamingMessage)
+            } else {
+                deriveAgentStatus(isAgentTyping, streamingState, renderedMessages)
+            }
         // A single ordered definition supplies both emitted tail rows and anchor keys.
         val tailItems =
             buildMap<String, @Composable () -> Unit> {
                 replyErrorContent?.let { put("reply_error", it) }
-                if (isCompressing || compressionStatus != null) {
+                if (!compactActivity && (isCompressing || compressionStatus != null)) {
                     put("compression_status") {
                         Row(
                             modifier =

@@ -84,6 +84,12 @@ internal fun deriveAgentStatus(
     }
 }
 
+/** Streaming prose is already a visible sign of activity. */
+internal fun compactAgentStatus(
+    isWorking: Boolean,
+    streamingMessage: ChatMessage?,
+): AgentStatus? = AgentStatus.Typing.takeIf { isWorking && streamingMessage?.hasVisibleAgentContent() != true }
+
 /** Maps existing canonical tool names to compact, user-facing activity text. */
 internal fun toolStatusLabelRes(toolName: String?): Int =
     when (toolName?.lowercase()) {

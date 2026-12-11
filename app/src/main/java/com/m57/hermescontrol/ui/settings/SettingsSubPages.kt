@@ -297,6 +297,8 @@ internal fun SettingsChatPage(
                 onShowModelProviderChange = viewModel::onShowModelProviderChange,
                 groupConsecutiveTools = state.groupConsecutiveTools,
                 onGroupConsecutiveToolsChange = viewModel::onGroupConsecutiveToolsChange,
+                compactChatActivity = state.compactChatActivity,
+                onCompactChatActivityChange = viewModel::onCompactChatActivityChange,
             )
         }
     }

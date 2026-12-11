@@ -227,6 +227,8 @@ internal fun ChatSection(
     onShowModelProviderChange: (Boolean) -> Unit = {},
     groupConsecutiveTools: Boolean = false,
     onGroupConsecutiveToolsChange: (Boolean) -> Unit = {},
+    compactChatActivity: Boolean = false,
+    onCompactChatActivityChange: (Boolean) -> Unit = {},
     busySendMode: BusySendMode = BusySendMode.CORRECT,
     onBusySendModeChange: (BusySendMode) -> Unit = {},
 ) {
@@ -544,7 +546,7 @@ internal fun ChatSection(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                SettingsSegmentedCard(index = 0, count = 3) {
+                SettingsSegmentedCard(index = 0, count = 4) {
                     Text(
                         text = stringResource(R.string.settings_item_message_stats),
                         style = MaterialTheme.typography.bodyLarge,
@@ -597,7 +599,7 @@ internal fun ChatSection(
                     checked = showModelProvider,
                     onCheckedChange = onShowModelProviderChange,
                     index = 1,
-                    count = 3,
+                    count = 4,
                     modifier = Modifier.testTag("settings_show_model_provider"),
                 )
 
@@ -607,8 +609,18 @@ internal fun ChatSection(
                     checked = groupConsecutiveTools,
                     onCheckedChange = onGroupConsecutiveToolsChange,
                     index = 2,
-                    count = 3,
+                    count = 4,
                     modifier = Modifier.testTag("settings_group_consecutive_tools"),
+                )
+
+                SettingsSegmentedSwitchItem(
+                    title = stringResource(R.string.settings_item_compact_chat_activity),
+                    subtitle = stringResource(R.string.settings_desc_compact_chat_activity),
+                    checked = compactChatActivity,
+                    onCheckedChange = onCompactChatActivityChange,
+                    index = 3,
+                    count = 4,
+                    modifier = Modifier.testTag("settings_compact_chat_activity"),
                 )
             }
         }

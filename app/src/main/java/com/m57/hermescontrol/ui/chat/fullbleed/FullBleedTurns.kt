@@ -51,6 +51,29 @@ sealed interface AgentEntry {
 /** Empty assistant placeholders carry no user-visible prose and need no list item. */
 internal fun ChatMessage.hasVisibleAgentContent(): Boolean = content.isNotBlank() || !attachments.isNullOrEmpty()
 
+/** The transcript and its search share a projection of the saved conversation. */
+internal fun List<ChatMessage>.forChatActivityMode(compact: Boolean): List<ChatMessage> =
+    if (compact) mapNotNull(ChatMessage::withoutRoutineActivity) else this
+
+internal fun ChatMessage.withoutRoutineActivity(): ChatMessage? =
+    when {
+        role == MessageRole.TOOL && approvalInfo == null && clarifyInfo == null && attachments.isNullOrEmpty() -> {
+            null
+        }
+
+        role == MessageRole.ASSISTANT && !hasVisibleAgentContent() && !isTimelineMarker() && pluginCard == null -> {
+            null
+        }
+
+        reasoningText.isNotEmpty() -> {
+            copy(reasoningText = "")
+        }
+
+        else -> {
+            this
+        }
+    }
+
 /**
  * Stable content prefix the backend uses for its max-iterations runtime nudge
  * (`handle_max_iterations` in run_agent.py → chat_completion_helpers.py, text

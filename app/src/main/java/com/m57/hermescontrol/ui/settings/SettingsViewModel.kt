@@ -52,6 +52,7 @@ data class SettingsUiState(
     val showTokensPerSecond: Boolean = true,
     val showModelProvider: Boolean = false,
     val groupConsecutiveTools: Boolean = false,
+    val compactChatActivity: Boolean = false,
     val keepScreenAwake: Boolean = false,
     val keepConnectedInBackground: Boolean = false,
     val notifySessionCompletions: Boolean = false,
@@ -141,6 +142,7 @@ class SettingsViewModel(
                 showTokensPerSecond = showTokensPerSecond,
                 showModelProvider = showModelProvider,
                 groupConsecutiveTools = groupConsecutiveTools,
+                compactChatActivity = AuthManager.isCompactChatActivityEnabled(),
                 keepScreenAwake = keepScreenAwake,
                 keepConnectedInBackground = keepConnectedInBackground,
                 notifySessionCompletions = notifySessionCompletions,
@@ -401,6 +403,11 @@ class SettingsViewModel(
         AuthManager.setModelProviderShown(enabled)
     }
 
+    fun onCompactChatActivityChange(enabled: Boolean) {
+        _uiState.update { it.copy(compactChatActivity = enabled, isSaved = false) }
+        AuthManager.setCompactChatActivityEnabled(enabled)
+    }
+
     fun onGroupConsecutiveToolsChange(enabled: Boolean) {
         _uiState.update { it.copy(groupConsecutiveTools = enabled, isSaved = false) }
         AuthManager.setGroupConsecutiveTools(enabled)
@@ -500,6 +507,7 @@ class SettingsViewModel(
         AuthManager.setTokensPerSecondEnabled(state.showTokensPerSecond)
         AuthManager.setModelProviderShown(state.showModelProvider)
         AuthManager.setGroupConsecutiveTools(state.groupConsecutiveTools)
+        AuthManager.setCompactChatActivityEnabled(state.compactChatActivity)
         AuthManager.setKeepConnectedInBackground(state.keepConnectedInBackground)
         ApiClient.rebuild()
 
