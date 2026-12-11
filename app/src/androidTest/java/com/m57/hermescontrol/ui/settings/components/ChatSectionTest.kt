@@ -4,7 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -14,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -122,6 +128,35 @@ class ChatSectionTest {
         assertEquals(1, userChanges)
         assertEquals(1, assistantChanges)
         assertEquals(1, tpsChanges)
+    }
+
+    @Test
+    fun fontSizeSlider_selectsEachTenthAboveDefault() {
+        var selectedScale = 1.0f
+        composeTestRule.setContent {
+            var scale by remember { mutableFloatStateOf(1.0f) }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                ChatSection(
+                    typingEffectEnabled = false,
+                    onTypingEffectEnabledChange = {},
+                    typingEffectDelayMs = 30,
+                    onTypingEffectDelayMsChange = {},
+                    chatFontScale = scale,
+                    onChatFontScaleChange = {
+                        scale = it
+                        selectedScale = it
+                    },
+                )
+            }
+        }
+
+        val slider = composeTestRule.onNodeWithTag("settings_chat_font_size").performScrollTo()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(3f) }
+        composeTestRule.runOnIdle { assertEquals(1.1f, selectedScale, 0.001f) }
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(4f) }
+        composeTestRule.runOnIdle { assertEquals(1.2f, selectedScale, 0.001f) }
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(5f) }
+        composeTestRule.runOnIdle { assertEquals(1.3f, selectedScale, 0.001f) }
     }
 
     @Test

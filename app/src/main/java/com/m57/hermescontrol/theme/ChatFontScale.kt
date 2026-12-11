@@ -2,14 +2,7 @@ package com.m57.hermescontrol.theme
 
 import kotlin.math.abs
 
-/**
- * Discrete chat text scales (issue #1004), shared by the Settings → Chat
- * slider and the pinch-to-zoom gesture.
- *
- * One list keeps both controls honest: every value either control writes is
- * exactly one of these, so Settings can never land in a gap between presets
- * and mis-report the active size as Default.
- */
+/** Discrete scales used for pinch-to-zoom in the chat transcript (issue #1004). */
 val CHAT_FONT_SCALE_PRESETS: List<Float> = listOf(0.85f, 1.0f, 1.15f, 1.30f, 1.50f)
 
 /** Index of the 1.0× preset, used as the fallback for unknown input. */
