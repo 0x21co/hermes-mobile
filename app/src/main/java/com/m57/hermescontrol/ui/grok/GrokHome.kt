@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.grok
 
+import androidx.compose.animation.core.InfiniteTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -84,6 +84,7 @@ fun GrokHome(
     val petPickerState by viewModel.petPickerState.collectAsStateWithLifecycle()
     var showCreate by remember(state.connectionOwner) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val avatarMotion = rememberHomeBotAvatarMotion()
     val center =
         state.profiles.firstOrNull { it.is_default == true }
             ?: state.profiles.firstOrNull { it.name.equals("default", ignoreCase = true) }
@@ -215,6 +216,7 @@ fun GrokHome(
                         profile = profile,
                         avatar = profile.resolvedBotAvatar(state.avatarDataUrls),
                         mobileIcon = state.iconFor(profile.name),
+                        avatarMotion = avatarMotion,
                         onClick = { openBot(scope, viewModel, profile) },
                     )
                 }
@@ -284,6 +286,7 @@ private fun BotRow(
     profile: ProfileInfo,
     avatar: BotAvatarMeta?,
     mobileIcon: BotIcon?,
+    avatarMotion: InfiniteTransition?,
     onClick: () -> Unit,
 ) {
     val preview =
@@ -302,19 +305,18 @@ private fun BotRow(
                 .padding(horizontal = 16.dp, vertical = 3.5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BotAvatar(
+        HomeBotAvatar(
+            botId = profile.name,
             name = profile.effectiveTitle,
             avatar = avatar,
-            size = 80.dp,
-            showPresence = false,
             mobileIcon = mobileIcon,
+            motion = avatarMotion,
         )
         Column(
             modifier =
                 Modifier
                     .weight(1f)
-                    .offset(x = (-6).dp)
-                    .padding(start = 0.dp, end = 12.dp),
+                    .padding(start = 6.dp, end = 12.dp),
         ) {
             Text(
                 text = profile.effectiveTitle,
