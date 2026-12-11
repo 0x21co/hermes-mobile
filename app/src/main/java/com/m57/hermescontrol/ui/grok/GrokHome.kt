@@ -79,6 +79,8 @@ import com.m57.hermescontrol.ui.bots.loadRecentBotChats
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.HoodieBotLogo
+import com.m57.hermescontrol.ui.common.StatusBadge
+import com.m57.hermescontrol.ui.common.StatusBadgeType
 import com.m57.hermescontrol.ui.common.mostRecentBotSession
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
@@ -114,6 +116,11 @@ fun GrokHome(
         state.displayProfiles.filter { profile ->
             profile.name != center?.name
         }
+    val profilesOnHome =
+        remember(center, others, lockState) {
+            (listOfNotNull(center) + others).filter { ProfileLock.allowsActiveProfile(it.name) }
+        }
+    val workingBots = rememberWorkingHomeBots(state.connectionOwner, profilesOnHome)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.loadBots() }
 
     if (showCreate) {
@@ -214,13 +221,23 @@ fun GrokHome(
                         )
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = center.effectiveTitle,
-                        color = GrokInk,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = center.effectiveTitle,
+                            color = GrokInk,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (center.name in workingBots) WorkingBotBadge()
+                    }
                 }
             }
 
@@ -246,6 +263,7 @@ fun GrokHome(
                         avatar = profile.resolvedBotAvatar(state.avatarDataUrls),
                         mobileIcon = state.iconFor(profile.name),
                         avatarMotion = avatarMotion,
+                        isWorking = profile.name in workingBots,
                         onClick = { openBot(scope, viewModel, profile) },
                     )
                 }
@@ -358,6 +376,7 @@ private fun BotRow(
     avatar: BotAvatarMeta?,
     mobileIcon: BotIcon?,
     avatarMotion: InfiniteTransition?,
+    isWorking: Boolean,
     onClick: () -> Unit,
 ) {
     val recentSession = profile.mostRecentBotSession()
@@ -402,15 +421,24 @@ private fun BotRow(
                 )
             }
         }
-        val stamp = formatBotTime(whenActive)
-        if (stamp.isNotEmpty()) {
-            Text(
-                text = stamp,
-                color = GrokMuted,
-                fontSize = 13.sp,
-            )
+        if (isWorking) {
+            WorkingBotBadge()
+        } else {
+            val stamp = formatBotTime(whenActive)
+            if (stamp.isNotEmpty()) {
+                Text(
+                    text = stamp,
+                    color = GrokMuted,
+                    fontSize = 13.sp,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun WorkingBotBadge() {
+    StatusBadge(text = stringResource(R.string.bots_status_working), status = StatusBadgeType.SUCCESS)
 }
 
 private fun openBot(

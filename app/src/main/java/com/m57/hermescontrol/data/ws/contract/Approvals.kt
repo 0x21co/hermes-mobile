@@ -27,4 +27,5 @@ data class ApprovalRespondParams(
 @Serializable
 data class SessionActiveListParams(
     @SerialName("current_session_id") val currentSessionId: String? = null,
+    val profile: String? = null,
 )

@@ -116,6 +116,7 @@
     <string name="bots_hidden_badge">Ausgeblendet</string>
     <string name="bots_show_hidden">Ausgeblendete Bots anzeigen</string>
     <string name="bots_hide_hidden">Ausgeblendete Bots verbergen</string>
+    <string name="bots_status_working">Arbeitet</string>
     <string name="bots_action_create">Bot erstellen</string>
     <string name="bots_create_title">Neuer Bot</string>
     <string name="bots_create_name_label">Handle / Slug</string>
