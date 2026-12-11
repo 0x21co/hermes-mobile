@@ -164,6 +164,22 @@ class NavigationControllerTest {
     }
 
     @Test
+    fun `back from a cron inbox message returns through the inbox to home`() {
+        val stack = NavBackStack<NavKey>(GrokHomeScreen)
+        NavigationController.backStack = stack
+        NavigationController.navigateTo(CronInboxScreen)
+        NavigationController.navigateTo(CronInboxScreen)
+        assertEquals(listOf(GrokHomeScreen, CronInboxScreen), stack.toList())
+
+        NavigationController.openChatSession("cron-session")
+
+        assertEquals(CronInboxScreen, NavigationController.consumeChatReturnScreen())
+        NavigationController.navigateTo(CronInboxScreen)
+        NavigationController.goBack()
+        assertEquals(listOf(GrokHomeScreen), stack.toList())
+    }
+
+    @Test
     fun `notification open never arms a return screen`() {
         NavigationController.backStack = NavBackStack<NavKey>(HistoryScreen)
 

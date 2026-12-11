@@ -65,6 +65,7 @@ data class CronJobsUiState(
     val inboxUnreadCount: Int = 0,
     val inboxErrorMessage: String? = null,
     val pendingInboxReadIds: Set<String> = emptySet(),
+    val inboxUnavailable: Boolean = false,
 )
 
 data class CronJobEditorState(
@@ -161,6 +162,7 @@ class CronJobsViewModel(
                 inboxUnreadCount = 0,
                 inboxErrorMessage = null,
                 pendingInboxReadIds = emptySet(),
+                inboxUnavailable = false,
             )
         }
     }
@@ -208,6 +210,7 @@ class CronJobsViewModel(
                     inboxErrorMessage = null,
                     inboxSupported = false,
                     activeSection = CronSection.JOBS,
+                    inboxUnavailable = false,
                 )
             }
             return
@@ -227,6 +230,7 @@ class CronJobsViewModel(
                     _uiState.update {
                         it.copy(
                             inboxSupported = true,
+                            inboxUnavailable = false,
                             inboxLoading = false,
                             inboxItems = result.items,
                             inboxUnreadCount = unreadCount,
@@ -243,6 +247,7 @@ class CronJobsViewModel(
                         _uiState.update {
                             it.copy(
                                 inboxSupported = false,
+                                inboxUnavailable = true,
                                 inboxLoading = false,
                                 inboxItems = emptyList(),
                                 inboxUnreadCount = 0,

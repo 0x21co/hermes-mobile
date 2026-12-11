@@ -1520,6 +1520,13 @@
     <string name="cron_delete_message">Delete \"%1$s\"? This can\'t be undone.</string>
     <string name="cron_tab_jobs">Jobs</string>
     <string name="cron_tab_inbox">Inbox</string>
+    <string name="cron_inbox_title">Cron inbox</string>
+    <plurals name="cron_inbox_unread_count">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+    <string name="cron_inbox_disconnected">Connect to the gateway to load the Cron inbox.</string>
+    <string name="cron_inbox_unavailable">This gateway does not support the Cron inbox.</string>
     <string name="cron_inbox_empty_title">No inbox results yet</string>
     <string name="cron_inbox_empty_desc">Scheduled jobs that deliver to Inbox will show their run results here.</string>
     <string name="cron_inbox_action_mark_read">Mark read</string>
