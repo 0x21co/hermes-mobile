@@ -96,7 +96,7 @@ fun BotAvatar(
         if (mobileIcon != null && !showImage) {
             MobileBotIcon(
                 icon = mobileIcon,
-                modifier = Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                modifier = Modifier.clip(shape),
                 size = size,
                 contentDescription = mobileIconDescription,
                 eyeClosure = eyeClosure,
