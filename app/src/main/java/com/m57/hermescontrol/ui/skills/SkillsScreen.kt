@@ -40,6 +40,7 @@ fun SkillsScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
     viewModel: SkillsViewModel = viewModel(),
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
@@ -55,7 +56,8 @@ fun SkillsScreen(
     HermesScaffold(
         modifier = modifier,
         title = { Text(stringResource(R.string.skills_screen_title)) },
-        navigationIcon = NavIcon.Menu(onOpen = onOpenDrawer),
+        navigationIcon = onBack?.let { NavIcon.Back(it) } ?: NavIcon.Menu(onOpen = onOpenDrawer),
+        drawerGesturesEnabled = onBack == null,
         isRefreshing = state.isLoading,
         onRefresh = {
             if (state.viewMode == SkillsViewMode.INSTALLED) {

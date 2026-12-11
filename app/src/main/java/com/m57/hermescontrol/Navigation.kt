@@ -153,6 +153,11 @@ private fun appEntryProvider(
             .GrokHome(onOpenDrawer = openDrawer)
     }
 
+    entry<BotSettingsKey> { key ->
+        com.m57.hermescontrol.ui.bots
+            .BotSettingsDestination(key)
+    }
+
     entry<AddGatewayScreen> {
         AuthLoginScreenContent(
             onConnected = { NavigationController.resetTo(GrokHomeScreen) },

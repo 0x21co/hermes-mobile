@@ -42,6 +42,22 @@ object ApiClient {
             }
         }
 
+    /**
+     * Uses the shared REST client and rejects calls if the selected scope changes before dispatch.
+     * Bot Settings keeps this scope for the entire lifetime of its editors.
+     */
+    internal fun hermesApiForScope(scope: DataScope): HermesApiService =
+        synchronized(this) {
+            val shared = buildRetrofit()
+            val calls = shared.callFactory()
+            shared
+                .newBuilder()
+                .callFactory { request ->
+                    calls.newCall(request.newBuilder().tag(DataScope::class.java, scope).build())
+                }.build()
+                .create(HermesApiService::class.java)
+        }
+
     /** The current [KanbanApiService] instance. Reuses [hermesApi]. */
     val kanbanApi: KanbanApiService
         get() = hermesApi

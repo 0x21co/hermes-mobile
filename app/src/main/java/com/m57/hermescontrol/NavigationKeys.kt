@@ -29,6 +29,20 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object BotsScreen : NavKey
 
+@Serializable
+internal enum class BotSettingsPage {
+    OVERVIEW,
+    CHATS,
+    ROUTINES,
+    SKILLS,
+}
+
+@Serializable
+internal data class BotSettingsKey(
+    val scopeKey: String,
+    val page: BotSettingsPage = BotSettingsPage.OVERVIEW,
+) : NavKey
+
 @Serializable data object HostedRoomsKey : NavKey
 
 @Serializable data class GroupChatKey(

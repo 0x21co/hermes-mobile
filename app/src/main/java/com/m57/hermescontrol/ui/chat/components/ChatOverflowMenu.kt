@@ -55,6 +55,7 @@ internal fun ChatOverflowMenuContent(
     keepScreenAwake: Boolean,
     keepConnectedInBackground: Boolean,
     onOpenConnectionSwitcher: () -> Unit,
+    onOpenBotSettings: (() -> Unit)? = null,
     onOpenTimeline: () -> Unit,
     onToggleSearch: () -> Unit,
     onOpenIntegrations: () -> Unit,
@@ -104,6 +105,16 @@ internal fun ChatOverflowMenuContent(
             modifier = Modifier.testTag("chat_menu_connection_switcher"),
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+    }
+
+    if (!profileLocked && onOpenBotSettings != null) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.bot_settings_title)) },
+            leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+            trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+            onClick = onOpenBotSettings,
+            modifier = Modifier.testTag("chat_menu_bot_settings"),
+        )
     }
 
     DropdownMenuItem(
@@ -219,6 +230,7 @@ private fun ChatOverflowMenuPreview() {
                         keepScreenAwake = true,
                         keepConnectedInBackground = false,
                         onOpenConnectionSwitcher = {},
+                        onOpenBotSettings = {},
                         onOpenTimeline = {},
                         onToggleSearch = {},
                         onOpenIntegrations = {},

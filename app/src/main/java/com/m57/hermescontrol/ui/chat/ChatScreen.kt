@@ -83,6 +83,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.BotSettingsKey
 import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.ExternalActivityLifecycleGuard
 import com.m57.hermescontrol.HistoryScreen
@@ -868,6 +869,15 @@ fun ChatScreen(
                                 showSessionMenu = false
                                 showConnectionSwitcher = true
                             },
+                            onOpenBotSettings =
+                                dataScope?.let { scope ->
+                                    {
+                                        showSessionMenu = false
+                                        if (AuthManager.currentDataScope() == scope) {
+                                            NavigationController.navigateTo(BotSettingsKey(scope.inMemoryKey()))
+                                        }
+                                    }
+                                },
                             onOpenTimeline = {
                                 showSessionMenu = false
                                 viewModel.openTimeline()

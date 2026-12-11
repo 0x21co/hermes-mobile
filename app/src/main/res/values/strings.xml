@@ -107,6 +107,11 @@
     <!-- Screen Names -->
     <string name="screen_chat">Chat</string>
     <string name="screen_skills">Skills</string>
+    <string name="bot_settings_title">Bot Settings</string>
+    <string name="bot_settings_untitled_chat">Untitled chat</string>
+    <string name="bot_settings_chats">Chats</string>
+    <string name="bot_settings_routines">Routines</string>
+    <string name="bot_settings_scope_changed">This bot is no longer active. Go back to its chat to open Bot Settings.</string>
     <string name="screen_cron">Cron</string>
     <string name="screen_system">System</string>
     <string name="screen_settings">Settings</string>
