@@ -7,9 +7,12 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -91,16 +94,20 @@ internal fun HomeBotAvatar(
         } else {
             null
         }
-    BotAvatar(
-        name = profile.effectiveTitle,
-        avatar = avatar,
-        modifier = if (tilt == null) Modifier else Modifier.graphicsLayer { rotationZ = tilt.value },
-        size = 88.dp,
-        showPresence = false,
-        mobileIcon = mobileIcon,
-        eyeClosure = blink?.let { { it.value } },
-        animateImage = !isDefaultBot,
-    )
+    Box(modifier = Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+        BotAvatar(
+            name = profile.effectiveTitle,
+            avatar = avatar,
+            modifier = if (tilt == null) Modifier else Modifier.graphicsLayer { rotationZ = tilt.value },
+            // Pack icons have transparent padding. Photos and placeholders fill their entire bounds.
+            size = 52.dp,
+            showPresence = false,
+            mobileIcon = mobileIcon,
+            eyeClosure = blink?.let { { it.value } },
+            animateImage = !isDefaultBot,
+            packIconSize = 88.dp,
+        )
+    }
 }
 
 private fun idleStartOffset(botId: String): StartOffset = StartOffset(Random(botId.hashCode()).nextInt(1800))

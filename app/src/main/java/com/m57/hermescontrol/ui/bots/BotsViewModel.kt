@@ -25,6 +25,7 @@ import com.m57.hermescontrol.data.remote.safeApiRead
 import com.m57.hermescontrol.data.session.ProfileSwitchCoordinator
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
+import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.contract.HermesRpcCaller
 import com.m57.hermescontrol.data.ws.contract.PetGalleryEntry
 import com.m57.hermescontrol.data.ws.contract.PetGalleryParams
@@ -48,6 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -332,6 +334,12 @@ class BotsViewModel(
             viewModelScope.launch {
                 BotIconRoster.changes.collect { owner ->
                     if (AuthManager.currentDataScope()?.connectionOwner() == owner) loadBots()
+                }
+            }
+            viewModelScope.launch {
+                // The socket can open before the gateway is ready to return assigned icons.
+                HermesWsClient.events.filterIsInstance<WsEvent.GatewayReady>().collect {
+                    if (!_uiState.value.iconRosterReady && AuthManager.currentDataScope() != null) loadBots()
                 }
             }
         }

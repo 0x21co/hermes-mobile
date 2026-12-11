@@ -72,8 +72,8 @@ fun BotAvatar(
     mobileIconDescription: String? = null,
     eyeClosure: (() -> Float)? = null,
     animateImage: Boolean = true,
+    packIconSize: Dp = size,
 ) {
-    val shape = remember(avatar?.shape, size) { resolveAvatarShape(avatar?.shape, size) }
     val fallbackColor = MaterialTheme.colorScheme.primaryContainer
     val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     val bgColor =
@@ -85,11 +85,13 @@ fun BotAvatar(
     val imageUrl = avatar?.image_url?.takeIf { it.isNotBlank() }
     var imageFailed by remember(imageUrl) { mutableStateOf(false) }
     val showImage = imageUrl != null && !imageFailed
+    val displaySize = if (mobileIcon != null && !showImage) packIconSize else size
+    val shape = remember(avatar?.shape, displaySize) { resolveAvatarShape(avatar?.shape, displaySize) }
 
     Box(
         modifier =
             modifier
-                .size(size)
+                .size(displaySize)
                 .testTag("bot_avatar_$name"),
         contentAlignment = Alignment.Center,
     ) {
@@ -97,7 +99,7 @@ fun BotAvatar(
             MobileBotIcon(
                 icon = mobileIcon,
                 modifier = Modifier.clip(shape),
-                size = size,
+                size = displaySize,
                 contentDescription = mobileIconDescription,
                 eyeClosure = eyeClosure,
             )
