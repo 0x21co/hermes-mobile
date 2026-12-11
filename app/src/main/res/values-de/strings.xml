@@ -1323,6 +1323,16 @@
     <string name="pressure_banner_memory_elevated">Dem Agent wird der Arbeitsspeicher knapp</string>
 
     <!-- CronJobs Screen -->
+    <string name="cron_tab_inbox">Posteingang</string>
+    <string name="cron_inbox_title">Cron-Posteingang</string>
+    <plurals name="cron_inbox_unread_count">
+        <item quantity="one">%d ungelesene Nachricht</item>
+        <item quantity="other">%d ungelesene Nachrichten</item>
+    </plurals>
+    <string name="cron_inbox_disconnected">Verbinde dich mit dem Gateway, um den Cron-Posteingang zu laden.</string>
+    <string name="cron_inbox_unavailable">Dieses Gateway unterstützt den Cron-Posteingang nicht.</string>
+    <string name="cron_inbox_empty_title">Der Cron-Posteingang ist leer</string>
+    <string name="cron_inbox_empty_desc">Hier erscheinen die Ergebnisse von Cron-Jobs, die an den Posteingang liefern.</string>
     <string name="cron_empty_title">Keine Cron-Jobs</string>
     <string name="cron_empty_desc">Geplante Aufgaben von Hermes erscheinen hier.</string>
     <string name="cron_status_scheduled">Geplant</string>

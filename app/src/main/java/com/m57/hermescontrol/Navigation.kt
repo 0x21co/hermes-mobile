@@ -686,10 +686,11 @@ private fun CronInboxBadgeEffect(hasToken: Boolean) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (isInboxMethodUnsupported(e) && AuthManager.currentDataScope() == scope) {
+                val unsupported = isInboxMethodUnsupported(e)
+                if (unsupported && AuthManager.currentDataScope() == scope) {
                     CronInboxBadgeStore.publish(scope, supported = false, unreadCount = 0)
                 }
-                false
+                !unsupported
             }
 
         if (!refreshBadge()) return@LaunchedEffect

@@ -91,6 +91,7 @@ fun CronJobsScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: CronJobsViewModel = viewModel(),
+    inboxOnly: Boolean = false,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
@@ -109,12 +110,12 @@ fun CronJobsScreen(
     LaunchedEffect(dataScope) {
         selectedJobScopeId = null
         viewModel.clearScopeOwnedState()
-        viewModel.loadCronJobs()
+        if (!inboxOnly) viewModel.loadCronJobs()
     }
 
     LaunchedEffect(dataScope, wsStatus) {
         if (dataScope != null && wsStatus == ConnectionStatus.CONNECTED) {
-            viewModel.loadInbox(silent = true)
+            viewModel.loadInbox(silent = !inboxOnly)
         }
     }
 
@@ -126,11 +127,17 @@ fun CronJobsScreen(
 
     ToastEffect(toastMessage = state.toastMessage, onClearToast = viewModel::clearToast)
 
-    val showingInbox = state.inboxSupported && state.activeSection == CronSection.INBOX
+    val showingInbox = inboxOnly || (state.inboxSupported && state.activeSection == CronSection.INBOX)
 
     HermesScaffold(
-        title = { Text(stringResource(R.string.screen_cron)) },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        title = { Text(stringResource(if (inboxOnly) R.string.cron_inbox_title else R.string.screen_cron)) },
+        navigationIcon =
+            if (inboxOnly) {
+                NavIcon.Back { NavigationController.goBack() }
+            } else {
+                onOpenDrawer?.let { NavIcon.Menu(it) }
+            },
+        drawerGesturesEnabled = !inboxOnly,
         isRefreshing = if (showingInbox) state.inboxLoading else state.isLoading,
         onRefresh = {
             if (showingInbox) {
@@ -143,15 +150,17 @@ fun CronJobsScreen(
             }
         },
         actions = {
-            HermesIconButton(
-                imageVector = Icons.Filled.Add,
-                label = stringResource(R.string.cron_action_add),
-                onClick = { viewModel.openNewJobDialog() },
-            )
+            if (!inboxOnly) {
+                HermesIconButton(
+                    imageVector = Icons.Filled.Add,
+                    label = stringResource(R.string.cron_action_add),
+                    onClick = { viewModel.openNewJobDialog() },
+                )
+            }
         },
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (state.inboxSupported) {
+            if (!inboxOnly && state.inboxSupported) {
                 CronSectionTabs(
                     activeSection = state.activeSection,
                     unreadCount = state.inboxUnreadCount,
@@ -160,10 +169,26 @@ fun CronJobsScreen(
             }
 
             if (showingInbox) {
+                val awaitingInbox =
+                    inboxOnly && !state.inboxSupported && !state.inboxUnavailable && state.inboxErrorMessage == null
+                val error =
+                    when {
+                        state.inboxUnavailable -> {
+                            stringResource(R.string.cron_inbox_unavailable)
+                        }
+
+                        inboxOnly && wsStatus != ConnectionStatus.CONNECTED -> {
+                            stringResource(R.string.cron_inbox_disconnected)
+                        }
+
+                        else -> {
+                            state.inboxErrorMessage
+                        }
+                    }
                 CronInboxContent(
                     items = state.inboxItems,
-                    isLoading = state.inboxLoading,
-                    errorMessage = state.inboxErrorMessage,
+                    isLoading = error == null && (state.inboxLoading || awaitingInbox),
+                    errorMessage = error,
                     pendingReadIds = state.pendingInboxReadIds,
                     onRetry = { viewModel.loadInbox(silent = false) },
                     onOpenItem = { item ->
