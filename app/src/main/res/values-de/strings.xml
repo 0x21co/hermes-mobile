@@ -98,9 +98,6 @@
     <string name="screen_skills">Skills</string>
     <string name="bot_settings_title">Bot Settings</string>
     <string name="bot_settings_untitled_chat">Chat ohne Titel</string>
-    <string name="chat_recent_sessions_loading">Chats werden geladen…</string>
-    <string name="chat_recent_sessions_retry">Chats konnten nicht geladen werden. Erneut versuchen</string>
-    <string name="chat_recent_sessions_current">Aktueller Chat</string>
     <string name="bot_settings_chats">Chats</string>
     <string name="bot_settings_routines">Routinen</string>
     <string name="bot_settings_scope_changed">Dieser Bot ist nicht mehr aktiv. Öffne seine Einstellungen erneut aus dem Chat.</string>
@@ -254,7 +251,11 @@
     <string name="chat_relogin_error_empty">Benutzername und Passwort dürfen nicht leer sein</string>
     <string name="chat_empty_title">Bereit zum Chatten</string>
     <string name="chat_empty_subtitle">Sende eine Nachricht, um ein Gespräch zu beginnen</string>
-    <string name="grok_search">Suchen</string>
+    <string name="grok_search">Chats durchsuchen</string>
+    <string name="grok_search_minimum">Gib mindestens zwei Zeichen ein</string>
+    <string name="grok_search_unavailable">Chat-Suche nicht verfügbar</string>
+    <string name="grok_search_partial">Einige Agenten konnten nicht durchsucht werden. Erneut versuchen</string>
+    <string name="grok_search_untitled">Chat</string>
     <string name="grok_home">Start</string>
     <string name="grok_ask_bot">%1$s fragen</string>
     <string name="grok_play">Vorlesen</string>
@@ -2149,6 +2150,7 @@
         <item quantity="one">%1$d Hintergrundprozess läuft</item>
         <item quantity="other">%1$d Hintergrundprozesse laufen</item>
     </plurals>
+    <string name="chat_menu_advanced_settings">Erweiterte Einstellungen</string>
     <string name="chat_menu_switch_connection_hint">Verbindung wechseln</string>
     <string name="chat_connection_switcher_title">Verbindung wechseln</string>
     <string name="chat_connection_switcher_open_settings">Verbindungseinstellungen</string>

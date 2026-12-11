@@ -226,6 +226,7 @@ interface HermesApiService : KanbanApiService {
         @Query("exclude_sources") excludeSources: String? = null,
         @Query("limit") limit: Int = 20,
         @Query("offset") offset: Int = 0,
+        @Tag scope: DataScope? = null,
     ): Response<SessionSearchResponse>
 
     @GET("api/sessions/{id}/messages")

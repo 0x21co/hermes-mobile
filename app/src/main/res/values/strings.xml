@@ -109,9 +109,6 @@
     <string name="screen_skills">Skills</string>
     <string name="bot_settings_title">Bot Settings</string>
     <string name="bot_settings_untitled_chat">Untitled chat</string>
-    <string name="chat_recent_sessions_loading">Loading chats…</string>
-    <string name="chat_recent_sessions_retry">Couldn\'t load chats. Try again</string>
-    <string name="chat_recent_sessions_current">Current chat</string>
     <string name="bot_settings_chats">Chats</string>
     <string name="bot_settings_routines">Routines</string>
     <string name="bot_settings_scope_changed">This bot is no longer active. Go back to its chat to open Bot Settings.</string>
@@ -330,7 +327,11 @@
     <string name="chat_relogin_error_empty">Username and password cannot be empty</string>
     <string name="chat_empty_title">Ready to chat</string>
     <string name="chat_empty_subtitle">Send a message to start a conversation</string>
-    <string name="grok_search">Search</string>
+    <string name="grok_search">Search chats</string>
+    <string name="grok_search_minimum">Enter at least two characters</string>
+    <string name="grok_search_unavailable">Chat search unavailable</string>
+    <string name="grok_search_partial">Some agents could not be searched. Retry</string>
+    <string name="grok_search_untitled">Chat</string>
     <string name="grok_home">Home</string>
     <string name="grok_ask_bot">Ask %1$s</string>
     <string name="grok_play">Play</string>
@@ -2592,6 +2593,7 @@
     <string name="chat_reasoning_section">REASONING</string>
     <string name="chat_reasoning_always_on">reasoning always on</string>
     <string name="chat_reasoning_unsupported">no reasoning parameter for this model</string>
+    <string name="chat_menu_advanced_settings">Advanced settings</string>
     <string name="chat_menu_switch_connection_hint">Switch connection</string>
     <string name="chat_connection_switcher_title">Switch connection</string>
     <string name="chat_connection_switcher_open_settings">Connection settings</string>

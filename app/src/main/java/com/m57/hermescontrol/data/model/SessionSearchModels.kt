@@ -24,4 +24,5 @@ data class SessionSearchResult(
     val message_count: Int? = null,
     val archived: Boolean? = null,
     val lineage_root: String? = null,
+    val profile: String? = null,
 )

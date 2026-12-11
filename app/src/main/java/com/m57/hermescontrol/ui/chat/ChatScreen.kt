@@ -122,6 +122,7 @@ import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.connectionOwner
 import com.m57.hermescontrol.ui.chat.artifacts.ArtifactModel
 import com.m57.hermescontrol.ui.chat.artifacts.ArtifactPreviewDialog
+import com.m57.hermescontrol.ui.chat.components.ChatAdvancedSettingsMenuContent
 import com.m57.hermescontrol.ui.chat.components.ChatAppUpdateSection
 import com.m57.hermescontrol.ui.chat.components.ChatConnectionBanner
 import com.m57.hermescontrol.ui.chat.components.ChatHistoryWindowBanner
@@ -129,7 +130,6 @@ import com.m57.hermescontrol.ui.chat.components.ChatInputBar
 import com.m57.hermescontrol.ui.chat.components.ChatLifecycleEffects
 import com.m57.hermescontrol.ui.chat.components.ChatLoadingOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatOverflowMenuContent
-import com.m57.hermescontrol.ui.chat.components.ChatRecentSessionsMenu
 import com.m57.hermescontrol.ui.chat.components.ChatResumeErrorOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
 import com.m57.hermescontrol.ui.chat.components.ChatSessionActions
@@ -834,8 +834,8 @@ fun ChatScreen(
 
                 // Session actions overflow menu (issue #1091, #1886)
                 var showSessionMenu by remember(dataScope) { mutableStateOf(false) }
-                var showRecentChats by remember(dataScope) { mutableStateOf(false) }
-                val sessionMenuScroll = key(showRecentChats) { rememberScrollState() }
+                var showAdvancedSettings by remember(dataScope) { mutableStateOf(false) }
+                val sessionMenuScroll = key(showAdvancedSettings) { rememberScrollState() }
                 Box {
                     HermesIconButton(
                         imageVector = Icons.Filled.MoreVert,
@@ -844,43 +844,46 @@ fun ChatScreen(
                             settingsViewModel.refreshConnectionProfiles()
                             settingsViewModel.refreshKeepScreenAwake()
                             settingsViewModel.refreshKeepConnectedInBackground()
-                            showRecentChats = false
+                            showAdvancedSettings = false
                             showSessionMenu = true
                         },
                         modifier = Modifier.testTag("chat_session_menu_button"),
                     )
                     DropdownMenu(
                         expanded = showSessionMenu,
-                        onDismissRequest = { showSessionMenu = false },
+                        onDismissRequest = {
+                            if (showAdvancedSettings) showAdvancedSettings = false else showSessionMenu = false
+                        },
                         scrollState = sessionMenuScroll,
                     ) {
-                        val botScope = dataScope
-                        if (showRecentChats && botScope != null) {
-                            ChatRecentSessionsMenu(
-                                scope = botScope,
-                                currentSessionId = state.currentSessionId,
-                                onBack = { showRecentChats = false },
-                                onSelect = { sessionId ->
+                        if (!showAdvancedSettings) {
+                            val activeConnection =
+                                activeConnectionProfile(settingsState.profiles, settingsState.selectedProfileId)
+                            ChatOverflowMenuContent(
+                                activeConnectionName = connectionDisplayName(activeConnection, settingsState.baseUrl),
+                                profileLocked = profileLocked,
+                                onOpenConnectionSwitcher = {
                                     showSessionMenu = false
-                                    if (
-                                        AuthManager.currentDataScope() == botScope &&
-                                        ProfileLock.allowsActiveProfile(botScope.activeProfileId)
-                                    ) {
-                                        viewModel.switchSession(sessionId)
-                                    }
+                                    showConnectionSwitcher = true
                                 },
+                                onOpenBotSettings =
+                                    dataScope?.let { scope ->
+                                        {
+                                            showSessionMenu = false
+                                            if (AuthManager.currentDataScope() == scope) {
+                                                NavigationController.navigateTo(BotSettingsKey(scope.inMemoryKey()))
+                                            }
+                                        }
+                                    },
+                                onOpenAdvancedSettings = { showAdvancedSettings = true },
                             )
                             return@DropdownMenu
                         }
-                        val activeConnection =
-                            activeConnectionProfile(settingsState.profiles, settingsState.selectedProfileId)
-                        val activeConnectionName =
-                            connectionDisplayName(activeConnection, settingsState.baseUrl)
+
                         val exportShareTitle = stringResource(R.string.chat_export_share_chooser)
                         val exportFailedMessage = stringResource(R.string.chat_export_failed)
 
-                        ChatOverflowMenuContent(
-                            activeConnectionName = activeConnectionName,
+                        ChatAdvancedSettingsMenuContent(
                             profileLocked = profileLocked,
                             hasCurrentSession = state.currentSessionId != null,
                             isSearchActive = searchState.isActive,
@@ -888,20 +891,7 @@ fun ChatScreen(
                             canManageSession = savedSessionId != null,
                             keepScreenAwake = settingsState.keepScreenAwake,
                             keepConnectedInBackground = settingsState.keepConnectedInBackground,
-                            onOpenConnectionSwitcher = {
-                                showSessionMenu = false
-                                showConnectionSwitcher = true
-                            },
-                            onOpenRecentChats = { showRecentChats = true }.takeIf { botScope != null },
-                            onOpenBotSettings =
-                                dataScope?.let { scope ->
-                                    {
-                                        showSessionMenu = false
-                                        if (AuthManager.currentDataScope() == scope) {
-                                            NavigationController.navigateTo(BotSettingsKey(scope.inMemoryKey()))
-                                        }
-                                    }
-                                },
+                            onBack = { showAdvancedSettings = false },
                             onOpenTimeline = {
                                 showSessionMenu = false
                                 viewModel.openTimeline()
