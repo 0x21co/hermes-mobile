@@ -72,6 +72,7 @@ fun BotAvatar(
     showPresence: Boolean = true,
     mobileIcon: BotIcon? = null,
     mobileIconDescription: String? = null,
+    eyeClosure: (() -> Float)? = null,
 ) {
     val shape = remember(avatar?.shape, size) { resolveAvatarShape(avatar?.shape, size) }
     val fallbackColor = MaterialTheme.colorScheme.primaryContainer
@@ -92,7 +93,7 @@ fun BotAvatar(
         contentAlignment = Alignment.Center,
     ) {
         if (mobileIcon != null) {
-            MobileBotIcon(mobileIcon, Modifier, size, mobileIconDescription)
+            MobileBotIcon(mobileIcon, Modifier, size, mobileIconDescription, eyeClosure)
         } else {
             Box(
                 modifier =
