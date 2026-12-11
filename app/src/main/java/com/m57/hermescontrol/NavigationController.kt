@@ -119,9 +119,9 @@ object NavigationController {
         if (isPrimaryScreen(key)) {
             // Connection management must return to Landing before the first login.
             val root =
-                when (stack.firstOrNull()) {
-                    LandingScreen -> LandingScreen
-                    GrokHomeScreen -> GrokHomeScreen
+                when {
+                    stack.firstOrNull() == LandingScreen -> LandingScreen
+                    key == CronInboxScreen || stack.firstOrNull() == GrokHomeScreen -> GrokHomeScreen
                     else -> ChatScreen
                 }
             stack.clear()

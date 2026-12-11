@@ -20,8 +20,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MarkunreadMailbox
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,7 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.CronInboxScreen
 import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.local.AuthManager
@@ -53,8 +61,11 @@ import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.remote.NetworkResult
+import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
+import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.theme.GrokCanvas
 import com.m57.hermescontrol.theme.GrokChip
+import com.m57.hermescontrol.theme.GrokInboxUnread
 import com.m57.hermescontrol.theme.GrokInk
 import com.m57.hermescontrol.theme.GrokMuted
 import com.m57.hermescontrol.theme.grokBot
@@ -85,6 +96,7 @@ fun GrokHome(
     viewModel: BotsViewModel = viewModel { BotsViewModel() },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val lockState by ProfileLock.state.collectAsStateWithLifecycle()
     val petPickerState by viewModel.petPickerState.collectAsStateWithLifecycle()
     var showCreate by remember(state.connectionOwner) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -132,9 +144,12 @@ fun GrokHome(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (!lockState.locked) {
+                    CronInboxButton()
+                }
+                Spacer(Modifier.weight(1f))
                 Box(
                     modifier =
                         Modifier
@@ -281,6 +296,42 @@ fun GrokHome(
         }
     }
     DisableDrawerGestures()
+}
+
+@Composable
+private fun CronInboxButton() {
+    val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
+    val badgeState by CronInboxBadgeStore.state.collectAsStateWithLifecycle()
+    val unreadCount = badgeState.unreadCountFor(dataScope)
+    val unreadDescription =
+        if (unreadCount > 0) {
+            pluralStringResource(R.plurals.cron_inbox_unread_count, unreadCount, unreadCount)
+        } else {
+            null
+        }
+    Box(
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(GrokChip)
+                .clickable(role = Role.Button) { NavigationController.navigateTo(CronInboxScreen) }
+                .semantics { unreadDescription?.let { stateDescription = it } }
+                .testTag("home_cron_inbox"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.MarkunreadMailbox,
+            contentDescription = stringResource(R.string.cron_inbox_title),
+            tint = if (unreadCount > 0) GrokInboxUnread else GrokInk,
+        )
+        if (unreadCount > 0) {
+            Badge(
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp),
+                containerColor = GrokInboxUnread,
+            )
+        }
+    }
 }
 
 @Composable

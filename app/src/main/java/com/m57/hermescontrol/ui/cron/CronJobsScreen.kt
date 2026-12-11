@@ -92,6 +92,7 @@ fun CronJobsScreen(
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: CronJobsViewModel = viewModel(),
     onBack: (() -> Unit)? = null,
+    inboxOnly: Boolean = false,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
@@ -110,12 +111,12 @@ fun CronJobsScreen(
     LaunchedEffect(dataScope) {
         selectedJobScopeId = null
         viewModel.clearScopeOwnedState()
-        viewModel.loadCronJobs()
+        if (!inboxOnly) viewModel.loadCronJobs()
     }
 
     LaunchedEffect(dataScope, wsStatus) {
         if (dataScope != null && wsStatus == ConnectionStatus.CONNECTED) {
-            viewModel.loadInbox(silent = true)
+            viewModel.loadInbox(silent = !inboxOnly)
         }
     }
 
@@ -127,12 +128,24 @@ fun CronJobsScreen(
 
     ToastEffect(toastMessage = state.toastMessage, onClearToast = viewModel::clearToast)
 
-    val showingInbox = onBack == null && state.inboxSupported && state.activeSection == CronSection.INBOX
+    val hasTabs = !inboxOnly && onBack == null
+    val showingInbox = inboxOnly || (hasTabs && state.inboxSupported && state.activeSection == CronSection.INBOX)
+    val title =
+        when {
+            inboxOnly -> R.string.cron_inbox_title
+            onBack != null -> R.string.bot_settings_routines
+            else -> R.string.screen_cron
+        }
 
     HermesScaffold(
-        title = { Text(stringResource(if (onBack == null) R.string.screen_cron else R.string.bot_settings_routines)) },
-        navigationIcon = onBack?.let { NavIcon.Back(it) } ?: onOpenDrawer?.let { NavIcon.Menu(it) },
-        drawerGesturesEnabled = onBack == null,
+        title = { Text(stringResource(title)) },
+        navigationIcon =
+            when {
+                onBack != null -> NavIcon.Back(onBack)
+                inboxOnly -> NavIcon.Back { NavigationController.goBack() }
+                else -> onOpenDrawer?.let { NavIcon.Menu(it) }
+            },
+        drawerGesturesEnabled = hasTabs,
         isRefreshing = if (showingInbox) state.inboxLoading else state.isLoading,
         onRefresh = {
             if (showingInbox) {
@@ -145,15 +158,17 @@ fun CronJobsScreen(
             }
         },
         actions = {
-            HermesIconButton(
-                imageVector = Icons.Filled.Add,
-                label = stringResource(R.string.cron_action_add),
-                onClick = { viewModel.openNewJobDialog() },
-            )
+            if (!inboxOnly) {
+                HermesIconButton(
+                    imageVector = Icons.Filled.Add,
+                    label = stringResource(R.string.cron_action_add),
+                    onClick = { viewModel.openNewJobDialog() },
+                )
+            }
         },
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (onBack == null && state.inboxSupported) {
+            if (hasTabs && state.inboxSupported) {
                 CronSectionTabs(
                     activeSection = state.activeSection,
                     unreadCount = state.inboxUnreadCount,
@@ -162,10 +177,26 @@ fun CronJobsScreen(
             }
 
             if (showingInbox) {
+                val awaitingInbox =
+                    inboxOnly && !state.inboxSupported && !state.inboxUnavailable && state.inboxErrorMessage == null
+                val error =
+                    when {
+                        state.inboxUnavailable -> {
+                            stringResource(R.string.cron_inbox_unavailable)
+                        }
+
+                        inboxOnly && wsStatus != ConnectionStatus.CONNECTED -> {
+                            stringResource(R.string.cron_inbox_disconnected)
+                        }
+
+                        else -> {
+                            state.inboxErrorMessage
+                        }
+                    }
                 CronInboxContent(
                     items = state.inboxItems,
-                    isLoading = state.inboxLoading,
-                    errorMessage = state.inboxErrorMessage,
+                    isLoading = error == null && (state.inboxLoading || awaitingInbox),
+                    errorMessage = error,
                     pendingReadIds = state.pendingInboxReadIds,
                     onRetry = { viewModel.loadInbox(silent = false) },
                     onOpenItem = { item ->
