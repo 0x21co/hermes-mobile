@@ -10,7 +10,7 @@ Hermes 0x21 rückt auf Android die Agenten und ihre Chats in den Mittelpunkt. Di
 - **Eigene Agenten-Icons.** 18 Motive in drei Sets lassen sich dauerhaft zuweisen. Im Avatar-Editor stehen auch eigene Fotos und Pet-Avatare zur Verfügung. Die kleinen Icons auf der Startseite kippen und blinzeln gelegentlich. Das große Default-Bild und die runden Symbole in der Chat-Kopfzeile bleiben ruhig.
 - **Aktivität auf einen Blick.** Drei nacheinander aufleuchtende Punkte zeigen, wenn ein Agent arbeitet. Bei den kleinen Agenten stehen sie hinter dem Namen, beim Default-Agenten darunter.
 - **Chats durchsuchen.** Die Suchleiste unten findet Inhalte in den Chats aller zugänglichen Agenten. Sie zeigt bis zu fünf Treffer je Agent mit Textausschnitt. Ein Tippen führt zum passenden Chat. Die Suche läuft auf dem Hermes-Server, ohne komplette Verläufe auf das Telefon zu laden.
-- **Cron-Posteingang auf der Startseite.** Der Briefkasten oben links wird bei ungelesenen Ergebnissen orange und zeigt die Anzahl über die Agenten hinweg. Im Posteingang lässt sich zwischen den Agenten wechseln. Die Einträge sind den jeweiligen Agentenprofilen zugeordnet.
+- **Cron-Posteingang auf der Startseite.** Ein orangefarbener Punkt zeigt ungelesene Ergebnisse über die Agenten der aktuellen Verbindung hinweg an. Im Posteingang lässt sich über den Agentennamen das Profil wechseln. Die Einträge sind dem jeweiligen Agentenprofil zugeordnet.
 
 <img src="docs/screenshots/changelog-4.6.1/startseite.png" width="360" alt="Startseite von Hermes 0x21 mit dem Default-Agenten, dem Cron-Briefkasten und der Schaltfläche zum Anlegen eines Agenten">
 

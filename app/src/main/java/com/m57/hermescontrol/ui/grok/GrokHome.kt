@@ -25,7 +25,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MarkunreadMailbox
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.Badge
@@ -49,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -454,13 +454,13 @@ private fun CronInboxButton() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.Filled.MarkunreadMailbox,
+            painter = painterResource(R.drawable.ic_home_cron_inbox),
             contentDescription = stringResource(R.string.cron_inbox_title),
-            tint = if (unreadCount > 0) GrokInboxUnread else MaterialTheme.colorScheme.onSurface,
+            tint = MaterialTheme.colorScheme.onSurface,
         )
         if (unreadCount > 0) {
             Badge(
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp).size(8.dp),
                 containerColor = GrokInboxUnread,
             )
         }
