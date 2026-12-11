@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -128,6 +129,7 @@ import com.m57.hermescontrol.ui.chat.components.ChatInputBar
 import com.m57.hermescontrol.ui.chat.components.ChatLifecycleEffects
 import com.m57.hermescontrol.ui.chat.components.ChatLoadingOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatOverflowMenuContent
+import com.m57.hermescontrol.ui.chat.components.ChatRecentSessionsMenu
 import com.m57.hermescontrol.ui.chat.components.ChatResumeErrorOverlay
 import com.m57.hermescontrol.ui.chat.components.ChatScrollToBottomFab
 import com.m57.hermescontrol.ui.chat.components.ChatSessionActions
@@ -832,7 +834,9 @@ fun ChatScreen(
                 )
 
                 // Session actions overflow menu (issue #1091, #1886)
-                var showSessionMenu by remember { mutableStateOf(false) }
+                var showSessionMenu by remember(dataScope) { mutableStateOf(false) }
+                var showRecentChats by remember(dataScope) { mutableStateOf(false) }
+                val sessionMenuScroll = key(showRecentChats) { rememberScrollState() }
                 Box {
                     HermesIconButton(
                         imageVector = Icons.Filled.MoreVert,
@@ -841,6 +845,7 @@ fun ChatScreen(
                             settingsViewModel.refreshConnectionProfiles()
                             settingsViewModel.refreshKeepScreenAwake()
                             settingsViewModel.refreshKeepConnectedInBackground()
+                            showRecentChats = false
                             showSessionMenu = true
                         },
                         modifier = Modifier.testTag("chat_session_menu_button"),
@@ -848,7 +853,26 @@ fun ChatScreen(
                     DropdownMenu(
                         expanded = showSessionMenu,
                         onDismissRequest = { showSessionMenu = false },
+                        scrollState = sessionMenuScroll,
                     ) {
+                        val botScope = dataScope
+                        if (showRecentChats && botScope != null) {
+                            ChatRecentSessionsMenu(
+                                scope = botScope,
+                                currentSessionId = state.currentSessionId,
+                                onBack = { showRecentChats = false },
+                                onSelect = { sessionId ->
+                                    showSessionMenu = false
+                                    if (
+                                        AuthManager.currentDataScope() == botScope &&
+                                        ProfileLock.allowsActiveProfile(botScope.activeProfileId)
+                                    ) {
+                                        viewModel.switchSession(sessionId)
+                                    }
+                                },
+                            )
+                            return@DropdownMenu
+                        }
                         val activeConnection =
                             activeConnectionProfile(settingsState.profiles, settingsState.selectedProfileId)
                         val activeConnectionName =
@@ -869,6 +893,7 @@ fun ChatScreen(
                                 showSessionMenu = false
                                 showConnectionSwitcher = true
                             },
+                            onOpenRecentChats = { showRecentChats = true }.takeIf { botScope != null },
                             onOpenBotSettings =
                                 dataScope?.let { scope ->
                                     {

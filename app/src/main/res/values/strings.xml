@@ -109,6 +109,9 @@
     <string name="screen_skills">Skills</string>
     <string name="bot_settings_title">Bot Settings</string>
     <string name="bot_settings_untitled_chat">Untitled chat</string>
+    <string name="chat_recent_sessions_loading">Loading chats…</string>
+    <string name="chat_recent_sessions_retry">Couldn\'t load chats. Try again</string>
+    <string name="chat_recent_sessions_current">Current chat</string>
     <string name="bot_settings_chats">Chats</string>
     <string name="bot_settings_routines">Routines</string>
     <string name="bot_settings_scope_changed">This bot is no longer active. Go back to its chat to open Bot Settings.</string>

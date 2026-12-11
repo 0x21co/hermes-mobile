@@ -30,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,10 +54,8 @@ import com.m57.hermescontrol.data.local.DataScope
 import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.SessionInfo
-import com.m57.hermescontrol.data.model.SessionListResponse
 import com.m57.hermescontrol.data.remote.ApiClient
 import com.m57.hermescontrol.data.remote.NetworkResult
-import com.m57.hermescontrol.data.remote.safeApiRead
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.theme.LocalSpacing
@@ -73,8 +70,6 @@ import com.m57.hermescontrol.ui.cron.CronJobsScreen
 import com.m57.hermescontrol.ui.cron.CronJobsViewModel
 import com.m57.hermescontrol.ui.skills.SkillsScreen
 import com.m57.hermescontrol.ui.skills.SkillsViewModel
-
-private const val RECENT_BOT_CHATS_LIMIT = 8
 
 @Composable
 internal fun BotSettingsDestination(destination: BotSettingsKey) {
@@ -115,11 +110,21 @@ internal fun BotSettingsDestination(destination: BotSettingsKey) {
         }
 
         BotSettingsPage.ROUTINES -> {
-            CronJobsScreen(onBack = onBack)
+            val application = LocalContext.current.applicationContext as Application
+            val routines: CronJobsViewModel =
+                viewModel(viewModelStoreOwner = rememberBotSettingsOwner(scope)) {
+                    CronJobsViewModel(application, ApiClient.hermesApiForScope(scope))
+                }
+            CronJobsScreen(viewModel = routines, onBack = onBack)
         }
 
         BotSettingsPage.SKILLS -> {
-            SkillsScreen(onBack = onBack)
+            val application = LocalContext.current.applicationContext as Application
+            val skills: SkillsViewModel =
+                viewModel(viewModelStoreOwner = rememberBotSettingsOwner(scope)) {
+                    SkillsViewModel(application, ApiClient.hermesApiForScope(scope))
+                }
+            SkillsScreen(viewModel = skills, onBack = onBack)
         }
     }
 }
@@ -219,19 +224,7 @@ private fun BotRecentChats(
     onBack: () -> Unit,
 ) {
     var refresh by remember { mutableIntStateOf(0) }
-    val result by produceState<NetworkResult<SessionListResponse?>?>(null, scope, refresh) {
-        value = null
-        value =
-            safeApiRead {
-                ApiClient.hermesApi.getSessions(
-                    limit = RECENT_BOT_CHATS_LIMIT,
-                    order = "recent",
-                    excludeSources = "cron",
-                    archived = "include",
-                    scope = scope,
-                )
-            }
-    }
+    val result by rememberRecentBotChats(scope, refresh)
     BotSettingsScaffold(R.string.bot_settings_chats, onBack) {
         when (val loaded = result) {
             null -> {
@@ -243,10 +236,7 @@ private fun BotRecentChats(
             }
 
             is NetworkResult.Success -> {
-                val sessions =
-                    loaded.data?.sessions.orEmpty().filter { it.hidden != true }.distinctBy { it.id }.take(
-                        RECENT_BOT_CHATS_LIMIT,
-                    )
+                val sessions = loaded.data
                 if (sessions.isEmpty()) {
                     EmptyState(
                         title = stringResource(R.string.history_empty_title),
@@ -280,12 +270,12 @@ private fun BotRecentChatRow(
     onClick: () -> Unit,
 ) {
     val preview = session.preview?.takeIf { it.isNotBlank() }
-    val title = session.display_name?.takeIf { it.isNotBlank() } ?: session.title?.takeIf { it.isNotBlank() }
+    val title = session.botChatTitle
     ListItem(
         onClick = onClick,
         content = {
             Text(
-                title ?: preview ?: stringResource(R.string.bot_settings_untitled_chat),
+                session.botChatLabel(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
