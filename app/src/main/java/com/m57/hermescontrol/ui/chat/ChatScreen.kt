@@ -1086,9 +1086,8 @@ fun ChatScreen(
                     )
                 }
 
-                // Pinch-to-zoom steps through the same presets as Settings → Chat,
-                // so whatever the gesture applies is exactly what the settings
-                // slider shows. Opt-in from Settings → Chat.
+                // Pinch-to-zoom uses larger steps. Render the saved scale directly
+                // so finer values set by the slider carry through to the transcript.
                 val pinchZoomEnabled by AuthManager.chatPinchZoomEnabledFlow.collectAsStateWithLifecycle()
                 val savedChatFontScale = LocalChatFontScale.current
                 val savedChatFontIndex = chatFontScaleIndex(savedChatFontScale)
@@ -1106,13 +1105,13 @@ fun ChatScreen(
                 // Release the pinch override only once the persisted scale arrives
                 // through LocalChatFontScale (a recomposition later); clearing it
                 // immediately would flash the old size for a frame.
-                LaunchedEffect(savedChatFontIndex, pinchChatFontIndex) {
+                LaunchedEffect(savedChatFontScale, pinchChatFontIndex) {
                     val pinched = pinchChatFontIndex
-                    if (pinched != null && pinched == savedChatFontIndex) {
+                    if (pinched != null && chatFontScaleForIndex(pinched) == savedChatFontScale) {
                         pinchChatFontIndex = null
                     }
                 }
-                val chatFontScale = chatFontScaleForIndex(chatFontIndex)
+                val chatFontScale = pinchChatFontIndex?.let(::chatFontScaleForIndex) ?: savedChatFontScale
                 Box(
                     modifier =
                         Modifier
