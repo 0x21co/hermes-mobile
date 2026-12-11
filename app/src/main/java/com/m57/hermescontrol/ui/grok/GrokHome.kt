@@ -190,15 +190,9 @@ fun GrokHome(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 20.dp),
+                        .padding(top = 28.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(
-                    modifier = Modifier.height(28.dp).padding(bottom = 6.dp),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    if (centerIsWorking) HomeBotWorkDots(workPhase)
-                }
                 if (center != null) {
                     val centerAvatar = center.resolvedBotAvatar(state.avatarDataUrls)
                     val centerImageUrl = centerAvatar?.image_url?.takeIf { it.isNotBlank() }
@@ -235,6 +229,12 @@ fun GrokHome(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+                Box(
+                    modifier = Modifier.height(12.dp).padding(top = 4.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    if (centerIsWorking) HomeBotWorkDots(workPhase)
                 }
             }
 
