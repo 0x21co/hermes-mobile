@@ -6691,7 +6691,7 @@ class ChatViewModelTest {
             // invocation is still recorded and pollutes the verify(exactly = 0)).
             val paramsSlot = slot<Map<String, Any>>()
             every {
-                HermesWsClient.request(any(), capture(paramsSlot), any())
+                HermesWsClient.request(any(), capture(paramsSlot), any(), suppressErrorEvent = true)
             } returns CompletableDeferred<Any?>(emptyMap<String, Any?>())
 
             val (viewModel, _) = createViewModelWithSession()
@@ -6722,6 +6722,7 @@ class ChatViewModelTest {
                     WsMethods.SESSION_CONTEXT_BREAKDOWN,
                     match { it["session_id"] == JsonPrimitive("session-456") },
                     any(),
+                    suppressErrorEvent = any(),
                 )
             }
             verify(exactly = 0) {
@@ -6729,6 +6730,7 @@ class ChatViewModelTest {
                     WsMethods.SESSION_USAGE,
                     match { it["session_id"] == JsonPrimitive("session-456") },
                     any(),
+                    suppressErrorEvent = any(),
                 )
             }
 
@@ -6751,6 +6753,7 @@ class ChatViewModelTest {
                     WsMethods.SESSION_CONTEXT_BREAKDOWN,
                     match { it["session_id"] == JsonPrimitive("runtime-456") },
                     any(),
+                    suppressErrorEvent = true,
                 )
             }
             verify {
@@ -6758,6 +6761,7 @@ class ChatViewModelTest {
                     WsMethods.SESSION_USAGE,
                     match { it["session_id"] == JsonPrimitive("runtime-456") },
                     any(),
+                    suppressErrorEvent = true,
                 )
             }
             assertEquals(JsonPrimitive("runtime-456"), paramsSlot.captured["session_id"])
@@ -6895,7 +6899,9 @@ class ChatViewModelTest {
             // Fetch the meter so it carries the OLD model's window (1M).
             var contextMax = 1_000_000L
             var breakdownCalls = 0
-            every { HermesWsClient.request(WsMethods.SESSION_CONTEXT_BREAKDOWN, any(), any()) } answers {
+            every {
+                HermesWsClient.request(WsMethods.SESSION_CONTEXT_BREAKDOWN, any(), any(), suppressErrorEvent = true)
+            } answers {
                 breakdownCalls++
                 CompletableDeferred<Any?>(
                     mapOf("context_max" to contextMax, "context_used" to 42025L),
@@ -6959,7 +6965,9 @@ class ChatViewModelTest {
 
             var breakdownResult: Any =
                 mapOf("context_max" to 900_000L, "context_used" to 10_000L)
-            every { HermesWsClient.request(WsMethods.SESSION_CONTEXT_BREAKDOWN, any(), any()) } answers {
+            every {
+                HermesWsClient.request(WsMethods.SESSION_CONTEXT_BREAKDOWN, any(), any(), suppressErrorEvent = true)
+            } answers {
                 CompletableDeferred<Any?>(breakdownResult)
             }
             viewModel.fetchContextUsage()
