@@ -6884,6 +6884,9 @@ class ChatViewModelTest {
     fun testSessionInfoModelSwap_blanksStaleMeterAndRefetches() =
         runTest {
             stubEmptySessionRests("session-a")
+            coEvery {
+                HermesWsClient.call(RpcMethods.SESSION_USAGE, any(), any(), suppressErrorEvent = true)
+            } returns buildJsonObject {}
             val (viewModel, _) = createViewModelWithSession()
             advanceUntilIdle()
 
@@ -6899,13 +6902,14 @@ class ChatViewModelTest {
             // Fetch the meter so it carries the OLD model's window (1M).
             var contextMax = 1_000_000L
             var breakdownCalls = 0
-            every {
-                HermesWsClient.request(WsMethods.SESSION_CONTEXT_BREAKDOWN, any(), any(), suppressErrorEvent = true)
-            } answers {
+            coEvery {
+                HermesWsClient.call(RpcMethods.SESSION_CONTEXT_BREAKDOWN, any(), any(), suppressErrorEvent = true)
+            } coAnswers {
                 breakdownCalls++
-                CompletableDeferred<Any?>(
-                    mapOf("context_max" to contextMax, "context_used" to 42025L),
-                )
+                buildJsonObject {
+                    put("context_max", contextMax)
+                    put("context_used", 42_025L)
+                }
             }
             viewModel.fetchContextUsage()
             advanceUntilIdle()
@@ -6941,6 +6945,9 @@ class ChatViewModelTest {
     fun testPickerModelSwitch_blanksMeterAndResolvesNewContextWindow_issue1103() =
         runTest {
             stubEmptySessionRests("session-a")
+            coEvery {
+                HermesWsClient.call(RpcMethods.SESSION_USAGE, any(), any(), suppressErrorEvent = true)
+            } returns buildJsonObject {}
             val (viewModel, _) = createViewModelWithSession()
             advanceUntilIdle()
 
@@ -6963,13 +6970,14 @@ class ChatViewModelTest {
             advanceUntilIdle()
             assertEquals("openai-codex/gpt-5.6-luna-900k", viewModel.uiState.value.currentSessionModel)
 
-            var breakdownResult: Any =
-                mapOf("context_max" to 900_000L, "context_used" to 10_000L)
-            every {
-                HermesWsClient.request(WsMethods.SESSION_CONTEXT_BREAKDOWN, any(), any(), suppressErrorEvent = true)
-            } answers {
-                CompletableDeferred<Any?>(breakdownResult)
-            }
+            var breakdownResult =
+                buildJsonObject {
+                    put("context_max", 900_000L)
+                    put("context_used", 10_000L)
+                }
+            coEvery {
+                HermesWsClient.call(RpcMethods.SESSION_CONTEXT_BREAKDOWN, any(), any(), suppressErrorEvent = true)
+            } coAnswers { breakdownResult }
             viewModel.fetchContextUsage()
             advanceUntilIdle()
             assertEquals(900_000L, viewModel.uiState.value.fullContextTokens)
