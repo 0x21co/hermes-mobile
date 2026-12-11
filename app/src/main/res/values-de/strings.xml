@@ -2115,6 +2115,8 @@
     <string name="chat_tool_group_collapse">Einklappen</string>
     <string name="chat_tool_group_expand">Ausklappen</string>
     <string name="settings_desc_group_consecutive_tools">Direkt aufeinanderfolgende Tool-Ausführungen in einer einklappbaren Kopfzeile zusammenfassen</string>
+    <string name="settings_item_auto_send_dictation">Diktat automatisch senden</string>
+    <string name="settings_desc_auto_send_dictation">Sendet den fertigen Text vom Chat-Mikrofon, wenn das Nachrichtenfeld leer ist.</string>
     <string name="settings_item_compact_chat_activity">Kompakte Chat-Aktivität</string>
     <string name="settings_desc_compact_chat_activity">Blendet Denk- und Werkzeugschritte aus. Während der Agent arbeitet, zeigen drei Punkte seine Aktivität.</string>
     <string name="settings_item_group_consecutive_tools">Aufeinanderfolgende Tool-Aufrufe gruppieren</string>

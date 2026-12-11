@@ -299,6 +299,8 @@ internal fun SettingsChatPage(
                 onGroupConsecutiveToolsChange = viewModel::onGroupConsecutiveToolsChange,
                 compactChatActivity = state.compactChatActivity,
                 onCompactChatActivityChange = viewModel::onCompactChatActivityChange,
+                autoSendDictation = state.autoSendDictation,
+                onAutoSendDictationChange = viewModel::onAutoSendDictationChange,
             )
         }
     }

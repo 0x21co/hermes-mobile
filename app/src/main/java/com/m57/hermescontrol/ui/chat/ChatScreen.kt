@@ -156,8 +156,10 @@ import com.m57.hermescontrol.ui.chat.components.SubagentInspectionSheet
 import com.m57.hermescontrol.ui.chat.components.TaskProgressChip
 import com.m57.hermescontrol.ui.chat.components.activeConnectionProfile
 import com.m57.hermescontrol.ui.chat.components.appendSharedComposerDraft
+import com.m57.hermescontrol.ui.chat.components.appendSpeechComposerDraft
 import com.m57.hermescontrol.ui.chat.components.composerModelLabel
 import com.m57.hermescontrol.ui.chat.components.connectionDisplayName
+import com.m57.hermescontrol.ui.chat.components.dictationTargetKey
 import com.m57.hermescontrol.ui.chat.components.pinchToChatFontScale
 import com.m57.hermescontrol.ui.chat.components.rememberChatImagePaste
 import com.m57.hermescontrol.ui.chat.components.rememberChatMediaLaunchers
@@ -563,6 +565,14 @@ fun ChatScreen(
         rememberChatImagePaste(viewModel) { message ->
             scrollScope.launch { snackbarHostState.showSnackbar(message) }
         }
+
+    fun submitComposer() {
+        if (!imagePaste.isReceiving && viewModel.sendMessage(inputState.text.toString())) {
+            composerDraft.accepted()
+            scrollController.jumpToBottom(animated = true)
+        }
+    }
+
     val launchExternalActivity: (() -> Unit) -> Unit = { launch ->
         launchExternalActivityWithLease(context, launch)
     }
@@ -602,9 +612,21 @@ fun ChatScreen(
         }
     }
 
+    val dictationTarget = state.dictationTargetKey()
     val mediaLaunchers =
         rememberChatMediaLaunchers(
-            inputState = inputState,
+            dictationTarget = dictationTarget,
+            onDictation = { target, text ->
+                val latest = viewModel.uiState.value
+                if (latest.dictationTargetKey() == target && latest.composerScope == AuthManager.currentDataScope()) {
+                    val autoSend =
+                        composerDraft.isRestored &&
+                            latest.pendingAttachments.isEmpty() &&
+                            !viewModel.timelineState.value.isHistorical &&
+                            AuthManager.isAutoSendDictationEnabled()
+                    if (inputState.appendSpeechComposerDraft(text, autoSend)) submitComposer()
+                }
+            },
             onAddAttachment = { uri, name, mimeType, size ->
                 viewModel.addAttachment(uri, name, mimeType, size)
             },
@@ -961,12 +983,7 @@ fun ChatScreen(
                     inputState = inputState,
                     receiveContentListener = imagePaste,
                     isReceivingContent = imagePaste.isReceiving,
-                    onSend = {
-                        if (!imagePaste.isReceiving && viewModel.sendMessage(inputState.text.toString())) {
-                            composerDraft.accepted()
-                            scrollController.jumpToBottom(animated = true)
-                        }
-                    },
+                    onSend = ::submitComposer,
                     onMicTap = mediaLaunchers.onMicTap,
                     onMicHoldStart = mediaLaunchers.onMicHoldStart,
                     onMicHoldEnd = mediaLaunchers.onMicHoldEnd,

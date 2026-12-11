@@ -35,6 +35,8 @@ internal class ComposerDraftBinding(
     private var loaded = false
     private var observedText = ""
 
+    val isRestored: Boolean get() = loaded
+
     fun observeText() {
         val text = input.text.toString()
         if (text != observedText) {

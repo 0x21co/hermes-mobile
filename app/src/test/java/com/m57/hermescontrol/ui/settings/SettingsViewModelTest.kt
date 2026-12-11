@@ -90,6 +90,7 @@ class SettingsViewModelTest {
         every { AuthManager.isModelProviderShown() } returns false
         every { AuthManager.isGroupConsecutiveTools() } returns false
         every { AuthManager.isCompactChatActivityEnabled() } returns false
+        every { AuthManager.isAutoSendDictationEnabled() } returns false
         every { AuthManager.isKeepScreenAwake() } returns false
         every { AuthManager.setKeepScreenAwake(any()) } returns Unit
         every { AuthManager.isKeepConnectedInBackground() } returns false
@@ -120,6 +121,7 @@ class SettingsViewModelTest {
         every { AuthManager.setModelProviderShown(any()) } returns Unit
         every { AuthManager.setGroupConsecutiveTools(any()) } returns Unit
         every { AuthManager.setCompactChatActivityEnabled(any()) } returns Unit
+        every { AuthManager.setAutoSendDictationEnabled(any()) } returns Unit
         every { AuthManager.setKeepConnectedInBackground(any()) } returns Unit
         every { AuthManager.setSelectedProfileId(any()) } answers {
             storedSelectedProfileId = firstArg()

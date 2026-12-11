@@ -53,6 +53,7 @@ data class SettingsUiState(
     val showModelProvider: Boolean = false,
     val groupConsecutiveTools: Boolean = false,
     val compactChatActivity: Boolean = false,
+    val autoSendDictation: Boolean = false,
     val keepScreenAwake: Boolean = false,
     val keepConnectedInBackground: Boolean = false,
     val notifySessionCompletions: Boolean = false,
@@ -143,6 +144,7 @@ class SettingsViewModel(
                 showModelProvider = showModelProvider,
                 groupConsecutiveTools = groupConsecutiveTools,
                 compactChatActivity = AuthManager.isCompactChatActivityEnabled(),
+                autoSendDictation = AuthManager.isAutoSendDictationEnabled(),
                 keepScreenAwake = keepScreenAwake,
                 keepConnectedInBackground = keepConnectedInBackground,
                 notifySessionCompletions = notifySessionCompletions,
@@ -408,6 +410,11 @@ class SettingsViewModel(
         AuthManager.setCompactChatActivityEnabled(enabled)
     }
 
+    fun onAutoSendDictationChange(enabled: Boolean) {
+        _uiState.update { it.copy(autoSendDictation = enabled, isSaved = false) }
+        AuthManager.setAutoSendDictationEnabled(enabled)
+    }
+
     fun onGroupConsecutiveToolsChange(enabled: Boolean) {
         _uiState.update { it.copy(groupConsecutiveTools = enabled, isSaved = false) }
         AuthManager.setGroupConsecutiveTools(enabled)
@@ -508,6 +515,7 @@ class SettingsViewModel(
         AuthManager.setModelProviderShown(state.showModelProvider)
         AuthManager.setGroupConsecutiveTools(state.groupConsecutiveTools)
         AuthManager.setCompactChatActivityEnabled(state.compactChatActivity)
+        AuthManager.setAutoSendDictationEnabled(state.autoSendDictation)
         AuthManager.setKeepConnectedInBackground(state.keepConnectedInBackground)
         ApiClient.rebuild()
 

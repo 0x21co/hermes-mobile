@@ -229,6 +229,8 @@ internal fun ChatSection(
     onGroupConsecutiveToolsChange: (Boolean) -> Unit = {},
     compactChatActivity: Boolean = false,
     onCompactChatActivityChange: (Boolean) -> Unit = {},
+    autoSendDictation: Boolean = false,
+    onAutoSendDictationChange: (Boolean) -> Unit = {},
     busySendMode: BusySendMode = BusySendMode.CORRECT,
     onBusySendModeChange: (BusySendMode) -> Unit = {},
 ) {
@@ -253,7 +255,7 @@ internal fun ChatSection(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                SettingsSegmentedCard(index = 0, count = 2) {
+                SettingsSegmentedCard(index = 0, count = 3) {
                     var busyModeExpanded by remember { mutableStateOf(false) }
                     Text(
                         text = stringResource(R.string.chat_busy_mode_title),
@@ -296,7 +298,7 @@ internal fun ChatSection(
                     )
                 }
 
-                SettingsSegmentedCard(index = 1, count = 2) {
+                SettingsSegmentedCard(index = 1, count = 3) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -366,6 +368,15 @@ internal fun ChatSection(
                         }
                     }
                 }
+                SettingsSegmentedSwitchItem(
+                    title = stringResource(R.string.settings_item_auto_send_dictation),
+                    subtitle = stringResource(R.string.settings_desc_auto_send_dictation),
+                    checked = autoSendDictation,
+                    onCheckedChange = onAutoSendDictationChange,
+                    index = 2,
+                    count = 3,
+                    modifier = Modifier.testTag("settings_auto_send_dictation"),
+                )
             }
         }
 

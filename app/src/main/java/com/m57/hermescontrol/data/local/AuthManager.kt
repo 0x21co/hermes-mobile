@@ -1049,6 +1049,12 @@ object AuthManager {
 
     fun isCompactChatActivityEnabled(): Boolean = serverStore.getLatestState().compactChatActivity
 
+    fun isAutoSendDictationEnabled(): Boolean = serverStore.getLatestState().autoSendDictation
+
+    fun setAutoSendDictationEnabled(enabled: Boolean) {
+        serverStore.update { it.copy(autoSendDictation = enabled) }
+    }
+
     fun setCompactChatActivityEnabled(enabled: Boolean) {
         serverStore.update { it.copy(compactChatActivity = enabled) }
     }
