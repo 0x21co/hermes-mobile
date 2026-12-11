@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.decode.BitmapFactoryDecoder
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.m57.hermescontrol.data.model.BotAvatarMeta
@@ -70,6 +71,7 @@ fun BotAvatar(
     mobileIcon: BotIcon? = null,
     mobileIconDescription: String? = null,
     eyeClosure: (() -> Float)? = null,
+    animateImage: Boolean = true,
 ) {
     val shape = remember(avatar?.shape, size) { resolveAvatarShape(avatar?.shape, size) }
     val fallbackColor = MaterialTheme.colorScheme.primaryContainer
@@ -108,8 +110,13 @@ fun BotAvatar(
                             ImageRequest
                                 .Builder(LocalContext.current)
                                 .data(imageUrl)
-                                .crossfade(true)
-                                .build(),
+                                .crossfade(animateImage)
+                                .apply {
+                                    if (!animateImage) {
+                                        decoderFactory(BitmapFactoryDecoder.Factory())
+                                        memoryCacheKey("static-avatar:$imageUrl")
+                                    }
+                                }.build(),
                         contentDescription = name,
                         contentScale = ContentScale.Crop,
                         onError = { imageFailed = true },

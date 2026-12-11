@@ -4,23 +4,21 @@ import com.m57.hermescontrol.data.model.CanonicalSessionInfo
 import com.m57.hermescontrol.data.model.LiveSessionSnapshot
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.model.ProfileSessionSummary
+import com.m57.hermescontrol.data.model.SessionInfo
 import com.m57.hermescontrol.data.model.SessionLiveStatus
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeBotWorkStatusTest {
     @Test
-    fun marksProfilesWithAnyRunningTurnEvenWhenAnotherProfileIsUnavailable() =
+    fun marksMultipleWorkingProfilesIndependently() =
         runTest {
             val working =
                 fetchWorkingHomeBots(listOf("alfred", "cody", "licht", "offline")) { profile ->
-                    when (profile) {
-                        "alfred" -> snapshot("older-chat" to SessionLiveStatus.WORKING)
-                        "cody" -> snapshot("waiting-chat" to SessionLiveStatus.WAITING)
-                        "licht" -> snapshot("other-chat" to SessionLiveStatus.WORKING)
-                        else -> error("Gateway timed out")
-                    }
+                    profile == "alfred" || profile == "licht"
                 }
 
             assertEquals(setOf("alfred", "licht"), working)
@@ -43,6 +41,24 @@ class HomeBotWorkStatusTest {
 
         assertEquals(setOf("alfred"), workingHomeBotsFromUnscopedSnapshot(profiles, snapshot))
         assertEquals(emptySet<String>(), workingHomeBotsFromUnscopedSnapshot(profiles, LiveSessionSnapshot()))
+    }
+
+    @Test
+    fun freshSharedActivitySurfacesWhenMissingFromTheLocalSocket() {
+        val session = SessionInfo("other-surface", last_activity_at = 990.0, last_activity_description = "Working")
+        val unrelatedSnapshot = snapshot("foreground" to SessionLiveStatus.WAITING)
+        assertTrue(hasSharedBotWork(listOf(session), unrelatedSnapshot, nowSeconds = 1_000.0))
+        assertFalse(hasSharedBotWork(listOf(session), unrelatedSnapshot, nowSeconds = 1_180.0))
+        assertFalse(
+            hasSharedBotWork(listOf(session.copy(last_activity_description = null)), null, nowSeconds = 1_000.0),
+        )
+        assertFalse(
+            hasSharedBotWork(
+                listOf(session),
+                snapshot("other-surface" to SessionLiveStatus.WAITING),
+                nowSeconds = 1_000.0,
+            ),
+        )
     }
 
     private fun snapshot(vararg statuses: Pair<String, SessionLiveStatus>) =

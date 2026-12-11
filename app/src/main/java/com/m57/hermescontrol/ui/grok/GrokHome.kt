@@ -216,6 +216,7 @@ fun GrokHome(
                                 avatar = centerAvatar.copy(shape = "circle"),
                                 size = 128.dp,
                                 showPresence = false,
+                                animateImage = false,
                             )
                         } else {
                             HoodieBotLogo(
