@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -120,7 +119,7 @@ fun GrokHome(
             (listOfNotNull(center) + others).filter { ProfileLock.allowsActiveProfile(it.name) }
         }
     val workingBots = rememberWorkingHomeBots(state.connectionOwner, profilesOnHome)
-    val workPulse = rememberHomeBotWorkPulse(avatarMotion, workingBots.isNotEmpty())
+    val workPhase = rememberHomeBotWorkPhase(avatarMotion, workingBots.isNotEmpty())
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.loadBots() }
 
     if (showCreate) {
@@ -200,7 +199,6 @@ fun GrokHome(
                     Box(
                         modifier =
                             Modifier
-                                .homeBotWorkGlow(isWorking, workPulse)
                                 .clickable { openBot(scope, viewModel, center) }
                                 .semantics { workDescription?.let { stateDescription = it } },
                     ) {
@@ -220,12 +218,11 @@ fun GrokHome(
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = center.effectiveTitle,
-                        color = GrokInk,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
+                    HomeBotName(
+                        name = center.effectiveTitle,
+                        isWorking = isWorking,
+                        workPhase = workPhase,
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
             }
@@ -253,7 +250,7 @@ fun GrokHome(
                         mobileIcon = state.iconFor(profile.name),
                         avatarMotion = avatarMotion,
                         isWorking = profile.name in workingBots,
-                        workPulse = workPulse,
+                        workPhase = workPhase,
                         onClick = { openBot(scope, viewModel, profile) },
                     )
                 }
@@ -367,7 +364,7 @@ private fun BotRow(
     mobileIcon: BotIcon?,
     avatarMotion: InfiniteTransition?,
     isWorking: Boolean,
-    workPulse: State<Float>?,
+    workPhase: State<Float>?,
     onClick: () -> Unit,
 ) {
     val recentSession = profile.mostRecentBotSession()
@@ -389,7 +386,6 @@ private fun BotRow(
             avatar = avatar,
             mobileIcon = mobileIcon,
             motion = avatarMotion,
-            modifier = Modifier.homeBotWorkGlow(isWorking, workPulse),
         )
         Column(
             modifier =
@@ -397,14 +393,7 @@ private fun BotRow(
                     .weight(1f)
                     .padding(start = 6.dp, end = 12.dp),
         ) {
-            Text(
-                text = profile.effectiveTitle,
-                color = GrokInk,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            HomeBotName(name = profile.effectiveTitle, isWorking = isWorking, workPhase = workPhase)
             if (preview.isNotBlank()) {
                 Text(
                     text = preview,
@@ -422,6 +411,31 @@ private fun BotRow(
                 fontSize = 13.sp,
             )
         }
+    }
+}
+
+@Composable
+private fun HomeBotName(
+    name: String,
+    isWorking: Boolean,
+    workPhase: State<Float>?,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name,
+            modifier = Modifier.weight(1f, fill = false),
+            color = GrokInk,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (isWorking) HomeBotWorkDots(workPhase)
     }
 }
 
