@@ -94,7 +94,13 @@ fun BotAvatar(
         contentAlignment = Alignment.Center,
     ) {
         if (mobileIcon != null && !showImage) {
-            MobileBotIcon(mobileIcon, Modifier, size, mobileIconDescription, eyeClosure)
+            MobileBotIcon(
+                icon = mobileIcon,
+                modifier = Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                size = size,
+                contentDescription = mobileIconDescription,
+                eyeClosure = eyeClosure,
+            )
         } else {
             Box(
                 modifier =
