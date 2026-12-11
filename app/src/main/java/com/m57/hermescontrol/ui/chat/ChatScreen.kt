@@ -699,10 +699,11 @@ fun ChatScreen(
                     if (headerBot != null) {
                         BotAvatar(
                             name = headerBot.effectiveTitle,
-                            avatar = headerBot.resolvedBotAvatar(botsState.avatarDataUrls),
+                            avatar = headerBot.resolvedBotAvatar(botsState.avatarDataUrls)?.copy(shape = "circle"),
                             mobileIcon = botsState.iconFor(headerBot.name),
                             size = 28.dp,
                             showPresence = false,
+                            animateImage = false,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }

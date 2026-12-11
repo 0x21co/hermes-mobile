@@ -17,8 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
+import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.hasBlinkingEyes
 import kotlin.random.Random
@@ -37,12 +39,14 @@ internal fun rememberHomeBotAvatarMotion(): InfiniteTransition? {
 
 @Composable
 internal fun HomeBotAvatar(
-    botId: String,
-    name: String,
+    profile: ProfileInfo,
     avatar: BotAvatarMeta?,
     mobileIcon: BotIcon?,
     motion: InfiniteTransition?,
 ) {
+    val botId = profile.name
+    val isDefaultBot = profile.is_default == true || botId.equals(AuthManager.DEFAULT_PROFILE_ID, ignoreCase = true)
+    val rowMotion = motion.takeUnless { isDefaultBot }
     val tiltSpec =
         remember(botId) {
             val angle = if (botId.hashCode() and 1 == 0) 8f else -8f
@@ -60,9 +64,15 @@ internal fun HomeBotAvatar(
                 initialStartOffset = idleStartOffset(botId),
             )
         }
-    val tilt = motion?.animateFloat(initialValue = 0f, targetValue = 0f, animationSpec = tiltSpec, label = "bot tilt")
+    val tilt =
+        rowMotion?.animateFloat(
+            initialValue = 0f,
+            targetValue = 0f,
+            animationSpec = tiltSpec,
+            label = "bot tilt",
+        )
     val blink =
-        if (motion != null && mobileIcon?.hasBlinkingEyes() == true) {
+        if (rowMotion != null && mobileIcon?.hasBlinkingEyes() == true) {
             val blinkSpec =
                 remember(botId) {
                     infiniteRepeatable(
@@ -77,18 +87,19 @@ internal fun HomeBotAvatar(
                         initialStartOffset = idleStartOffset(botId),
                     )
                 }
-            motion.animateFloat(initialValue = 0f, targetValue = 0f, animationSpec = blinkSpec, label = "bot blink")
+            rowMotion.animateFloat(initialValue = 0f, targetValue = 0f, animationSpec = blinkSpec, label = "bot blink")
         } else {
             null
         }
     BotAvatar(
-        name = name,
+        name = profile.effectiveTitle,
         avatar = avatar,
         modifier = if (tilt == null) Modifier else Modifier.graphicsLayer { rotationZ = tilt.value },
         size = 88.dp,
         showPresence = false,
         mobileIcon = mobileIcon,
         eyeClosure = blink?.let { { it.value } },
+        animateImage = !isDefaultBot,
     )
 }
 

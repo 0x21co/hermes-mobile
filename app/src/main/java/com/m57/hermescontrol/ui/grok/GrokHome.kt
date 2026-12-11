@@ -496,8 +496,7 @@ private fun BotRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HomeBotAvatar(
-            botId = profile.name,
-            name = profile.effectiveTitle,
+            profile = profile,
             avatar = avatar,
             mobileIcon = mobileIcon,
             motion = avatarMotion,
