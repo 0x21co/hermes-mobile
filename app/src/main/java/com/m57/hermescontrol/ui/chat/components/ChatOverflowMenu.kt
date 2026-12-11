@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dns
@@ -55,6 +56,8 @@ internal fun ChatOverflowMenuContent(
     keepScreenAwake: Boolean,
     keepConnectedInBackground: Boolean,
     onOpenConnectionSwitcher: () -> Unit,
+    onOpenBotSettings: (() -> Unit)? = null,
+    onOpenRecentChats: (() -> Unit)? = null,
     onOpenTimeline: () -> Unit,
     onToggleSearch: () -> Unit,
     onOpenIntegrations: () -> Unit,
@@ -104,6 +107,26 @@ internal fun ChatOverflowMenuContent(
             modifier = Modifier.testTag("chat_menu_connection_switcher"),
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+    }
+
+    if (onOpenRecentChats != null) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.bot_settings_chats)) },
+            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null) },
+            trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+            onClick = onOpenRecentChats,
+            modifier = Modifier.testTag("chat_menu_recent_sessions"),
+        )
+    }
+
+    if (!profileLocked && onOpenBotSettings != null) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.bot_settings_title)) },
+            leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+            trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+            onClick = onOpenBotSettings,
+            modifier = Modifier.testTag("chat_menu_bot_settings"),
+        )
     }
 
     DropdownMenuItem(
@@ -219,6 +242,8 @@ private fun ChatOverflowMenuPreview() {
                         keepScreenAwake = true,
                         keepConnectedInBackground = false,
                         onOpenConnectionSwitcher = {},
+                        onOpenBotSettings = {},
+                        onOpenRecentChats = {},
                         onOpenTimeline = {},
                         onToggleSearch = {},
                         onOpenIntegrations = {},

@@ -2,6 +2,7 @@ package com.m57.hermescontrol
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.m57.hermescontrol.data.local.DataScope
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -161,6 +162,28 @@ class NavigationControllerTest {
         NavigationController.openChatSession("bot-session")
 
         assertEquals(BotsScreen, NavigationController.consumeChatReturnScreen())
+    }
+
+    @Test
+    fun `resuming a bot chat keeps its scope and restores the bot settings hierarchy on back`() {
+        val scope = DataScope("gateway", "https://gateway.example", "research")
+        val settings = BotSettingsKey(scope.inMemoryKey())
+        val chats = settings.copy(page = BotSettingsPage.CHATS)
+        val stack = NavBackStack<NavKey>(ChatScreen)
+        NavigationController.backStack = stack
+        NavigationController.navigateTo(settings)
+        NavigationController.navigateTo(chats)
+        NavigationController.navigateTo(chats)
+        assertEquals(listOf(ChatScreen, settings, chats), stack.toList())
+
+        NavigationController.openChatSession("older-session", scope = scope)
+
+        assertEquals(scope, NavigationController.consumePendingChatNavigation()?.scope)
+        assertEquals(listOf(ChatScreen), stack.toList())
+        NavigationController.consumeChatReturnScreen()?.let(NavigationController::navigateTo)
+        assertEquals(listOf(ChatScreen, settings, chats), stack.toList())
+        NavigationController.goBack()
+        assertEquals(settings, stack.last())
     }
 
     @Test

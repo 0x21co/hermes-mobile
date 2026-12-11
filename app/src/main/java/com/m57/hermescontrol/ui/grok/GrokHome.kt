@@ -48,9 +48,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.ProfileInfo
+import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.theme.GrokCanvas
 import com.m57.hermescontrol.theme.GrokChip
 import com.m57.hermescontrol.theme.GrokInk
@@ -58,12 +60,14 @@ import com.m57.hermescontrol.theme.GrokMuted
 import com.m57.hermescontrol.theme.grokBot
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.CreateBotDialog
+import com.m57.hermescontrol.ui.bots.loadRecentBotChats
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.HoodieBotLogo
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -351,10 +355,19 @@ private fun openBot(
     profile: ProfileInfo,
 ) {
     scope.launch {
-        viewModel.selectBot(profile)
-        val sessionId = profile.resolvedOpenSessionId()
+        if (!viewModel.selectBot(profile)) return@launch
+        val botScope = AuthManager.currentDataScope() ?: return@launch
+        if (botScope.activeProfileId != profile.name) return@launch
+
+        val recentChats = withTimeoutOrNull(1_500) { loadRecentBotChats(botScope) }
+        if (AuthManager.currentDataScope() != botScope) return@launch
+        val sessionId =
+            when (recentChats) {
+                is NetworkResult.Success -> recentChats.data.firstOrNull()?.id
+                else -> profile.resolvedOpenSessionId()
+            }
         if (!sessionId.isNullOrBlank()) {
-            NavigationController.openChatSession(sessionId)
+            NavigationController.openChatSession(sessionId, scope = botScope)
         } else {
             NavigationController.openNewChat(returnToList = true)
         }

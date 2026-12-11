@@ -91,6 +91,7 @@ fun CronJobsScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: CronJobsViewModel = viewModel(),
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
@@ -126,11 +127,12 @@ fun CronJobsScreen(
 
     ToastEffect(toastMessage = state.toastMessage, onClearToast = viewModel::clearToast)
 
-    val showingInbox = state.inboxSupported && state.activeSection == CronSection.INBOX
+    val showingInbox = onBack == null && state.inboxSupported && state.activeSection == CronSection.INBOX
 
     HermesScaffold(
-        title = { Text(stringResource(R.string.screen_cron)) },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        title = { Text(stringResource(if (onBack == null) R.string.screen_cron else R.string.bot_settings_routines)) },
+        navigationIcon = onBack?.let { NavIcon.Back(it) } ?: onOpenDrawer?.let { NavIcon.Menu(it) },
+        drawerGesturesEnabled = onBack == null,
         isRefreshing = if (showingInbox) state.inboxLoading else state.isLoading,
         onRefresh = {
             if (showingInbox) {
@@ -151,7 +153,7 @@ fun CronJobsScreen(
         },
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (state.inboxSupported) {
+            if (onBack == null && state.inboxSupported) {
                 CronSectionTabs(
                     activeSection = state.activeSection,
                     unreadCount = state.inboxUnreadCount,
