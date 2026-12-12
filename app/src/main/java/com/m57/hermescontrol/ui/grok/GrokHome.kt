@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -26,11 +25,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -327,22 +326,6 @@ fun GrokHome(
                     }
                 }
 
-                val groupScope = dataScope
-                if (!lockState.locked && groupScope != null) {
-                    TextButton(
-                        onClick = {
-                            if (AuthManager.currentDataScope() == groupScope) {
-                                NavigationController.navigateTo(GroupListKey(groupScope.inMemoryKey()))
-                            }
-                        },
-                        modifier = Modifier.align(Alignment.Start).padding(horizontal = 12.dp),
-                    ) {
-                        Icon(imageVector = Icons.Filled.Group, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.group_list_title))
-                    }
-                }
-
                 val error = state.errorMessage
                 when {
                     state.profiles.isEmpty() && state.isLoading -> {
@@ -461,6 +444,29 @@ fun GrokHome(
                             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                         ),
                 )
+                // Group chats sit opposite the drawer button, as an icon in the same style.
+                val groupScope = dataScope
+                if (!lockState.locked && groupScope != null) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .clickable {
+                                    if (AuthManager.currentDataScope() == groupScope) {
+                                        NavigationController.navigateTo(GroupListKey(groupScope.inMemoryKey()))
+                                    }
+                                }.testTag("home_group_chats"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Group,
+                            contentDescription = stringResource(R.string.group_list_title),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
             }
         }
     }
