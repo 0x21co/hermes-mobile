@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="share_choose_bot">اختر بوتًا</string>
+    <string name="share_open_as_draft">سيُفتح المحتوى الذي شاركته كمسودة في محادثة البوت.</string>
     <string name="share_attach_failed">تعذّر الإرفاق: %1$s</string>
 </resources>
