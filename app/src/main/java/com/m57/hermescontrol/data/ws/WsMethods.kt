@@ -47,8 +47,8 @@ object WsMethods {
     const val SESSION_ARCHIVE = "session.archive"
     const val PROFILES_CONFIGURE = "profiles.configure"
     const val PROFILES_LIST = "profiles.list"
-    const val PROFILES_SET_ASSET = "profiles.set_asset"
     const val PROFILES_GET_ASSET = "profiles.get_asset"
+    const val PROFILES_SET_ASSET = "profiles.set_asset"
     const val MODEL_OPTIONS = "model.options"
 
     // ── Projects ──────────────────────────────────────────────────────────
@@ -221,6 +221,12 @@ object WsMethods {
     // ── Hosted Rooms (issue #416) ───────────────────────────────────────
     const val GROUPS_CAPABILITIES = "groups.capabilities"
     const val GROUPS_LIST = "groups.list"
+    const val GROUPS_CREATE = "groups.create"
+    const val GROUPS_DISBAND = "groups.disband"
+    const val GROUPS_RENAME = "groups.rename"
+    const val GROUPS_CONTINUE = "groups.continue"
+    const val GROUPS_ATTACHMENT_UPLOAD = "groups.attachment.upload"
+    const val GROUPS_ATTACHMENT_DOWNLOAD = "groups.attachment.download"
     const val GROUPS_STATE = "groups.state"
     const val GROUPS_MEMBERS_UPDATE = "groups.members.update"
     const val GROUPS_LOG = "groups.log"

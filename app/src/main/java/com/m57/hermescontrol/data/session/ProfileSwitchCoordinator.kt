@@ -64,8 +64,21 @@ object ProfileSwitchCoordinator {
     suspend fun switchProfile(
         name: String,
         expectedConnection: DataScope? = null,
+    ): NetworkResult<Unit> = switchProfileGuarded(name, expectedConnection) { true }
+
+    /** Recheck a launcher target after acquiring the same mutex as all connection/profile switches. */
+    internal suspend fun switchProfileIf(
+        name: String,
+        stillValid: () -> Boolean,
+    ): Boolean = switchProfileGuarded(name, expectedConnection = null, stillValid) is NetworkResult.Success
+
+    private suspend fun switchProfileGuarded(
+        name: String,
+        expectedConnection: DataScope?,
+        stillValid: () -> Boolean,
     ): NetworkResult<Unit> =
         switchMutex.withLock {
+            if (!stillValid()) return@withLock NetworkResult.Failure(NetworkError.Http(409, "Profile scope changed"))
             // #1643: refuse before the REST call so the server's sticky profile never flips.
             if (!ProfileLock.allowsActiveProfile(name)) return@withLock lockedFailure()
             if (expectedConnection != null &&
@@ -79,10 +92,12 @@ object ProfileSwitchCoordinator {
             ) {
                 return@withLock NetworkResult.Success(Unit)
             }
-            // Once the selection is published, pair it with the socket change even if the screen leaves.
+            // Once committed, finish the re-dial even if the caller (such as a widget tap) is replaced.
             withContext(NonCancellable) {
+                // #1764: the active profile is local to this device, not the server's sticky profile.
                 AuthManager.setActiveProfileId(name)
                 _switched.emit(name)
+                // connect() may perform blocking ticket mint I/O.
                 withContext(ioDispatcher) {
                     HermesWsClient.disconnect(clearPendingMessages = true)
                     HermesWsClient.connect()

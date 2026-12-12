@@ -31,6 +31,7 @@ import com.m57.hermescontrol.share.SHARE_INBOX_DIRECTORY
 import com.m57.hermescontrol.shortcuts.LauncherShortcuts
 import com.m57.hermescontrol.ui.chat.ChatSendStore
 import com.m57.hermescontrol.ui.chat.cleanStalePastedImages
+import com.m57.hermescontrol.widget.AnalyticsWidgetLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -67,6 +68,7 @@ class HermesControlApp :
         AgentDisplayName.init(this)
         ComposerDraftStore.get(this)
         LauncherShortcuts.initialize(this, appScope)
+        AnalyticsWidgetLifecycle.initialize(this, appScope)
         NetworkMonitor.init(this)
         SessionListCacheStore.init(this)
         // Issue #1642: "finished, not opened yet" marks for History.

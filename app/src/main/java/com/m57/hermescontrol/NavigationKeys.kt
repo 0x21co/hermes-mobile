@@ -60,7 +60,9 @@ internal data class BotSettingsKey(
     val scopeKey: String,
 ) : NavKey
 
-@Serializable data object HostedRoomsKey : NavKey
+@Serializable data class HostedRoomsKey(
+    val roomId: String? = null,
+) : NavKey
 
 @Serializable data class GroupChatKey(
     val groupName: String,

@@ -140,7 +140,7 @@ internal fun GroupListScreen(
                 ) {
                     if (botName == null) {
                         item {
-                            ExpressiveTextButton(onClick = { NavigationController.navigateTo(HostedRoomsKey) }) {
+                            ExpressiveTextButton(onClick = { NavigationController.navigateTo(HostedRoomsKey()) }) {
                                 Text(stringResource(R.string.hosted_rooms_title))
                             }
                         }

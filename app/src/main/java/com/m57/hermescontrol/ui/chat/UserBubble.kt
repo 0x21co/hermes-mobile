@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -39,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.ClipEntry
@@ -55,9 +53,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.model.Attachment
-import com.m57.hermescontrol.theme.DarkOnSurface
-import com.m57.hermescontrol.theme.LightOnSurface
+import com.m57.hermescontrol.theme.LocalChatBubbleStyle
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.UserMessageBubbleShape
+import com.m57.hermescontrol.theme.userBubbleColors
 import com.m57.hermescontrol.ui.chat.components.rememberCopyFeedback
 import com.m57.hermescontrol.ui.chat.tool.ToolJson
 import com.m57.hermescontrol.util.BidiUtils
@@ -143,21 +142,18 @@ fun UserBubble(
             contentAlignment = Alignment.CenterEnd,
         ) {
             val colors = MaterialTheme.colorScheme
+            // The fork's dark Grok canvas keeps its own bubble colors; other themes use the shared style.
             val grokDark =
                 colors.background == com.m57.hermescontrol.theme.GrokChatCanvas &&
                     colors.background.luminance() < 0.5f
-            val bubbleColor = if (grokDark) com.m57.hermescontrol.theme.GrokBubbleUser else colors.primaryContainer
-            val userBubbleTextColor = if (grokDark) com.m57.hermescontrol.theme.GrokInk else colors.onPrimaryContainer
+            val bubbleColors = userBubbleColors(colors, LocalChatBubbleStyle.current)
+            val bubbleColor = if (grokDark) com.m57.hermescontrol.theme.GrokBubbleUser else bubbleColors.container
+            val userBubbleTextColor = if (grokDark) com.m57.hermescontrol.theme.GrokInk else bubbleColors.content
             Box {
                 Surface(
-                    modifier =
-                        Modifier
-                            .widthIn(max = maxBubbleWidth)
-                            .clip(
-                                RoundedCornerShape(22.dp),
-                            ).background(color = bubbleColor)
-                            .testTag("chat_bubble_user"),
-                    color = Color.Transparent,
+                    modifier = Modifier.widthIn(max = maxBubbleWidth).testTag("chat_bubble_user"),
+                    shape = if (grokDark) RoundedCornerShape(22.dp) else UserMessageBubbleShape,
+                    color = bubbleColor,
                     tonalElevation = 0.dp,
                 ) {
                     val isRtl = remember(displayContent) { BidiUtils.isRtlText(displayContent) }

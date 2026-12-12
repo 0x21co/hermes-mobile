@@ -2,6 +2,8 @@ package com.m57.hermescontrol.data.config
 
 import com.m57.hermescontrol.data.model.BusySendMode
 import com.m57.hermescontrol.data.model.PinnedModel
+import com.m57.hermescontrol.theme.ChatBubbleStyle
+import com.m57.hermescontrol.theme.CustomThemeOptions
 import com.m57.hermescontrol.theme.ThemePreference
 import com.m57.hermescontrol.theme.ThemePreset
 import kotlinx.serialization.Serializable
@@ -21,6 +23,8 @@ data class ServerStoreState(
     val connectionProfiles: List<ConnectionProfile> = emptyList(),
     val selectedProfileId: String? = null,
     val pinnedModels: List<PinnedModel> = emptyList(),
+    // Show providers without configured credentials in the model catalog (model.options).
+    val showUnconfiguredProviders: Boolean = false,
     val wsAuthParam: String = "token",
     val typingEffectEnabled: Boolean = true,
     val busySendMode: BusySendMode = BusySendMode.CORRECT,
@@ -71,7 +75,17 @@ data class ServerStoreState(
     val dismissedUpdateTag: String? = null,
     // App version whose post-update "What's new" dialog was already handled.
     val lastSeenVersion: String? = null,
+    val customAccentRgb: Int? = null,
+    val chatBubbleStyle: ChatBubbleStyle = ChatBubbleStyle.SOLID,
+    val customBackgroundRgb: Int? = null,
 ) {
+    val customTheme: CustomThemeOptions get() =
+        CustomThemeOptions(
+            customAccentRgb,
+            chatBubbleStyle,
+            customBackgroundRgb,
+        )
+
     internal val comfortFeaturesEnabled: Boolean
         get() =
             chatFontScale == COMFORT_CHAT_FONT_SCALE && groupConsecutiveTools && compactChatActivity && useDynamicColors

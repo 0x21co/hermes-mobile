@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.common
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -52,6 +54,7 @@ import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.theme.StatusGreen
 import com.m57.hermescontrol.theme.parseHexColor
+import com.m57.hermescontrol.ui.pet.create.decodeDataUriBitmap
 
 /**
  * Reusable Material3 avatar component for Bot Mode agents.
@@ -73,6 +76,7 @@ fun BotAvatar(
     eyeClosure: (() -> Float)? = null,
     animateImage: Boolean = true,
     packIconSize: Dp = size,
+    contentDescription: String? = name,
 ) {
     val fallbackColor = MaterialTheme.colorScheme.primaryContainer
     val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -112,7 +116,20 @@ fun BotAvatar(
                         .background(bgColor),
                 contentAlignment = Alignment.Center,
             ) {
-                if (showImage) {
+                // Gateway-stored avatars arrive as data URLs (#2040); decode them inline.
+                val inlineBitmap =
+                    remember(imageUrl) {
+                        if (imageUrl != null && imageUrl.startsWith("data:")) decodeDataUriBitmap(imageUrl) else null
+                    }
+                if (showImage && inlineBitmap != null) {
+                    Image(
+                        bitmap = inlineBitmap,
+                        contentDescription = contentDescription,
+                        contentScale = ContentScale.Crop,
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (showImage) {
                     AsyncImage(
                         model =
                             ImageRequest
@@ -125,7 +142,7 @@ fun BotAvatar(
                                         memoryCacheKey("static-avatar:$imageUrl")
                                     }
                                 }.build(),
-                        contentDescription = name,
+                        contentDescription = contentDescription,
                         contentScale = ContentScale.Crop,
                         onError = { imageFailed = true },
                         modifier = Modifier.fillMaxSize(),
@@ -133,7 +150,7 @@ fun BotAvatar(
                 } else if (iconVector != null) {
                     Icon(
                         imageVector = iconVector,
-                        contentDescription = name,
+                        contentDescription = contentDescription,
                         tint = contentColor,
                         modifier = Modifier.size(size * 0.55f),
                     )

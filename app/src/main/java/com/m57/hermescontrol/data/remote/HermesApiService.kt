@@ -8,6 +8,7 @@ import com.m57.hermescontrol.data.model.ActiveProfileResponse
 import com.m57.hermescontrol.data.model.AddMcpServerRequest
 import com.m57.hermescontrol.data.model.AgentPluginInstallBody
 import com.m57.hermescontrol.data.model.AnalyticsResponse
+import com.m57.hermescontrol.data.model.AnalyticsTotals
 import com.m57.hermescontrol.data.model.AudioTranscriptionRequest
 import com.m57.hermescontrol.data.model.AudioTranscriptionResponse
 import com.m57.hermescontrol.data.model.AuxiliaryModelsResponse
@@ -160,6 +161,7 @@ import com.m57.hermescontrol.data.model.ToolsetToggleRequest
 import com.m57.hermescontrol.data.model.TtsSpeakRequest
 import com.m57.hermescontrol.data.model.TtsSpeakResponse
 import com.m57.hermescontrol.data.model.UpdateActiveWorkResponse
+import com.m57.hermescontrol.data.model.UpdateChannelRequest
 import com.m57.hermescontrol.data.model.UpdateCheckResponse
 import com.m57.hermescontrol.data.model.UpdateCronJobRequest
 import com.m57.hermescontrol.data.model.UpdateProfileDescriptionRequest
@@ -204,6 +206,11 @@ interface HermesApiService : KanbanApiService {
 
     @GET("api/health")
     suspend fun getHealth(): Response<HealthStatus>
+
+    @GET("api/sessions/activity")
+    suspend fun getSessionActivity(
+        @Query("profile") profile: String,
+    ): Response<JsonElement>
 
     @GET("api/sessions")
     suspend fun getSessions(
@@ -363,6 +370,12 @@ interface HermesApiService : KanbanApiService {
         @Query("profile") profile: String? = null,
         @Tag scope: DataScope? = null,
     ): Response<AnalyticsResponse>
+
+    @GET("api/analytics/usage/lifetime")
+    suspend fun getLifetimeAnalytics(
+        @Query("profile") profile: String? = null,
+        @Tag scope: DataScope? = null,
+    ): Response<AnalyticsTotals>
 
     @GET("api/analytics/models")
     suspend fun getModelsAnalytics(
@@ -950,6 +963,11 @@ interface HermesApiService : KanbanApiService {
     @GET("api/hermes/update/check")
     suspend fun checkHermesUpdate(
         @Query("force") force: Boolean = false,
+    ): Response<UpdateCheckResponse>
+
+    @POST("api/hermes/update/channel")
+    suspend fun setHermesUpdateChannel(
+        @Body body: UpdateChannelRequest,
     ): Response<UpdateCheckResponse>
 
     @POST("api/hermes/update")

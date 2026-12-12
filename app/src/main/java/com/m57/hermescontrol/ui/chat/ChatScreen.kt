@@ -17,7 +17,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -125,6 +124,7 @@ import com.m57.hermescontrol.ui.chat.artifacts.ArtifactPreviewDialog
 import com.m57.hermescontrol.ui.chat.components.ChatAdvancedSettingsMenuContent
 import com.m57.hermescontrol.ui.chat.components.ChatAppUpdateSection
 import com.m57.hermescontrol.ui.chat.components.ChatConnectionBanner
+import com.m57.hermescontrol.ui.chat.components.ChatFooterRow
 import com.m57.hermescontrol.ui.chat.components.ChatHistoryWindowBanner
 import com.m57.hermescontrol.ui.chat.components.ChatInputBar
 import com.m57.hermescontrol.ui.chat.components.ChatLifecycleEffects
@@ -138,6 +138,7 @@ import com.m57.hermescontrol.ui.chat.components.ConnectionQuickSwitcherSheet
 import com.m57.hermescontrol.ui.chat.components.ConnectionSetupSheet
 import com.m57.hermescontrol.ui.chat.components.ContextDetailSheet
 import com.m57.hermescontrol.ui.chat.components.ContextUsageChip
+import com.m57.hermescontrol.ui.chat.components.McpQuickToggleSheet
 import com.m57.hermescontrol.ui.chat.components.MediaViewerDialog
 import com.m57.hermescontrol.ui.chat.components.PendingSendRecovery
 import com.m57.hermescontrol.ui.chat.components.ProjectBadge
@@ -323,6 +324,7 @@ fun ChatScreen(
     val speakingMessageId by speechController.speakingId.collectAsStateWithLifecycle()
     val preparingSpeechId by speechController.preparingId.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
+    val mcpState by viewModel.mcpState.collectAsStateWithLifecycle()
     val petViewModel: PetViewModel = viewModel(factory = remember(context) { PetViewModel.factory(context) })
     val petInfo by petViewModel.petInfo.collectAsStateWithLifecycle()
     val petPendingScale by petViewModel.pendingScale.collectAsStateWithLifecycle()
@@ -561,9 +563,15 @@ fun ChatScreen(
     val reloginState by viewModel.reloginState.collectAsStateWithLifecycle()
     var showSubagentInspectionSheet by rememberSaveable { mutableStateOf(false) }
     var showConnectionSwitcher by rememberSaveable { mutableStateOf(false) }
+    var showMcpToggle by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showSubagentInspectionSheet) {
         if (showSubagentInspectionSheet) {
             viewModel.hydrateSubagents()
+        }
+    }
+    LaunchedEffect(showMcpToggle) {
+        if (showMcpToggle) {
+            viewModel.openMcpToggle()
         }
     }
     // Issue #1503: the gateway has no push event for background process start/exit,
@@ -675,6 +683,7 @@ fun ChatScreen(
             !showContextSheet &&
             !showSubagentInspectionSheet &&
             !showConnectionSwitcher &&
+            !showMcpToggle &&
             state.btwState == null &&
             viewingImage == null &&
             !connectorsState.isVisible &&
@@ -944,6 +953,10 @@ fun ChatScreen(
                             keepScreenAwake = settingsState.keepScreenAwake,
                             keepConnectedInBackground = settingsState.keepConnectedInBackground,
                             onBack = { showAdvancedSettings = false },
+                            onOpenMcpToggle = {
+                                showSessionMenu = false
+                                showMcpToggle = true
+                            },
                             onOpenTimeline = {
                                 showSessionMenu = false
                                 viewModel.openTimeline()
@@ -1429,12 +1442,10 @@ fun ChatScreen(
                         viewModel.refreshAccountUsage()
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
+                // #2030: equal weighted shares so the long provider chip cannot starve
+                // the workspace label into a per-character vertical wrap.
+                ChatFooterRow(
+                    workspace = {
                         if (!state.hasConversation && !timelineState.isHistorical) {
                             ProjectPickerChip(
                                 projects = state.startableProjects,
@@ -1467,13 +1478,15 @@ fun ChatScreen(
                                 )
                             }
                         }
-                    }
-                    ProviderUsageChip(
-                        accountUsage = state.accountUsage,
-                        sessionUsage = state.sessionUsage,
-                        modifier = Modifier.padding(end = 12.dp),
-                    )
-                }
+                    },
+                    providerUsage = {
+                        ProviderUsageChip(
+                            accountUsage = state.accountUsage,
+                            sessionUsage = state.sessionUsage,
+                            modifier = Modifier.padding(end = 12.dp),
+                        )
+                    },
+                )
 
                 // Context-window meter (used / full) — sits above the composer so it
                 // stays visible while the session is active, grouped with the model
@@ -1729,6 +1742,20 @@ fun ChatScreen(
                     onDismiss = { showConnectionSwitcher = false },
                 )
             }
+        }
+
+        if (showMcpToggle && !profileLocked) {
+            McpQuickToggleSheet(
+                toolsets = mcpState.toolsets,
+                mcpServers = mcpState.mcpServers,
+                isLoading = mcpState.isLoading,
+                errorMessage = mcpState.errorMessage,
+                onToggleToolset = viewModel::toggleMcpToolset,
+                onToggleMcpServer = viewModel::toggleMcpServer,
+                onDismiss = {
+                    showMcpToggle = false
+                },
+            )
         }
     }
 }

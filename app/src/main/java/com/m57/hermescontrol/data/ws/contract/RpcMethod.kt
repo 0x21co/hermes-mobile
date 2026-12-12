@@ -3,10 +3,16 @@ package com.m57.hermescontrol.data.ws.contract
 import com.m57.hermescontrol.data.model.AccountUsageResponse
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.HostedApproveReceipt
+import com.m57.hermescontrol.data.ws.HostedAttachmentBytes
+import com.m57.hermescontrol.data.ws.HostedAttachmentReceipt
 import com.m57.hermescontrol.data.ws.HostedCapabilitiesWire
 import com.m57.hermescontrol.data.ws.HostedContextReceipt
+import com.m57.hermescontrol.data.ws.HostedContinueReceipt
+import com.m57.hermescontrol.data.ws.HostedCreateReceipt
+import com.m57.hermescontrol.data.ws.HostedDisbandReceipt
 import com.m57.hermescontrol.data.ws.HostedLogPage
 import com.m57.hermescontrol.data.ws.HostedMembersUpdateReceipt
+import com.m57.hermescontrol.data.ws.HostedRenameReceipt
 import com.m57.hermescontrol.data.ws.HostedRetryReceipt
 import com.m57.hermescontrol.data.ws.HostedRoomList
 import com.m57.hermescontrol.data.ws.HostedRoomSnapshot
@@ -589,11 +595,11 @@ object RpcMethods {
             JsonElement.serializer(),
         )
 
-    val PROFILES_GET_ASSET: RpcMethod<ProfilesGetAssetParams, JsonElement> =
+    val PROFILES_GET_ASSET: RpcMethod<ProfilesGetAssetParams, ProfilesGetAssetResult> =
         RpcMethod(
             WsMethods.PROFILES_GET_ASSET,
             ProfilesGetAssetParams.serializer(),
-            JsonElement.serializer(),
+            ProfilesGetAssetResult.serializer(),
         )
 
     // Passthrough JsonElement results: callers keep their existing legacy decoders.
@@ -694,6 +700,48 @@ object RpcMethods {
             WsMethods.GROUPS_LIST,
             HostedListParams.serializer(),
             HostedRoomList.serializer(),
+        )
+
+    val GROUPS_CREATE: RpcMethod<HostedCreateParams, HostedCreateReceipt> =
+        RpcMethod(
+            WsMethods.GROUPS_CREATE,
+            HostedCreateParams.serializer(),
+            HostedCreateReceipt.serializer(),
+        )
+
+    val GROUPS_DISBAND: RpcMethod<HostedDisbandParams, HostedDisbandReceipt> =
+        RpcMethod(
+            WsMethods.GROUPS_DISBAND,
+            HostedDisbandParams.serializer(),
+            HostedDisbandReceipt.serializer(),
+        )
+
+    val GROUPS_RENAME: RpcMethod<HostedRenameParams, HostedRenameReceipt> =
+        RpcMethod(
+            WsMethods.GROUPS_RENAME,
+            HostedRenameParams.serializer(),
+            HostedRenameReceipt.serializer(),
+        )
+
+    val GROUPS_CONTINUE: RpcMethod<HostedContinueParams, HostedContinueReceipt> =
+        RpcMethod(
+            WsMethods.GROUPS_CONTINUE,
+            HostedContinueParams.serializer(),
+            HostedContinueReceipt.serializer(),
+        )
+
+    val GROUPS_ATTACHMENT_UPLOAD: RpcMethod<HostedAttachmentUploadParams, HostedAttachmentReceipt> =
+        RpcMethod(
+            WsMethods.GROUPS_ATTACHMENT_UPLOAD,
+            HostedAttachmentUploadParams.serializer(),
+            HostedAttachmentReceipt.serializer(),
+        )
+
+    val GROUPS_ATTACHMENT_DOWNLOAD: RpcMethod<HostedAttachmentDownloadParams, HostedAttachmentBytes> =
+        RpcMethod(
+            WsMethods.GROUPS_ATTACHMENT_DOWNLOAD,
+            HostedAttachmentDownloadParams.serializer(),
+            HostedAttachmentBytes.serializer(),
         )
 
     val GROUPS_STATE: RpcMethod<HostedStateParams, HostedRoomSnapshot> =
@@ -963,6 +1011,12 @@ object RpcMethods {
             IMAGE_ATTACH_BYTES,
             GROUPS_CAPABILITIES,
             GROUPS_LIST,
+            GROUPS_CREATE,
+            GROUPS_DISBAND,
+            GROUPS_RENAME,
+            GROUPS_CONTINUE,
+            GROUPS_ATTACHMENT_UPLOAD,
+            GROUPS_ATTACHMENT_DOWNLOAD,
             GROUPS_STATE,
             GROUPS_CONTEXT,
             GROUPS_MEMBERS_UPDATE,
