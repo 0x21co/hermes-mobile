@@ -194,6 +194,10 @@ private fun BotSettingsOverview(
             shape = MaterialTheme.shapes.large,
         ) {
             Column {
+                BotSettingsRow(stringResource(R.string.bot_settings_chats), Icons.AutoMirrored.Filled.Chat) {
+                    onOpenPage(BotSettingsPage.CHATS)
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 BotSettingsRow(stringResource(R.string.bot_settings_routines), Icons.Filled.Schedule) {
                     onOpenPage(BotSettingsPage.ROUTINES)
                 }

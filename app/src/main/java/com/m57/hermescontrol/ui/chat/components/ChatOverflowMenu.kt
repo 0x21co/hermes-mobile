@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dns
@@ -36,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.m57.hermescontrol.BotSettingsPage
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.ui.chat.ChatBackgroundConnectionMenuItem
@@ -53,7 +51,7 @@ internal fun ChatOverflowMenuContent(
     activeConnectionName: String?,
     profileLocked: Boolean,
     onOpenConnectionSwitcher: () -> Unit,
-    onOpenBotPage: ((BotSettingsPage) -> Unit)?,
+    onOpenBotSettings: (() -> Unit)?,
     onOpenAdvancedSettings: () -> Unit,
 ) {
     if (!profileLocked && !activeConnectionName.isNullOrBlank()) {
@@ -99,19 +97,12 @@ internal fun ChatOverflowMenuContent(
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
     }
 
-    if (!profileLocked && onOpenBotPage != null) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.bot_settings_chats)) },
-            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null) },
-            trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-            onClick = { onOpenBotPage(BotSettingsPage.CHATS) },
-            modifier = Modifier.testTag("chat_menu_bot_chats"),
-        )
+    if (!profileLocked && onOpenBotSettings != null) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.bot_settings_title)) },
             leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
             trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-            onClick = { onOpenBotPage(BotSettingsPage.OVERVIEW) },
+            onClick = onOpenBotSettings,
             modifier = Modifier.testTag("chat_menu_bot_settings"),
         )
     }
@@ -263,7 +254,7 @@ private fun ChatOverflowMenuPreview() {
                         activeConnectionName = "Flip3 Home",
                         profileLocked = false,
                         onOpenConnectionSwitcher = {},
-                        onOpenBotPage = {},
+                        onOpenBotSettings = {},
                         onOpenAdvancedSettings = {},
                     )
                 }

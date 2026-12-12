@@ -180,23 +180,25 @@ class NavigationControllerTest {
     }
 
     @Test
-    fun `resuming a bot chat keeps its scope and returns directly to the chat list on back`() {
+    fun `resuming a bot chat keeps its scope and restores the list and its settings parent on back`() {
         val scope = DataScope("gateway", "https://gateway.example", "research")
-        val chats = BotSettingsKey(scope.inMemoryKey(), BotSettingsPage.CHATS)
+        val settings = BotSettingsKey(scope.inMemoryKey())
+        val chats = settings.copy(page = BotSettingsPage.CHATS)
         val stack = NavBackStack<NavKey>(ChatScreen)
         NavigationController.backStack = stack
+        NavigationController.navigateTo(settings)
         NavigationController.navigateTo(chats)
         NavigationController.navigateTo(chats)
-        assertEquals(listOf(ChatScreen, chats), stack.toList())
+        assertEquals(listOf(ChatScreen, settings, chats), stack.toList())
 
         NavigationController.openChatSession("older-session", scope = scope)
 
         assertEquals(scope, NavigationController.consumePendingChatNavigation()?.scope)
         assertEquals(listOf(ChatScreen), stack.toList())
         NavigationController.consumeChatReturnScreen()?.let(NavigationController::navigateTo)
-        assertEquals(listOf(ChatScreen, chats), stack.toList())
+        assertEquals(listOf(ChatScreen, settings, chats), stack.toList())
         NavigationController.goBack()
-        assertEquals(listOf(ChatScreen), stack.toList())
+        assertEquals(listOf(ChatScreen, settings), stack.toList())
     }
 
     @Test
