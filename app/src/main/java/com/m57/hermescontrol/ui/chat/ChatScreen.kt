@@ -889,12 +889,13 @@ fun ChatScreen(
                                     showSessionMenu = false
                                     showConnectionSwitcher = true
                                 },
-                                onOpenBotSettings =
+                                onOpenBotPage =
                                     dataScope?.let { scope ->
-                                        {
+                                        { page ->
                                             showSessionMenu = false
                                             if (AuthManager.currentDataScope() == scope) {
-                                                NavigationController.navigateTo(BotSettingsKey(scope.inMemoryKey()))
+                                                val destination = BotSettingsKey(scope.inMemoryKey(), page)
+                                                NavigationController.navigateTo(destination)
                                             }
                                         }
                                     },
