@@ -111,7 +111,7 @@
     <string name="bot_settings_untitled_chat">Untitled chat</string>
     <string name="bot_settings_chats">Chats</string>
     <string name="bot_settings_routines">Routines</string>
-    <string name="bot_settings_scope_changed">This bot is no longer active. Go back to its chat to open Bot Settings.</string>
+    <string name="bot_settings_scope_changed">This bot is no longer active. Go back to its chat and try again.</string>
     <string name="screen_cron">Cron</string>
     <string name="screen_system">System</string>
     <string name="screen_settings">Settings</string>

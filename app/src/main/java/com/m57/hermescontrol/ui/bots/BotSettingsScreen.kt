@@ -78,7 +78,9 @@ internal fun BotSettingsDestination(destination: BotSettingsKey) {
     val scope = dataScope
     val onBack: () -> Unit = { NavigationController.goBack() }
     if (scope == null || scope.inMemoryKey() != destination.scopeKey || lock.locked) {
-        BotSettingsScaffold(R.string.bot_settings_title, onBack) {
+        val title =
+            if (destination.page == BotSettingsPage.CHATS) R.string.bot_settings_chats else R.string.bot_settings_title
+        BotSettingsScaffold(title, onBack) {
             ErrorState(message = stringResource(R.string.bot_settings_scope_changed))
         }
         return
@@ -176,7 +178,13 @@ private fun BotSettingsOverview(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            BotAvatar(name = name, avatar = avatar, size = 88.dp, showPresence = false, mobileIcon = mobileIcon)
+            BotAvatar(
+                name = name,
+                avatar = avatar?.copy(shape = "circle"),
+                size = 88.dp,
+                showPresence = false,
+                mobileIcon = mobileIcon,
+            )
             Text(text = name, style = MaterialTheme.typography.headlineSmall)
         }
 
@@ -186,10 +194,6 @@ private fun BotSettingsOverview(
             shape = MaterialTheme.shapes.large,
         ) {
             Column {
-                BotSettingsRow(stringResource(R.string.bot_settings_chats), Icons.AutoMirrored.Filled.Chat) {
-                    onOpenPage(BotSettingsPage.CHATS)
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 BotSettingsRow(stringResource(R.string.bot_settings_routines), Icons.Filled.Schedule) {
                     onOpenPage(BotSettingsPage.ROUTINES)
                 }

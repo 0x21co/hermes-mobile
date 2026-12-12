@@ -131,11 +131,6 @@ object NavigationController {
             return
         }
 
-        // A chat resumed from Bot Settings can return directly to a subpage.
-        if (key is BotSettingsKey && key.page != BotSettingsPage.OVERVIEW && stack.lastOrNull() == ChatScreen) {
-            stack.add(key.copy(page = BotSettingsPage.OVERVIEW))
-        }
-
         // Subscreen / drill-down navigation: append to current stack
         stack.add(key)
     }
