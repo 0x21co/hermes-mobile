@@ -590,6 +590,14 @@ class BotsViewModelTest {
                     .third
                     .map { it.profile },
             )
+            // The gateway roster check rejects rows without member_id and handle ("Invalid params").
+            assertEquals(
+                listOf("default" to "hermes", "lead" to "lead"),
+                hosted.createdCalls
+                    .single()
+                    .third
+                    .map { it.memberId to it.handle },
+            )
             assertEquals(
                 listOf("room-2027"),
                 vm.uiState.value.displayHostedRooms
