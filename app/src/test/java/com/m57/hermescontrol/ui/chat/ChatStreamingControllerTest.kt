@@ -1,8 +1,8 @@
 package com.m57.hermescontrol.ui.chat
 
 import com.m57.hermescontrol.data.ws.WsEvent
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -12,8 +12,8 @@ class ChatStreamingControllerTest {
     @Test
     fun flushPendingTransition_flushesThrottledReasoning() =
         runTest {
-            // isTestEnvironment = false so the ~33ms throttle is live. The FIRST delta
-            // always flushes (lastFlushMs == 0), but a SECOND delta within 33ms is held
+            // isTestEnvironment = false so the ~50ms throttle is live. The FIRST delta
+            // always flushes (lastFlushMs == 0), but a SECOND delta within 50ms is held
             // in the buffer and only pushed out by flushPendingTransition() (called at
             // streaming transitions) — that is the exact drop we guard against.
             val uiState = MutableStateFlow(ChatUiState())
@@ -34,7 +34,7 @@ class ChatStreamingControllerTest {
             // First delta flushes immediately.
             assertEquals("A", streamingState.value.streamingMessage?.reasoningText)
 
-            // Second delta arrives <33ms later -> throttled, still buffered, not yet shown.
+            // Second delta arrives <50ms later -> throttled, still buffered, not yet shown.
             controller.handleReasoningDelta(WsEvent.ReasoningDelta("B", "session"))
             assertEquals("A", streamingState.value.streamingMessage?.reasoningText)
 
@@ -47,7 +47,7 @@ class ChatStreamingControllerTest {
     @Test
     fun flushPendingTransition_flushesThrottledTokensBeforeSeal() =
         runTest {
-            // Issue #842: a delta landing <33ms before tool.start stays in the
+            // Issue #842: a delta landing <50ms before tool.start stays in the
             // throttled buffer; flushing the tokens before the reducer seals the
             // orphan must push the COMPLETE narration onto the message.
             val uiState = MutableStateFlow(ChatUiState())
@@ -68,7 +68,7 @@ class ChatStreamingControllerTest {
             // First delta flushes immediately.
             assertEquals("tool's loaded! 🔍 now searchin'", streamingState.value.streamingMessage?.content)
 
-            // Second delta arrives <33ms later -> throttled, still buffered.
+            // Second delta arrives <50ms later -> throttled, still buffered.
             controller.handleMessageToken(WsEvent.MessageToken(" for the best hummus", "session"))
             assertEquals("tool's loaded! 🔍 now searchin'", streamingState.value.streamingMessage?.content)
 
@@ -160,12 +160,12 @@ class ChatStreamingControllerTest {
             controller.handleMessageToken(WsEvent.MessageToken("First", "session"))
             assertEquals("First", streamingState.value.streamingMessage?.content)
 
-            // Second token arrives immediately (<33ms) -> held in buffer
+            // Second token arrives immediately (<50ms) -> held in buffer
             controller.handleMessageToken(WsEvent.MessageToken(" Second", "session"))
             assertEquals("First", streamingState.value.streamingMessage?.content)
 
-            // Advance virtual time by 35ms -> trailing flush executes
-            testScheduler.advanceTimeBy(35L)
+            // Advance virtual time past the 50ms interval -> trailing flush executes
+            testScheduler.advanceTimeBy(51L)
             assertEquals("First Second", streamingState.value.streamingMessage?.content)
         }
 
@@ -179,7 +179,7 @@ class ChatStreamingControllerTest {
             controller.handleThinkingDelta(WsEvent.ThinkingDelta("Think", "session"))
             controller.handleThinkingDelta(WsEvent.ThinkingDelta(" more", "session"))
             assertEquals("Think", streamingState.value.thinkingText)
-            testScheduler.advanceTimeBy(35L)
+            testScheduler.advanceTimeBy(51L)
             assertEquals("Think more", streamingState.value.thinkingText)
 
             controller.resetStreaming()
@@ -224,7 +224,7 @@ class ChatStreamingControllerTest {
         }
 
     private fun controller(
-        scope: CoroutineScope,
+        scope: TestScope,
         uiState: MutableStateFlow<ChatUiState>,
         streamingState: MutableStateFlow<StreamingState>,
         isTestEnvironment: () -> Boolean,
@@ -234,5 +234,6 @@ class ChatStreamingControllerTest {
         streamingState = streamingState,
         isCurrentSession = { true },
         isTestEnvironment = isTestEnvironment,
+        nowMs = { scope.testScheduler.currentTime + 1 },
     )
 }

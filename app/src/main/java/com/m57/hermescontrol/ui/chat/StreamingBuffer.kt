@@ -28,7 +28,7 @@ internal class StreamingBuffer(
         } else if (trailingJob?.isActive != true) {
             trailingJob =
                 scope.launch {
-                    delay(intervalMs)
+                    delay(intervalMs - (now - lastFlushMs))
                     flushNow(nowMs())
                 }
         }

@@ -3,8 +3,10 @@ package com.m57.hermescontrol.ui.chat
 import com.m57.hermescontrol.ui.chat.fullbleed.AgentEntry
 import com.m57.hermescontrol.ui.chat.fullbleed.AgentStatus
 import com.m57.hermescontrol.ui.chat.fullbleed.ChatTurn
+import com.m57.hermescontrol.ui.chat.fullbleed.compactAgentStatus
 import com.m57.hermescontrol.ui.chat.fullbleed.currentMatchMessageId
 import com.m57.hermescontrol.ui.chat.fullbleed.deriveAgentStatus
+import com.m57.hermescontrol.ui.chat.fullbleed.forChatActivityMode
 import com.m57.hermescontrol.ui.chat.fullbleed.groupIntoTurns
 import com.m57.hermescontrol.ui.chat.fullbleed.groupIntoTurnsWithStreaming
 import com.m57.hermescontrol.ui.chat.fullbleed.matchedMessageIds
@@ -23,6 +25,28 @@ class FullBleedTurnsTest {
     ) = ChatMessage(id = id, role = role, content = content, toolStatus = toolStatus, isStreaming = isStreaming)
 
     private fun entries(vararg e: AgentEntry) = ChatTurn.Agent(e.toList())
+
+    @Test
+    fun compactActivityKeepsConversationAndPromptsWithoutRoutineRows() {
+        val user = msg("user", MessageRole.USER)
+        val thinking = msg("thinking", MessageRole.ASSISTANT, content = "").copy(reasoningText = "hidden")
+        val tool = msg("tool", MessageRole.TOOL)
+        val prompt = msg("prompt", MessageRole.TOOL).copy(clarifyInfo = ClarifyUi("Continue?", listOf("Yes")))
+        val answer = msg("answer", MessageRole.ASSISTANT).copy(reasoningText = "also hidden")
+        val transcript = listOf(user, thinking, tool, prompt, answer)
+        val compact = transcript.forChatActivityMode(compact = true)
+
+        assertEquals(listOf(user, prompt, answer.copy(reasoningText = "")), compact)
+        assertEquals(transcript, transcript.forChatActivityMode(compact = false))
+    }
+
+    @Test
+    fun compactActivityStopsShowingDotsWhenTheReplyIsAlreadyVisible() {
+        val thinking = msg("live", MessageRole.ASSISTANT, content = "").copy(reasoningText = "hidden")
+        assertEquals(AgentStatus.Typing, compactAgentStatus(isWorking = true, streamingMessage = thinking))
+        assertNull(compactAgentStatus(isWorking = true, streamingMessage = thinking.copy(content = "Answer")))
+        assertNull(compactAgentStatus(isWorking = false, streamingMessage = null))
+    }
 
     @Test
     fun historicalRunningToolDoesNotClaimLiveActivity() {

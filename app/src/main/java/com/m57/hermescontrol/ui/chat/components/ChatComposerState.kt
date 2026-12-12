@@ -3,6 +3,7 @@ package com.m57.hermescontrol.ui.chat.components
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.text.input.TextFieldValue
 import com.m57.hermescontrol.ui.chat.ChatInputPolicy
+import com.m57.hermescontrol.ui.chat.ChatUiState
 
 /** Apply an intentional external draft replacement, never a value mirror during ordinary typing. */
 internal fun TextFieldState.replaceComposerDraft(text: String) {
@@ -30,9 +31,16 @@ internal fun TextFieldState.appendSharedComposerDraft(sharedText: String) {
     replaceComposerDraft(if (current.isBlank()) sharedText else "$current\n\n$sharedText")
 }
 
-/** Speech results arrive asynchronously: append to the draft as it exists at result time. */
-internal fun TextFieldState.appendSpeechComposerDraft(spokenText: String) {
-    if (spokenText.isBlank()) return
+internal fun ChatUiState.dictationTargetKey(): String? =
+    composerScope?.inMemoryKey(localKey = "$composerGeneration:${composerDraftSessionId.orEmpty()}")
+
+/** Appends the final speech result and indicates whether it can be sent without reviewing the draft. */
+internal fun TextFieldState.appendSpeechComposerDraft(
+    spokenText: String,
+    autoSend: Boolean,
+): Boolean {
+    if (spokenText.isBlank()) return false
     val current = text.toString()
     replaceComposerDraft(if (current.isBlank()) spokenText else "$current $spokenText")
+    return autoSend && current.isBlank() && !spokenText.trimStart().startsWith("/")
 }

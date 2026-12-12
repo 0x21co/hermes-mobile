@@ -218,7 +218,10 @@ object ChatWsEventReducer {
             if (
                 result.state.todos.isEmpty() &&
                 result.state.messages.isNotEmpty() &&
-                result.state.messages !== state.messages
+                (
+                    result.state.messages !== state.messages ||
+                        (event is WsEvent.MessageToken && streamingState.streamingMessage == null)
+                )
             ) {
                 hydrateTodosFromMessages(result.state.messages)
             } else {

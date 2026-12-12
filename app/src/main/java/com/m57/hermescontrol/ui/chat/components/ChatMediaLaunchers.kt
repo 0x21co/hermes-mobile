@@ -11,7 +11,6 @@ import android.speech.RecognizerIntent
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -54,7 +54,8 @@ class ChatMediaLaunchers(
 
 @Composable
 fun rememberChatMediaLaunchers(
-    inputState: TextFieldState,
+    dictationTarget: String?,
+    onDictation: (target: String, text: String) -> Unit,
     onAddAttachment: (uri: String, name: String, mimeType: String, size: Long) -> Unit,
     onAddAttachments: (List<Attachment>) -> Unit,
     onVoiceNoteRecorded: (file: File) -> Unit,
@@ -64,9 +65,11 @@ fun rememberChatMediaLaunchers(
     context: Context = LocalContext.current,
 ): ChatMediaLaunchers {
     var isListening by remember { mutableStateOf(false) }
+    var pendingDictationTarget by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
 
-    val currentInputState by rememberUpdatedState(inputState)
+    val currentDictationTarget by rememberUpdatedState(dictationTarget)
+    val currentOnDictation by rememberUpdatedState(onDictation)
     val currentOnAddAttachment by rememberUpdatedState(onAddAttachment)
     val currentOnAddAttachments by rememberUpdatedState(onAddAttachments)
     val currentOnVoiceNoteRecorded by rememberUpdatedState(onVoiceNoteRecorded)
@@ -124,17 +127,41 @@ fun rememberChatMediaLaunchers(
         ) { result ->
             ExternalActivityLifecycleGuard.externalActivityReturned()
             isListening = false
-            if (result.resultCode == Activity.RESULT_OK) {
+            val target = pendingDictationTarget
+            pendingDictationTarget = null
+            if (result.resultCode == Activity.RESULT_OK && target != null && target == currentDictationTarget) {
                 val spokenText =
                     result.data
                         ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
                         ?.firstOrNull()
                         .orEmpty()
                 if (spokenText.isNotBlank()) {
-                    currentInputState.appendSpeechComposerDraft(spokenText)
+                    currentOnDictation(target, spokenText)
                 }
             }
         }
+
+    fun launchDictation() {
+        if (pendingDictationTarget == null || pendingDictationTarget != currentDictationTarget) {
+            pendingDictationTarget = null
+            return
+        }
+        if (!SpeechInputHelper.isSpeechInputAvailable(context)) {
+            pendingDictationTarget = null
+            currentOnShowMessage(sttNotAvailableMsg)
+            return
+        }
+        isListening = true
+        currentLaunchExternalActivity {
+            try {
+                speechLauncher.launch(SpeechInputHelper.createSpeechIntent(micListeningPrompt))
+            } catch (_: ActivityNotFoundException) {
+                pendingDictationTarget = null
+                isListening = false
+                currentOnShowMessage(sttNotAvailableMsg)
+            }
+        }
+    }
 
     // Mic permission launcher
     val micPermissionLauncher =
@@ -143,21 +170,9 @@ fun rememberChatMediaLaunchers(
         ) { granted ->
             ExternalActivityLifecycleGuard.externalActivityReturned()
             if (granted) {
-                if (SpeechInputHelper.isSpeechInputAvailable(context)) {
-                    val intent = SpeechInputHelper.createSpeechIntent(micListeningPrompt)
-                    isListening = true
-                    currentLaunchExternalActivity {
-                        try {
-                            speechLauncher.launch(intent)
-                        } catch (_: ActivityNotFoundException) {
-                            isListening = false
-                            currentOnShowMessage(sttNotAvailableMsg)
-                        }
-                    }
-                } else {
-                    currentOnShowMessage(sttNotAvailableMsg)
-                }
+                launchDictation()
             } else {
+                pendingDictationTarget = null
                 currentOnShowMessage(sttPermissionDeniedMsg)
             }
         }
@@ -252,29 +267,20 @@ fun rememberChatMediaLaunchers(
             isRecordingVoice = false
         } else if (isListening) {
             isListening = false
-        } else if (
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.RECORD_AUDIO,
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            if (SpeechInputHelper.isSpeechInputAvailable(context)) {
-                val intent = SpeechInputHelper.createSpeechIntent(micListeningPrompt)
-                isListening = true
-                currentLaunchExternalActivity {
-                    try {
-                        speechLauncher.launch(intent)
-                    } catch (_: ActivityNotFoundException) {
-                        isListening = false
-                        currentOnShowMessage(sttNotAvailableMsg)
-                    }
-                }
+            pendingDictationTarget = null
+        } else if (pendingDictationTarget == null && currentDictationTarget != null) {
+            pendingDictationTarget = currentDictationTarget
+            if (
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO,
+                ) == PackageManager.PERMISSION_GRANTED
+            ) {
+                launchDictation()
             } else {
-                currentOnShowMessage(sttNotAvailableMsg)
-            }
-        } else {
-            currentLaunchExternalActivity {
-                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                currentLaunchExternalActivity {
+                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
             }
         }
     }

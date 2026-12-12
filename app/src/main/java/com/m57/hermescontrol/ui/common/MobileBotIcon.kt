@@ -7,6 +7,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import com.m57.hermescontrol.R
@@ -41,6 +44,7 @@ internal fun MobileBotIcon(
     modifier: Modifier,
     size: Dp,
     contentDescription: String? = null,
+    eyeClosure: (() -> Float)? = null,
 ) {
     val resource =
         when (icon) {
@@ -63,11 +67,25 @@ internal fun MobileBotIcon(
             BotIcon.MATTE_VIOLET_CUBE -> R.drawable.bot_icon_matte_ultraviolet_gem
             BotIcon.MATTE_TEAL_WAVE -> R.drawable.bot_icon_matte_blue_wave
         }
-    Image(
-        painter = painterResource(resource),
-        contentDescription = contentDescription,
-        modifier = modifier.size(size),
-    )
+    val eyes = icon.blinkEyes()
+    if (eyeClosure != null && eyes != null) {
+        val bitmap = ImageBitmap.imageResource(resource)
+        Image(
+            bitmap = bitmap,
+            contentDescription = contentDescription,
+            modifier =
+                modifier.size(size).drawWithContent {
+                    drawContent()
+                    drawBotIconBlink(bitmap, eyes, eyeClosure())
+                },
+        )
+    } else {
+        Image(
+            painter = painterResource(resource),
+            contentDescription = contentDescription,
+            modifier = modifier.size(size),
+        )
+    }
 }
 
 @Composable

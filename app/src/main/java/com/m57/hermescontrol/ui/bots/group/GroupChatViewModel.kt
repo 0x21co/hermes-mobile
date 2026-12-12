@@ -358,7 +358,6 @@ class GroupChatViewModel(
                     is WsEvent.MessageComplete -> {
                         val sid = event.sessionId?.trim('\"', ' ')
                         if (sid != null) {
-                            Log.d("GroupChatViewModel", "MessageComplete for session $sid: '${event.text.take(50)}'")
                             (event.rawPayload?.get("turn_id") as? String)?.let { tid ->
                                 streamSegmentGate.markTurnCompleted(sid, tid)
                             }
@@ -990,7 +989,6 @@ class GroupChatViewModel(
 
     fun sendMessage(rawText: String) {
         val text = rawText.trim()
-        Log.d("GroupChatViewModel", "sendMessage called with: '$text'")
         if (text.isBlank()) return
 
         if (isStopCommand(text)) {

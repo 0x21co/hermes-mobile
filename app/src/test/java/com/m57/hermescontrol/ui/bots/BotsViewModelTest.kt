@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.bots
 
+import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.local.DataScope
@@ -13,7 +14,9 @@ import com.m57.hermescontrol.data.model.iconMetadataFor
 import com.m57.hermescontrol.data.model.iconRevision
 import com.m57.hermescontrol.data.remote.ApiClient
 import com.m57.hermescontrol.data.remote.HermesApiService
+import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
+import com.m57.hermescontrol.data.ws.WsEvent
 import com.m57.hermescontrol.data.ws.WsMethods
 import com.m57.hermescontrol.data.ws.contract.PetGalleryEntry
 import com.m57.hermescontrol.data.ws.contract.PetGalleryParams
@@ -34,6 +37,9 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -301,6 +307,40 @@ class BotsViewModelTest {
     private fun applied(success: Boolean): JsonObject =
         buildJsonObject {
             put("applied", buildJsonObject { put("ui_meta", JsonPrimitive(success)) })
+        }
+
+    @Test
+    fun gatewayReadyRestoresSavedIconAfterInitialRestFallback() =
+        runTest(testDispatcher) {
+            val events = MutableSharedFlow<WsEvent>()
+            val fallback = ProfileInfo("scout")
+            var ready = false
+            mockIconGateway {
+                check(ready) { "Gateway is still starting" }
+                listOf(fakeBot("scout", BotIcon.MATTE_COBALT_SHIELD))
+            }
+            every { AuthManager.dataScopeFlow } returns MutableStateFlow<DataScope?>(owner)
+            every { HermesWsClient.connectionStatus } returns MutableStateFlow(ConnectionStatus.CONNECTED)
+            every { HermesWsClient.events } returns events
+            coEvery { api.getProfiles(owner) } returns Response.success(ProfilesResponse(listOf(fallback)))
+
+            val vm = BotsViewModel(ioDispatcher = testDispatcher)
+            try {
+                advanceUntilIdle()
+                assertEquals(listOf(fallback), vm.uiState.value.profiles)
+                assertNull(vm.uiState.value.iconFor("scout"))
+
+                ready = true
+                events.emit(WsEvent.GatewayReady(null))
+                advanceUntilIdle()
+
+                assertEquals(BotIcon.MATTE_COBALT_SHIELD, vm.uiState.value.iconFor("scout"))
+                coVerify(exactly = 0) {
+                    HermesWsClient.callOnSocket(RpcMethods.PROFILES_CONFIGURE, any(), owner, 1, any(), true)
+                }
+            } finally {
+                vm.viewModelScope.cancel()
+            }
         }
 
     @Test

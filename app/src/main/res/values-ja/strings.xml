@@ -2,7 +2,7 @@
 <resources>
     <!-- タスク詳細 -->
 
-    <string name="app_name">Hermes Mobile</string>
+    <string name="app_name">Hermes 0x21</string>
     <!-- Chat -->
     <string name="chat_send_desc">送信</string>
     <string name="chat_mic_listening">音声を認識中…</string>
@@ -2059,8 +2059,6 @@
     <string name="auth_login_setup_step_connect_play">可能な場合は、HTTPS または SSH トンネルを使用してください。信頼されたネットワークで HTTP を使用するには、完全な http:// ダッシュボード URL を入力し、接続する前に確認します。</string>
     <string name="auth_login_setup_step_connect">このアプリに戻り、[サーバー URL] フィールドにコンピューターの IP アドレスとポート 9119 (例: %1$s) を入力します。次に、ステップ 1 のユーザー名とパスワードを入力してサインインします。</string>
     <string name="auth_login_setup_full_guide">完全なセットアップガイド</string>
-    <string name="play_testing_notice_text">Google PlayでHermes Mobileのテストにご協力ください</string>
-    <string name="play_testing_notice_action">参加</string>
     <string name="analytics_days_short">%1$d日</string>
     <string name="analytics_daily_details">日別の内訳</string>
     <string name="analytics_recorded_dates">記録のある日数: %1$d 日</string>

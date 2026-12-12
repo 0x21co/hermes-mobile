@@ -1,8 +1,5 @@
 package com.m57.hermescontrol.ui.common
 
-import android.graphics.BitmapFactory
-import android.util.Base64
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -25,17 +22,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +44,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.decode.BitmapFactoryDecoder
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.m57.hermescontrol.data.model.BotAvatarMeta
@@ -72,8 +70,10 @@ fun BotAvatar(
     showPresence: Boolean = true,
     mobileIcon: BotIcon? = null,
     mobileIconDescription: String? = null,
+    eyeClosure: (() -> Float)? = null,
+    animateImage: Boolean = true,
+    packIconSize: Dp = size,
 ) {
-    val shape = remember(avatar?.shape, size) { resolveAvatarShape(avatar?.shape, size) }
     val fallbackColor = MaterialTheme.colorScheme.primaryContainer
     val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     val bgColor =
@@ -83,16 +83,26 @@ fun BotAvatar(
 
     val iconVector = remember(avatar?.icon) { resolveAvatarIcon(avatar?.icon) }
     val imageUrl = avatar?.image_url?.takeIf { it.isNotBlank() }
+    var imageFailed by remember(imageUrl) { mutableStateOf(false) }
+    val showImage = imageUrl != null && !imageFailed
+    val displaySize = if (mobileIcon != null && !showImage) packIconSize else size
+    val shape = remember(avatar?.shape, displaySize) { resolveAvatarShape(avatar?.shape, displaySize) }
 
     Box(
         modifier =
             modifier
-                .size(size)
+                .size(displaySize)
                 .testTag("bot_avatar_$name"),
         contentAlignment = Alignment.Center,
     ) {
-        if (mobileIcon != null) {
-            MobileBotIcon(mobileIcon, Modifier, size, mobileIconDescription)
+        if (mobileIcon != null && !showImage) {
+            MobileBotIcon(
+                icon = mobileIcon,
+                modifier = Modifier.clip(shape),
+                size = displaySize,
+                contentDescription = mobileIconDescription,
+                eyeClosure = eyeClosure,
+            )
         } else {
             Box(
                 modifier =
@@ -102,32 +112,22 @@ fun BotAvatar(
                         .background(bgColor),
                 contentAlignment = Alignment.Center,
             ) {
-                val inlineBitmap =
-                    remember(imageUrl) {
-                        if (imageUrl != null && imageUrl.startsWith("data:")) {
-                            decodeDataUriBitmap(imageUrl)
-                        } else {
-                            null
-                        }
-                    }
-                if (inlineBitmap != null) {
-                    Image(
-                        bitmap = inlineBitmap,
-                        contentDescription = name,
-                        contentScale = ContentScale.Crop,
-                        filterQuality = FilterQuality.None,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else if (imageUrl != null) {
+                if (showImage) {
                     AsyncImage(
                         model =
                             ImageRequest
                                 .Builder(LocalContext.current)
                                 .data(imageUrl)
-                                .crossfade(true)
-                                .build(),
+                                .crossfade(animateImage)
+                                .apply {
+                                    if (!animateImage) {
+                                        decoderFactory(BitmapFactoryDecoder.Factory())
+                                        memoryCacheKey("static-avatar:$imageUrl")
+                                    }
+                                }.build(),
                         contentDescription = name,
                         contentScale = ContentScale.Crop,
+                        onError = { imageFailed = true },
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else if (iconVector != null) {
@@ -165,21 +165,6 @@ fun BotAvatar(
             )
         }
     }
-}
-
-/**
- * Regular pointy-top hexagon inscribed in the largest centered circle of the bounds.
- */
-internal fun decodeDataUriBitmap(dataUri: String): ImageBitmap? {
-    val comma = dataUri.indexOf(',')
-    if (comma <= 0 || comma >= dataUri.lastIndex) return null
-    val header = dataUri.substring(0, comma)
-    if (!header.contains(";base64", ignoreCase = true)) return null
-    val encoded = dataUri.substring(comma + 1)
-    return runCatching {
-        val bytes = Base64.decode(encoded, Base64.DEFAULT)
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-    }.getOrNull()
 }
 
 object HexagonShape : Shape {
@@ -257,19 +242,28 @@ internal fun ProfileInfo.resolvedBotAvatar(urls: Map<String, String>): BotAvatar
     return if (fetched != null) (meta ?: BotAvatarMeta()).copy(image_url = fetched) else meta
 }
 
-/**
- * The session to resume when a bot is tapped. `canonical_session` is a fixed/pinned pointer
- * that doesn't move when a fresh chat is started and used; `last_session` does. Preferring
- * canonical unconditionally meant starting a new chat and backing out always bounced back to
- * the old one, even right after it, because canonical never caught up. Pick whichever of the
- * two was actually active more recently instead.
- */
-internal fun ProfileInfo.resolvedOpenSessionId(): String? {
-    val canonicalId = canonical_session?.resolved_id ?: canonical_session?.id
-    val lastId = last_session?.id
-    if (canonicalId == null) return lastId
-    if (lastId == null) return canonicalId
-    val canonicalActive = canonical_session?.last_active ?: 0.0
-    val lastActive = last_session?.last_active ?: 0.0
-    return if (lastActive > canonicalActive) lastId else canonicalId
+internal data class BotRecentSession(
+    val id: String,
+    val preview: String?,
+    val lastActivity: Double,
+)
+
+/** Prefer the newest activity so an older pinned chat cannot supply the home preview. */
+internal fun ProfileInfo.mostRecentBotSession(): BotRecentSession? {
+    val canonical =
+        canonical_session?.let {
+            BotRecentSession(it.resolved_id ?: it.id, it.preview, it.last_active ?: it.started_at ?: 0.0)
+        }
+    val recent =
+        last_session?.let {
+            BotRecentSession(it.id, it.preview, it.last_active ?: it.started_at ?: 0.0)
+        }
+
+    return if (recent != null && (canonical == null || recent.lastActivity >= canonical.lastActivity)) {
+        recent
+    } else {
+        canonical
+    }
 }
+
+internal fun ProfileInfo.resolvedOpenSessionId(): String? = mostRecentBotSession()?.id

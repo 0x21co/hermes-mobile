@@ -21,6 +21,7 @@ class ChatStreamingController(
     private val streamingState: MutableStateFlow<StreamingState>,
     private val isCurrentSession: (String?) -> Boolean,
     private val isTestEnvironment: () -> Boolean,
+    nowMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
     private companion object {
         // Keep live output responsive without forcing a full Markdown/layout
@@ -28,11 +29,9 @@ class ChatStreamingController(
         const val FLUSH_INTERVAL_MS = 50L
     }
 
-    private fun nowMs(): Long = System.nanoTime() / 1_000_000L
-
-    private val tokens = StreamingBuffer(scope, FLUSH_INTERVAL_MS, ::nowMs, ::flushTokens)
-    private val thinking = StreamingBuffer(scope, FLUSH_INTERVAL_MS, ::nowMs, ::flushThinking)
-    private val reasoning = StreamingBuffer(scope, FLUSH_INTERVAL_MS, ::nowMs, ::flushReasoning)
+    private val tokens = StreamingBuffer(scope, FLUSH_INTERVAL_MS, nowMs, ::flushTokens)
+    private val thinking = StreamingBuffer(scope, FLUSH_INTERVAL_MS, nowMs, ::flushThinking)
+    private val reasoning = StreamingBuffer(scope, FLUSH_INTERVAL_MS, nowMs, ::flushReasoning)
 
     /**
      * Resets all streaming buffers. Centralizes the clear logic that was

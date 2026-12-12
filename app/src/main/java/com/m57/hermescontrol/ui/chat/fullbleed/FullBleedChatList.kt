@@ -52,6 +52,7 @@ import com.m57.hermescontrol.ui.chat.components.VaultSaveLoginCard
 import com.m57.hermescontrol.ui.chat.components.VaultUnlockCard
 import com.m57.hermescontrol.ui.chat.toolCallMilestones
 import com.m57.hermescontrol.ui.common.EmptyState
+import kotlinx.coroutines.flow.first
 import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
 
 private object FullBleedContentType {
@@ -104,9 +105,21 @@ fun FullBleedChatList(
     replyErrorContent: (@Composable () -> Unit)? = null,
     /** Live chat text scale (pinch-to-zoom overrides the persisted value). */
     chatFontScale: Float = LocalChatFontScale.current,
+    attentionKey: String? = null,
+    onAttentionShown: () -> Unit = {},
 ) {
-    val messages = transcript.messages
+    val compactActivity = transcript.compactChatActivity
+    val messages =
+        remember(transcript.messages, compactActivity) {
+            transcript.messages.forChatActivityMode(compactActivity)
+        }
     val streamingState = transcript.streamingState
+    val streamingMessage =
+        if (compactActivity) {
+            streamingState.streamingMessage?.withoutRoutineActivity()
+        } else {
+            streamingState.streamingMessage
+        }
     val isAgentTyping = transcript.isAgentTyping
     val typingEffectEnabled = transcript.typingEffectEnabled
     val typingEffectDelayMs = transcript.typingEffectDelayMs
@@ -162,11 +175,11 @@ fun FullBleedChatList(
             }
         val settledIds = remember(renderedMessages) { renderedMessages.mapTo(HashSet()) { it.id } }
         val turns =
-            remember(settledTurns, streamingState.streamingMessage) {
-                appendStreamingTurn(settledTurns, settledIds, streamingState.streamingMessage)
+            remember(settledTurns, streamingMessage) {
+                appendStreamingTurn(settledTurns, settledIds, streamingMessage)
             }
         val expandedToolMembers = remember(listState, pagingSessionId) { mutableStateOf(emptySet<String>()) }
-        val currentToolMemberIds = remember(turns) { toolMemberIds(turns) }
+        val currentToolMemberIds = remember(settledTurns) { toolMemberIds(settledTurns) }
         val activeExpandedToolMembers = expandedToolMembers.value intersect currentToolMemberIds
         val searchExpandedToolMembers =
             if (searchState.isActive) {
@@ -175,19 +188,31 @@ fun FullBleedChatList(
                 emptySet()
             }
         val expandedToolGroupIds =
-            remember(turns, activeExpandedToolMembers, searchExpandedToolMembers) {
+            remember(settledTurns, activeExpandedToolMembers, searchExpandedToolMembers) {
                 expandedToolGroups(
-                    turns,
+                    settledTurns,
                     activeExpandedToolMembers + searchExpandedToolMembers,
                 )
             }
+        val groupMembers =
+            remember(settledTurns) {
+                settledTurns
+                    .filterIsInstance<ChatTurn.Agent>()
+                    .flatMap { it.entries.filterIsInstance<AgentEntry.ToolGroup>() }
+                    .associate { it.key to it.id }
+            }
         val previousGroupMembers = remember(listState, pagingSessionId) { mutableStateOf(emptyMap<String, String>()) }
-        val agentStatus = deriveAgentStatus(isAgentTyping, streamingState, renderedMessages)
+        val agentStatus =
+            if (compactActivity) {
+                compactAgentStatus(isWorking = isAgentTyping || isCompressing, streamingMessage = streamingMessage)
+            } else {
+                deriveAgentStatus(isAgentTyping, streamingState, renderedMessages)
+            }
         // A single ordered definition supplies both emitted tail rows and anchor keys.
         val tailItems =
             buildMap<String, @Composable () -> Unit> {
                 replyErrorContent?.let { put("reply_error", it) }
-                if (isCompressing || compressionStatus != null) {
+                if (!compactActivity && (isCompressing || compressionStatus != null)) {
                     put("compression_status") {
                         Row(
                             modifier =
@@ -276,11 +301,7 @@ fun FullBleedChatList(
                 }
             }
             previousFirstId.value = firstId
-            previousGroupMembers.value =
-                turns
-                    .filterIsInstance<ChatTurn.Agent>()
-                    .flatMap { it.entries.filterIsInstance<AgentEntry.ToolGroup>() }
-                    .associate { it.key to it.id }
+            previousGroupMembers.value = groupMembers
         }
         val prefetch = remember(pagingSessionId) { ChatHistoryPrefetch() }
         val canLoad = rememberUpdatedState(hasOlderMessages && !isLoadingOlder && !isLoading)
@@ -324,6 +345,18 @@ fun FullBleedChatList(
             listState = listState,
             scrollController = scrollController,
         )
+
+        LaunchedEffect(attentionKey, turns, expandedToolGroupIds, tailItems.keys) {
+            if (attentionKey == null) return@LaunchedEffect
+            val keys = fullBleedItemKeys(turns, expandedToolGroupIds) + tailItems.keys
+            val index = keys.indexOf(attentionKey)
+            if (index >= 0) {
+                snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it >= keys.size }
+                scrollController.pauseFollowing()
+                listState.scrollToItem(index)
+                onAttentionShown()
+            }
+        }
 
         val currentDensity = LocalDensity.current
         val chatDensity =

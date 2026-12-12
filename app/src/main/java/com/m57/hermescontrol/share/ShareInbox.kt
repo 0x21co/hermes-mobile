@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
+import com.m57.hermescontrol.data.local.DataScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,26 +22,64 @@ private const val TAG = "ShareInbox"
 
 /**
  * One-shot handoff for content shared into the app (#1601). [ingest] reads the intent off the
- * main thread and parks the result here; the chat takes it once it is connected, so a cold
- * start, a signed-out detour, or a rotation never drops or duplicates it. Nothing is sent.
+ * main thread and parks the result until the user picks a bot. Only a connected chat in
+ * the selected scope can take the content.
  */
 object ShareInbox {
-    internal var pending: IncomingShare? by mutableStateOf(null)
-        private set
+    private data class AddressedShare(
+        val scope: DataScope,
+        val content: IncomingShare,
+    )
+
+    private data class InboxState(
+        val waiting: IncomingShare? = null,
+        val addressed: AddressedShare? = null,
+    )
+
+    private var state by mutableStateOf(InboxState())
+
+    internal val pending: IncomingShare? get() = state.waiting
+    internal val destination: DataScope? get() = state.addressed?.scope
 
     // Outlives the activity: a rotation mid-read must not abandon the share.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    @Synchronized
     internal fun offer(share: IncomingShare) {
         if (share.text == null && share.attachments.isEmpty() && share.failed.isEmpty()) return
-        pending = pending?.plus(share) ?: share
+        state = state.copy(waiting = state.waiting?.plus(share) ?: share)
     }
 
-    internal fun take(): IncomingShare? = pending.also { pending = null }
+    @Synchronized
+    internal fun addressTo(scope: DataScope): Boolean {
+        val content = state.waiting ?: return false
+        if (state.addressed != null) return false
+        state = InboxState(addressed = AddressedShare(scope, content))
+        return true
+    }
+
+    @Synchronized
+    internal fun takeFor(scope: DataScope): IncomingShare? {
+        val share = state.addressed?.takeIf { it.scope == scope } ?: return null
+        state = state.copy(addressed = null)
+        return share.content
+    }
+
+    @Synchronized
+    internal fun releaseIfScopeChanged(scope: DataScope?) {
+        val share = state.addressed?.takeIf { it.scope != scope } ?: return
+        state = InboxState(waiting = state.waiting?.let { share.content + it } ?: share.content)
+    }
+
+    @Synchronized
+    internal fun discardPending() {
+        state = state.copy(waiting = null)
+    }
 
     /** Drops anything parked, for tests. */
+    @Synchronized
     internal fun clear() {
-        pending = null
+        state = InboxState()
     }
 
     /** Copies [intent]'s payload (a defensive copy; the caller may mutate its own) and parks it. */

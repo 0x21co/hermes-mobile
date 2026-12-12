@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hermes Mobile</string>
+    <string name="app_name">Hermes 0x21</string>
     <string name="chat_send_desc">Kirim</string>
     <string name="chat_mic_listening">Mendengarkan…</string>
     <string name="chat_voice_cancel">Batal</string>
@@ -1545,8 +1545,6 @@
     <string name="action_done">Selesai</string>
     <string name="action_close">Tutup</string>
     <string name="action_remove">Hapus</string>
-    <string name="play_testing_notice_text">Bantuan menguji Hermes Mobile di Google Play</string>
-    <string name="play_testing_notice_action">Gabung</string>
     <string name="update_notice_banner_text">Hermes Mobile %1$s tersedia</string>
     <string name="update_notice_banner_action">Pembaruan</string>
     <string name="update_dialog_title">Pembaruan ke %1$s</string>

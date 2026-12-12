@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="share_choose_bot">Bot auswählen</string>
+    <string name="share_open_as_draft">Der geteilte Inhalt wird als Entwurf im Chat des Bots geöffnet.</string>
     <string name="share_attach_failed">Konnte nicht angehängt werden: %1$s</string>
 </resources>

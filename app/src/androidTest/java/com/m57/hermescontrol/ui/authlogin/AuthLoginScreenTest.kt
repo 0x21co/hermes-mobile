@@ -19,11 +19,16 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.data.config.ServerStore
+import com.m57.hermescontrol.data.config.ServerStoreState
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.theme.HermesControlTheme
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -65,6 +70,37 @@ class AuthLoginScreenTest {
         } finally {
             unmockkObject(AuthManager)
         }
+    }
+
+    @Test
+    fun comfortFeaturesApplyOnlyWhenRequested() {
+        val original = ServerStoreState(chatFontScale = 1.3f, keepScreenAwake = true)
+        val settings = MutableStateFlow(original)
+        val store = mockk<ServerStore>()
+        every { store.stateFlow } returns settings
+        every { store.getLatestState() } answers { settings.value }
+        every { store.update(any()) } answers { settings.update(firstArg()) }
+        every { AuthManager.serverStore } returns store
+
+        show(listOf(BASIC))
+        assertEquals(original, settings.value)
+
+        composeRule
+            .onNodeWithText(app.getString(R.string.auth_login_enable_comfort))
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
+        composeRule.onNodeWithText(app.getString(R.string.auth_login_comfort_enabled)).assertIsNotEnabled()
+
+        assertEquals(
+            original.copy(
+                chatFontScale = 1.2f,
+                groupConsecutiveTools = true,
+                compactChatActivity = true,
+                useDynamicColors = true,
+            ),
+            settings.value,
+        )
     }
 
     @Test

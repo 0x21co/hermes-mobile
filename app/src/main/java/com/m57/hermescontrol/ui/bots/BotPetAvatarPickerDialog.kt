@@ -1,7 +1,6 @@
 package com.m57.hermescontrol.ui.bots
 
 import android.content.res.Configuration
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -41,11 +39,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.AlertDialog
 import com.m57.hermescontrol.data.ws.contract.PetGalleryEntry
 import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.ui.common.decodeDataUriBitmap
 import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 
@@ -219,7 +217,6 @@ private fun PetPickerTile(
     isPicking: Boolean,
     onClick: () -> Unit,
 ) {
-    val bitmap = remember(dataUri) { dataUri?.let(::decodeDataUriBitmap) }
     val shape = RoundedCornerShape(10.dp)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -256,12 +253,11 @@ private fun PetPickerTile(
                     )
                 }
 
-                bitmap != null -> {
-                    Image(
-                        bitmap = bitmap,
+                dataUri != null -> {
+                    AsyncImage(
+                        model = dataUri,
                         contentDescription = pet.displayName,
                         contentScale = ContentScale.Crop,
-                        filterQuality = FilterQuality.None,
                         modifier = Modifier.size(44.dp),
                     )
                 }

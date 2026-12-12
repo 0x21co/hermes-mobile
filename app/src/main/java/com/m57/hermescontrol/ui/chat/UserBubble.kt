@@ -142,11 +142,12 @@ fun UserBubble(
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            // The bubble background is the fixed Grok-style blue below, not the
-            // theme's primary/onPrimary pair, so the contrast color must be
-            // fixed too — it was picking onPrimary (black in the Grok scheme)
-            // and rendering the timestamp/delivery row invisible on the bubble.
-            val userBubbleTextColor = com.m57.hermescontrol.theme.GrokInk
+            val colors = MaterialTheme.colorScheme
+            val grokDark =
+                colors.background == com.m57.hermescontrol.theme.GrokChatCanvas &&
+                    colors.background.luminance() < 0.5f
+            val bubbleColor = if (grokDark) com.m57.hermescontrol.theme.GrokBubbleUser else colors.primaryContainer
+            val userBubbleTextColor = if (grokDark) com.m57.hermescontrol.theme.GrokInk else colors.onPrimaryContainer
             Box {
                 Surface(
                     modifier =
@@ -154,7 +155,7 @@ fun UserBubble(
                             .widthIn(max = maxBubbleWidth)
                             .clip(
                                 RoundedCornerShape(22.dp),
-                            ).background(color = com.m57.hermescontrol.theme.GrokBubbleUser)
+                            ).background(color = bubbleColor)
                             .testTag("chat_bubble_user"),
                     color = Color.Transparent,
                     tonalElevation = 0.dp,
@@ -166,7 +167,7 @@ fun UserBubble(
                             SelectionContainer {
                                 Text(
                                     text = highlightedText,
-                                    color = com.m57.hermescontrol.theme.GrokInk,
+                                    color = userBubbleTextColor,
                                     style =
                                         MaterialTheme.typography.bodyMedium.copy(
                                             textDirection =

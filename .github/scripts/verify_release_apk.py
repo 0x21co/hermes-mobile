@@ -49,7 +49,7 @@ def verify_identity(args):
         raise ValueError("APK must contain exactly one package record")
     fields = dict(re.findall(r"(\w+)='([^']*)'", packages[0]))
     for key, expected_value in (
-        ("name", "com.m57.hermescontrol"),
+        ("name", "co.hermes0x21.mobile"),
         ("versionName", args.version_name),
         ("versionCode", args.version_code),
     ):

@@ -127,22 +127,23 @@ internal fun pendingSendIdsConfirmedBySubmissionIds(
 internal fun canDemoteAcceptedReceipt(receipt: PendingSend): Boolean = receipt.userRowId == null
 
 /** Synchronous writes keep the queue recoverable when Android kills the process just after a tap. */
-class ChatSendStore(
-    private val prefs: SharedPreferences? = null,
+class ChatSendStore private constructor(
+    private val prefs: SharedPreferences?,
+    private val key: String,
+    legacy: SharedPreferences?,
 ) {
-    constructor(context: Context) : this(
-        context.applicationContext.getSharedPreferences("chat_send_outbox", Context.MODE_PRIVATE),
-    )
+    constructor(prefs: SharedPreferences? = null) : this(prefs, "rows", null)
 
     private val json = Json { ignoreUnknownKeys = true }
     private var rows: List<PendingSend> =
-        prefs?.getString("rows", null)?.let { raw ->
-            runCatching { json.decodeFromString<List<PendingSend>>(raw) }.getOrDefault(emptyList())
-        } ?: emptyList()
+        (prefs?.getString(key, null) ?: legacy?.getString("rows", null))
+            ?.let { raw ->
+                runCatching { json.decodeFromString<List<PendingSend>>(raw) }.getOrDefault(emptyList())
+            }.orEmpty()
 
     init {
         // A request may have reached the gateway before process death. Never replay it automatically.
-        replace(
+        val normalized =
             rows.map {
                 it.quarantineLegacyAttachments().let { quarantined ->
                     when (quarantined.state) {
@@ -151,8 +152,10 @@ class ChatSendStore(
                         else -> quarantined
                     }
                 }
-            },
-        )
+            }
+        val hasLegacyRows = legacy?.contains("rows") == true
+        if (normalized != rows || (hasLegacyRows && prefs?.contains(key) == false)) replace(normalized)
+        if (legacy != null && hasLegacyRows) legacy.edit().remove("rows").apply()
     }
 
     private fun PendingSend.quarantineLegacyAttachments(): PendingSend =
@@ -235,10 +238,25 @@ class ChatSendStore(
     }
 
     private fun replace(next: List<PendingSend>) {
-        if (prefs != null && !prefs.edit().putString("rows", json.encodeToString(next)).commit()) {
+        if (prefs != null && !prefs.edit().putString(key, json.encodeToString(next)).commit()) {
             error("Could not save chat send queue")
         }
         rows = next
+    }
+
+    companion object {
+        private var store: Pair<SharedPreferences, ChatSendStore>? = null
+
+        @Synchronized
+        internal fun get(
+            context: Context,
+            encryptedPrefs: SharedPreferences,
+        ): ChatSendStore {
+            store?.takeIf { it.first === encryptedPrefs }?.let { return it.second }
+            val legacy = context.applicationContext.getSharedPreferences("chat_send_outbox", Context.MODE_PRIVATE)
+            return ChatSendStore(encryptedPrefs, "chat_send_outbox_rows", legacy)
+                .also { store = encryptedPrefs to it }
+        }
     }
 }
 

@@ -62,6 +62,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.remote.ClientCertificates
 import com.m57.hermescontrol.data.remote.ServerEndpoint
 import com.m57.hermescontrol.profilelock.LockedLandingContent
@@ -199,6 +200,7 @@ fun AuthLoginScreen(
                 }
             },
             onCancelBrowser = viewModel::cancelBrowserLogin,
+            comfortFeatures = { LoginComfortFeaturesOption() },
             sshTunnelButton = { enabled ->
                 if (addGateway) {
                     SshTunnelButton(
@@ -268,6 +270,7 @@ internal fun AuthLoginContent(
     onPrimaryAction: () -> Unit,
     onCancelBrowser: () -> Unit,
     modifier: Modifier = Modifier,
+    comfortFeatures: @Composable () -> Unit = {},
     sshTunnelButton: @Composable (enabled: Boolean) -> Unit = { enabled ->
         SshTunnelButton(
             baseUrl = state.baseUrl,
@@ -325,6 +328,7 @@ internal fun AuthLoginContent(
             )
 
             DashboardSetupGuideButton()
+            comfortFeatures()
 
             if (state.loggedInProfiles.isNotEmpty()) {
                 Text(
@@ -728,5 +732,29 @@ internal fun AuthLoginContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LoginComfortFeaturesOption() {
+    val settings by AuthManager.serverStore.stateFlow.collectAsStateWithLifecycle()
+    val enabled = settings.comfortFeaturesEnabled
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        OutlinedButton(onClick = AuthManager::enableComfortFeatures, enabled = !enabled) {
+            Text(
+                stringResource(
+                    if (enabled) R.string.auth_login_comfort_enabled else R.string.auth_login_enable_comfort,
+                ),
+            )
+        }
+        Text(
+            text = stringResource(R.string.auth_login_comfort_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }

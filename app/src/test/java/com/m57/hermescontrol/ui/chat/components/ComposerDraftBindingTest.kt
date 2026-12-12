@@ -13,7 +13,9 @@ import io.mockk.verifyOrder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComposerDraftBindingTest {
@@ -28,6 +30,24 @@ class ComposerDraftBindingTest {
 
     private fun ComposerDraftBinding.type(text: String) {
         input.edit { replace(0, length, text) }
+    }
+
+    @Test
+    fun `dictation only auto sends a finished message in an empty composer`() {
+        val binding = ComposerDraftBinding(store, key)
+        assertFalse(binding.input.appendSpeechComposerDraft(" ", autoSend = true))
+        assertEquals("", binding.input.text.toString())
+        assertTrue(binding.input.appendSpeechComposerDraft("erste Nachricht", autoSend = true))
+        assertFalse(binding.input.appendSpeechComposerDraft("und Zusatz", autoSend = true))
+        assertEquals("erste Nachricht und Zusatz", binding.input.text.toString())
+
+        binding.type("")
+        assertFalse(binding.input.appendSpeechComposerDraft("Diktat als Entwurf", autoSend = false))
+        assertEquals("Diktat als Entwurf", binding.input.text.toString())
+
+        binding.type("")
+        assertFalse(binding.input.appendSpeechComposerDraft("  /new", autoSend = true))
+        assertEquals("  /new", binding.input.text.toString())
     }
 
     @Test

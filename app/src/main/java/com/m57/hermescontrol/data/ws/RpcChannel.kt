@@ -68,6 +68,10 @@ internal class RpcChannel(
     private val pendingCalls = ConcurrentHashMap<String, PendingCall>()
     private val capabilityRequestIds = ConcurrentHashMap.newKeySet<String>()
     private val quietRequestIds = ConcurrentHashMap.newKeySet<String>()
+
+    // These optional calls lost their waiter but can still get a reply on this socket.
+    // Access is serialized with removal from pendingCalls.
+    private val abandonedQuietCallIds = LinkedHashSet<String>()
     private val _clientActivity = MutableStateFlow(false)
 
     /** Backend advertised (in the `client.capabilities` result) that it keeps `client.activity` reports. */
@@ -106,6 +110,7 @@ internal class RpcChannel(
         detachedAdmissions?.forgetRequests()
         capabilityRequestIds.clear()
         quietRequestIds.clear()
+        synchronized(outboundLock) { abandonedQuietCallIds.clear() }
         _clientActivity.value = false
         declinesNotShown = false
         canonicalClarifyBatch = false
@@ -297,7 +302,7 @@ internal class RpcChannel(
                 }
             deferred.invokeOnCompletion { cause ->
                 if (cause is CancellationException) {
-                    pendingCalls.remove(id)?.let { call ->
+                    removePendingCall(id, expectLateReply = true)?.let { call ->
                         call.timeoutJob?.cancel()
                         removeQueuedMessage(id)
                         onIdleCheck()
@@ -308,7 +313,7 @@ internal class RpcChannel(
             pendingCalls[id]?.timeoutJob =
                 scope.launch {
                     delay(timeoutMs)
-                    resolvePending(id, null, JsonRpcError(-1, "Request timed out: $method"))
+                    resolvePending(id, null, JsonRpcError(-1, "Request timed out: $method"), expectLateReply = true)
                 }
             deferred
         }
@@ -510,14 +515,32 @@ internal class RpcChannel(
         )
     }
 
+    private fun removePendingCall(
+        id: String,
+        expectLateReply: Boolean,
+    ): PendingCall? =
+        synchronized(outboundLock) {
+            val call = pendingCalls.remove(id)
+            if (expectLateReply && call?.suppressErrorEvent == true) {
+                abandonedQuietCallIds.add(id)
+                if (abandonedQuietCallIds.size > MAX_ABANDONED_QUIET_CALLS) {
+                    abandonedQuietCallIds.remove(abandonedQuietCallIds.first())
+                }
+            } else if (!expectLateReply) {
+                abandonedQuietCallIds.remove(id)
+            }
+            call
+        }
+
     /** Complete (or fail) a single pending call and cancel its timer. */
     fun resolvePending(
         id: String,
         result: Any?,
         error: JsonRpcError?,
+        expectLateReply: Boolean = false,
     ) {
         mutations.settle(id, result as? JsonElement, error?.data)
-        val call = pendingCalls.remove(id) ?: return
+        val call = removePendingCall(id, expectLateReply) ?: return
         removeQueuedMessage(id)
         call.timeoutJob?.cancel()
         if (error != null) {
@@ -711,7 +734,11 @@ internal class RpcChannel(
                 detachedAdmissions?.forgetRequest(event.id)
                 if (retryCreateWithGuiSource(event)) return
                 onError(event.id)
-                if (pendingCalls[event.id]?.suppressErrorEvent == true) {
+                val suppress =
+                    synchronized(outboundLock) {
+                        pendingCalls[event.id]?.suppressErrorEvent == true || abandonedQuietCallIds.remove(event.id)
+                    }
+                if (suppress) {
                     // Opt-in suppression: the caller already handles the
                     // failure through the CompletableDeferred, so the event
                     // copy would only surface a duplicate UI banner for
@@ -730,6 +757,8 @@ internal class RpcChannel(
         emitEvent(event)
     }
 }
+
+private const val MAX_ABANDONED_QUIET_CALLS = 256
 
 /** Legacy methods the session authority serves as `session.mutate`. */
 private fun isMutationMethod(method: String) =

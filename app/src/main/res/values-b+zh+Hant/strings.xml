@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hermes Mobile</string>
+    <string name="app_name">Hermes 0x21</string>
     <string name="chat_send_desc">傳送</string>
     <string name="chat_mic_listening">正在聆聽…</string>
     <string name="chat_voice_cancel">取消</string>
@@ -1545,8 +1545,6 @@
     <string name="action_done">完成</string>
     <string name="action_close">關閉</string>
     <string name="action_remove">刪除</string>
-    <string name="play_testing_notice_text">協助在 Google Play 上測試 Hermes Mobile</string>
-    <string name="play_testing_notice_action">加入</string>
     <string name="update_notice_banner_text">Hermes Mobile %1$s 可用</string>
     <string name="update_notice_banner_action">更新</string>
     <string name="update_dialog_title">更新為 %1$s</string>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Hermes Mobile</string>
+    <string name="app_name">Hermes 0x21</string>
 
     <!-- Chat -->
     <string name="chat_send_desc">Send</string>
@@ -107,18 +107,25 @@
     <!-- Screen Names -->
     <string name="screen_chat">Chat</string>
     <string name="screen_skills">Skills</string>
+    <string name="bot_settings_title">Bot Settings</string>
+    <string name="bot_settings_untitled_chat">Untitled chat</string>
+    <string name="bot_settings_chats">Chats</string>
+    <string name="bot_settings_routines">Routines</string>
+    <string name="bot_settings_scope_changed">This bot is no longer active. Go back to its chat and try again.</string>
     <string name="screen_cron">Cron</string>
     <string name="screen_system">System</string>
     <string name="screen_settings">Settings</string>
     <string name="screen_account_connectors">Connectors</string>
     <string name="screen_profiles">Profiles</string>
     <string name="screen_bots">Bots</string>
+    <string name="bots_open_profile_failed">Could not open this bot. Try again.</string>
     <string name="bots_empty_title">No Bots Found</string>
     <string name="bots_empty_description">Create an agent profile to start using Bot Mode.</string>
     <string name="bots_search_placeholder">Search bots…</string>
     <string name="bots_hidden_badge">Hidden</string>
     <string name="bots_show_hidden">Show hidden bots</string>
     <string name="bots_hide_hidden">Hide hidden bots</string>
+    <string name="bots_status_working">Working</string>
     <string name="bots_action_create">Create Bot</string>
     <string name="bots_create_title">New Bot</string>
     <string name="bots_create_name_label">Handle / Slug</string>
@@ -320,15 +327,11 @@
     <string name="chat_relogin_error_empty">Username and password cannot be empty</string>
     <string name="chat_empty_title">Ready to chat</string>
     <string name="chat_empty_subtitle">Send a message to start a conversation</string>
-    <string name="grok_agenda_title">What\'s on the agenda today?</string>
-    <string name="grok_composer_placeholder">Ask, create images, or build anything\u2026</string>
-    <string name="grok_starter_image">Create an image</string>
-    <string name="grok_starter_image_prompt">Create an image of </string>
-    <string name="grok_starter_write">Write or edit</string>
-    <string name="grok_starter_write_prompt">Help me write or edit </string>
-    <string name="grok_starter_search">Search the web</string>
-    <string name="grok_starter_search_prompt">Search the web for </string>
-    <string name="grok_search">Search</string>
+    <string name="grok_search">Search chats</string>
+    <string name="grok_search_minimum">Enter at least two characters</string>
+    <string name="grok_search_unavailable">Chat search unavailable</string>
+    <string name="grok_search_partial">Some agents could not be searched. Retry</string>
+    <string name="grok_search_untitled">Chat</string>
     <string name="grok_home">Home</string>
     <string name="grok_ask_bot">Ask %1$s</string>
     <string name="grok_play">Play</string>
@@ -1520,6 +1523,23 @@
     <string name="cron_delete_message">Delete \"%1$s\"? This can\'t be undone.</string>
     <string name="cron_tab_jobs">Jobs</string>
     <string name="cron_tab_inbox">Inbox</string>
+    <string name="cron_inbox_title">Cron inbox</string>
+    <string name="cron_inbox_attention_title">Needs your reply</string>
+    <string name="cron_inbox_deliveries_title">Routine results</string>
+    <string name="cron_inbox_attention_approval">%1$s is waiting for approval</string>
+    <string name="cron_inbox_attention_approval_unavailable">This approval could not be opened. It may already be resolved.</string>
+    <string name="cron_inbox_attention_waiting">%1$s needs your reply</string>
+    <string name="cron_inbox_attention_incomplete">The gateway could not report all open requests.</string>
+    <plurals name="cron_inbox_attention_count">
+        <item quantity="one">%d open request</item>
+        <item quantity="other">%d open requests</item>
+    </plurals>
+    <plurals name="cron_inbox_unread_count">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+    <string name="cron_inbox_disconnected">Connect to the gateway to load the Cron inbox.</string>
+    <string name="cron_inbox_unavailable">This gateway does not support the Cron inbox.</string>
     <string name="cron_inbox_empty_title">No inbox results yet</string>
     <string name="cron_inbox_empty_desc">Scheduled jobs that deliver to Inbox will show their run results here.</string>
     <string name="cron_inbox_action_mark_read">Mark read</string>
@@ -1671,6 +1691,10 @@
     <string name="add_gateway_transport_in_use">These connection options are shared with the active gateway. Change them in Connections.</string>
     <string name="auth_login_desc">Connect to your Hermes dashboard</string>
     <string name="auth_login_base_url_label">Server URL</string>
+    <string name="content_desc_close_drawer">Close navigation menu</string>
+    <string name="auth_login_enable_comfort">Enable comfort features</string>
+    <string name="auth_login_comfort_enabled">Comfort features enabled</string>
+    <string name="auth_login_comfort_description">Sets chat text to 1.2× and enables grouped tool calls, compact chat activity, and dynamic colors.</string>
     <string name="auth_login_token_label">Session Token</string>
     <string name="auth_login_username_label">Username</string>
     <string name="auth_login_password_label">Password</string>
@@ -1730,8 +1754,6 @@
     <string name="action_remove">Remove</string>
 
     <!-- Google Play closed testing notice (non-Play builds) -->
-    <string name="play_testing_notice_text">Help test Hermes Mobile on Google Play</string>
-    <string name="play_testing_notice_action">Join</string>
 
     <!-- Update notice banner (issue #890) -->
     <string name="update_notice_banner_text">Hermes Mobile %1$s is available</string>
@@ -2421,6 +2443,10 @@
     </plurals>
     <string name="chat_tool_group_expand">Expand</string>
     <string name="chat_tool_group_collapse">Collapse</string>
+    <string name="settings_item_auto_send_dictation">Send dictation automatically</string>
+    <string name="settings_desc_auto_send_dictation">Send the finished text from the chat microphone when the message field is empty.</string>
+    <string name="settings_item_compact_chat_activity">Compact chat activity</string>
+    <string name="settings_desc_compact_chat_activity">Hide reasoning and tool details. Show a short activity indicator while the agent works.</string>
     <string name="settings_item_group_consecutive_tools">Group consecutive tool calls</string>
     <string name="settings_desc_group_consecutive_tools">Collapse back-to-back tool executions into an expandable header</string>
     <string name="db_unavailable_title">Local data unavailable</string>
@@ -2583,6 +2609,7 @@
     <string name="chat_reasoning_section">REASONING</string>
     <string name="chat_reasoning_always_on">reasoning always on</string>
     <string name="chat_reasoning_unsupported">no reasoning parameter for this model</string>
+    <string name="chat_menu_advanced_settings">Advanced settings</string>
     <string name="chat_menu_switch_connection_hint">Switch connection</string>
     <string name="chat_connection_switcher_title">Switch connection</string>
     <string name="chat_connection_switcher_open_settings">Connection settings</string>

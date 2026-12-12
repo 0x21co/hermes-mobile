@@ -311,7 +311,7 @@ class CertificateTlsTest {
             every { Log.d(any(), any()) } returns 0
             every { Log.i(any(), any()) } returns 0
             every { Log.w(any<String>(), any<String>()) } returns 0
-            every { Log.e(any<String>(), any<String>(), any<Throwable>()) } returns 0
+            every { Log.e(any<String>(), any<String>()) } returns 0
             mockkObject(AuthManager)
             every { AuthManager.serverStore } returns
                 mockk<ServerStore>().also {

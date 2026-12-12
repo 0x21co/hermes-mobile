@@ -21,7 +21,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -72,11 +71,8 @@ object HermesWsClient {
     @Volatile
     internal var helloHandshakeTimeoutMsForTest: Long = DEFAULT_HELLO_HANDSHAKE_TIMEOUT_MS
 
-    private val parsedEvents =
-        MutableSharedFlow<WsEvent>(
-            extraBufferCapacity = 2048,
-            onBufferOverflow = BufferOverflow.DROP_OLDEST,
-        )
+    private val parsedEvents = MutableSharedFlow<WsEvent>(extraBufferCapacity = 2048)
+    private val recoveringEventOverflow = AtomicBoolean()
 
     val events: SharedFlow<WsEvent> = parsedEvents.asSharedFlow()
 
@@ -97,7 +93,21 @@ object HermesWsClient {
             } else {
                 event
             }
-        parsedEvents.tryEmit(enriched)
+        if (parsedEvents.tryEmit(enriched) || !recoveringEventOverflow.compareAndSet(false, true)) return
+        val owner = AuthManager.currentDataScope()
+        val generation = connectionGeneration
+        val sessionId = ActiveSessionHolder.activeSessionId.value
+        wsScope.launch {
+            try {
+                Log.w(TAG, "WebSocket event backlog exceeded; recovering session state")
+                if (AuthManager.currentDataScope() == owner && connectionGeneration == generation) {
+                    transport.cancelSocket()
+                    sessionId?.let { parsedEvents.emit(WsEvent.TranscriptResyncRequired(it, owner)) }
+                }
+            } finally {
+                recoveringEventOverflow.set(false)
+            }
+        }
     }
 
     private fun detachedAdmissionOwner() =
@@ -131,7 +141,7 @@ object HermesWsClient {
             },
             emitEvent = ::emitParsed,
             resolveStoredSessionId = { ActiveSessionHolder.resolveStoredSessionId(it) },
-            onReplayFailure = { sid, e -> Log.w(TAG, "Replay failed for session $sid: ${e.message}") },
+            onReplayFailure = { _, e -> Log.w(TAG, "Replay failed: ${e.javaClass.simpleName}") },
             activeProfileProvider = { AuthManager.activeProfileId.value },
         )
 
@@ -163,7 +173,7 @@ object HermesWsClient {
             logParseFailure = { e -> Log.e(TAG, "Failed to parse message: ${e.javaClass.simpleName}") },
             decorateParams = { method, params -> WsProfileParams.decorate(method, params) },
             createSourceHost = { AuthManager.baseUrlFlow.value },
-            logQuietRefusal = { Log.i(TAG, "client hello/activity refused: $it") },
+            logQuietRefusal = { Log.i(TAG, "client hello/activity refused") },
             detachedAdmissions = DetachedReplyAdmissions.process,
             detachedAdmissionOwner = ::detachedAdmissionOwner,
         )
@@ -319,7 +329,7 @@ object HermesWsClient {
                     throw e
                 } catch (e: Exception) {
                     if (transport.currentGeneration != generation) return@launch
-                    Log.i(TAG, "client.hello failed (${e.message}); falling back to legacy handshake")
+                    Log.i(TAG, "client.hello failed (${e.javaClass.simpleName}); falling back to legacy handshake")
                     if (!backendKey.isNullOrEmpty()) helloCapableBackends.remove(backendKey)
                     sendLegacyCapabilitiesProbe()
                     if (replayPlan != null) {

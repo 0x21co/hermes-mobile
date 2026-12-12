@@ -110,7 +110,7 @@ class FullBleedChatAnchorTest {
                 id = "row-$id",
                 role = role,
                 content = "Message $id\nSecond line\nThird line",
-                toolName = if (role == MessageRole.TOOL) "terminal" else null,
+                toolName = if (role == MessageRole.TOOL) "web_search" else null,
                 toolStatus = if (role == MessageRole.TOOL) ToolStatus.COMPLETED else null,
             )
 

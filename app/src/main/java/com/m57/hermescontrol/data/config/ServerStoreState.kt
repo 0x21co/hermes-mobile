@@ -35,6 +35,8 @@ data class ServerStoreState(
     val showTokensPerSecond: Boolean = true,
     val showModelProvider: Boolean = false,
     val groupConsecutiveTools: Boolean = false,
+    val compactChatActivity: Boolean = false,
+    val autoSendDictation: Boolean = false,
     val keepScreenAwake: Boolean = false,
     val keepConnectedInBackground: Boolean = false,
     // Notify when a non-cron session finishes while the app is backgrounded.
@@ -69,4 +71,18 @@ data class ServerStoreState(
     val dismissedUpdateTag: String? = null,
     // App version whose post-update "What's new" dialog was already handled.
     val lastSeenVersion: String? = null,
-)
+) {
+    internal val comfortFeaturesEnabled: Boolean
+        get() =
+            chatFontScale == COMFORT_CHAT_FONT_SCALE && groupConsecutiveTools && compactChatActivity && useDynamicColors
+
+    internal fun withComfortFeatures(): ServerStoreState =
+        copy(
+            chatFontScale = COMFORT_CHAT_FONT_SCALE,
+            groupConsecutiveTools = true,
+            compactChatActivity = true,
+            useDynamicColors = true,
+        )
+}
+
+private const val COMFORT_CHAT_FONT_SCALE = 1.2f

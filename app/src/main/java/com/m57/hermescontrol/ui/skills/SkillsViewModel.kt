@@ -17,6 +17,7 @@ import com.m57.hermescontrol.data.model.SkillHubUninstallRequest
 import com.m57.hermescontrol.data.model.SkillScanResponse
 import com.m57.hermescontrol.data.model.ToggleSkillRequest
 import com.m57.hermescontrol.data.remote.ApiClient
+import com.m57.hermescontrol.data.remote.HermesApiService
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.ui.common.ToastHost
@@ -95,8 +96,14 @@ data class SkillsUiState(
 
 class SkillsViewModel(
     application: Application,
+    private val scopedApi: HermesApiService?,
 ) : AndroidViewModel(application),
     ToastHost {
+    constructor(application: Application) : this(application, null)
+
+    private val api: HermesApiService
+        get() = scopedApi ?: ApiClient.hermesApi
+
     private val _uiState = MutableStateFlow(SkillsUiState())
     val uiState: StateFlow<SkillsUiState> = _uiState.asStateFlow()
 
@@ -141,7 +148,7 @@ class SkillsViewModel(
                 onCacheHit = { cached ->
                     _uiState.update { it.copy(isLoading = false, skills = cached, errorMessage = null) }
                 },
-                apiCall = { safeApiCall { ApiClient.hermesApi.getSkills() } },
+                apiCall = { safeApiCall { api.getSkills() } },
                 onStart = { _uiState.update { it.copy(isLoading = true, errorMessage = null) } },
                 onSuccess = { data ->
                     _uiState.update { it.copy(isLoading = false, skills = data.orEmpty()) }
@@ -188,7 +195,7 @@ class SkillsViewModel(
             safeLaunchLoad(
                 currentJob = searchJob,
                 apiCall = {
-                    safeApiCall { ApiClient.hermesApi.searchSkillsHub(q = query) }
+                    safeApiCall { api.searchSkillsHub(q = query) }
                 },
                 onStart = { _uiState.update { it.copy(isHubSearching = true) } },
                 onSuccess = { data ->
@@ -223,7 +230,7 @@ class SkillsViewModel(
      */
     fun loadHubSources() {
         safeLaunchLoad(
-            apiCall = { safeApiCall { ApiClient.hermesApi.getSkillHubSources() } },
+            apiCall = { safeApiCall { api.getSkillHubSources() } },
             onStart = {
                 _uiState.update {
                     it.copy(isHubSourcesLoading = true, hubSourcesError = null)
@@ -268,7 +275,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.scanHubSkill(identifier = identifier) }
+                    safeApiCall { api.scanHubSkill(identifier = identifier) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -324,7 +331,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.previewHubSkill(identifier = identifier) }
+                    safeApiCall { api.previewHubSkill(identifier = identifier) }
                 }
             val currentScope = runCatching { AuthManager.currentDataScope() }.getOrNull()
             if (requestScope != null && currentScope != requestScope) return@launch
@@ -363,7 +370,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.installHubSkill(SkillHubInstallRequest(identifier = identifier)) }
+                    safeApiCall { api.installHubSkill(SkillHubInstallRequest(identifier = identifier)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -401,7 +408,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.uninstallHubSkill(SkillHubUninstallRequest(name = name)) }
+                    safeApiCall { api.uninstallHubSkill(SkillHubUninstallRequest(name = name)) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -458,7 +465,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.toggleSkill(ToggleSkillRequest(skill.name, targetEnabled)) }
+                    safeApiCall { api.toggleSkill(ToggleSkillRequest(skill.name, targetEnabled)) }
                 }
             val currentScope = runCatching { AuthManager.currentDataScope() }.getOrNull()
             if (requestScope != null && currentScope != requestScope) return@launch
@@ -518,7 +525,7 @@ class SkillsViewModel(
                 val result =
                     withContext(ioDispatcher) {
                         safeApiCall {
-                            ApiClient.hermesApi.lockSkill(
+                            api.lockSkill(
                                 LockSkillRequest(
                                     name = skillName,
                                     locked = targetLocked,
@@ -590,7 +597,7 @@ class SkillsViewModel(
         viewModelScope.launch {
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.getSkillContent(skillName) }
+                    safeApiCall { api.getSkillContent(skillName) }
                 }
             when (result) {
                 is NetworkResult.Success -> {
@@ -624,7 +631,7 @@ class SkillsViewModel(
             val result =
                 withContext(ioDispatcher) {
                     safeApiCall {
-                        ApiClient.hermesApi.saveSkillContent(
+                        api.saveSkillContent(
                             SaveSkillContentRequest(
                                 name = skillName,
                                 content = content,
@@ -661,7 +668,7 @@ class SkillsViewModel(
             _uiState.update { it.copy(toastMessage = "Updating skills from hub…") }
             val result =
                 withContext(ioDispatcher) {
-                    safeApiCall { ApiClient.hermesApi.updateSkillsFromHub() }
+                    safeApiCall { api.updateSkillsFromHub() }
                 }
             when (result) {
                 is NetworkResult.Success -> {

@@ -293,6 +293,8 @@ object AuthManager {
         return requirePrefs()
     }
 
+    internal fun outboxPreferences(): SharedPreferences = requirePrefs()
+
     /** Synchronous APIs are ready-only; entry points must await initialization first. */
     private fun requirePrefs(): SharedPreferences =
         checkNotNull(readyPrefs) { "AuthManager is not ready. Await initialization before accessing credentials." }
@@ -966,6 +968,10 @@ object AuthManager {
         serverStore.update { it.copy(useDynamicColors = value) }
     }
 
+    internal fun enableComfortFeatures() {
+        serverStore.update { it.withComfortFeatures() }
+    }
+
     fun getThemePreset(): ThemePreset = serverStore.getLatestState().themePreset
 
     fun setThemePreset(preset: ThemePreset) {
@@ -977,11 +983,10 @@ object AuthManager {
 
     /** Canonical WebSocket URL with an encoded token or short-lived ticket. */
     fun wsUrl(): String {
-        val raw = serverStore.getLatestState().wsAuthParam
-        val authParam = if (raw.isBlank()) "token" else raw
-        return endpointForBuild().webSocketUrl(
-            authParameter = authParam,
-            credential = getToken().orEmpty(),
+        val selected = serverStore.getLatestState()
+        return ServerEndpoint.parseForBuild(selected.resolvedBaseUrl).webSocketUrl(
+            authParameter = selected.wsAuthParam.ifBlank { "token" },
+            credential = resolveConnectionToken(selected.selectedProfileId, ::getProfileToken).orEmpty(),
         )
     }
 
@@ -1044,6 +1049,18 @@ object AuthManager {
 
     fun setModelProviderShown(shown: Boolean) {
         serverStore.update { it.copy(showModelProvider = shown) }
+    }
+
+    fun isCompactChatActivityEnabled(): Boolean = serverStore.getLatestState().compactChatActivity
+
+    fun isAutoSendDictationEnabled(): Boolean = serverStore.getLatestState().autoSendDictation
+
+    fun setAutoSendDictationEnabled(enabled: Boolean) {
+        serverStore.update { it.copy(autoSendDictation = enabled) }
+    }
+
+    fun setCompactChatActivityEnabled(enabled: Boolean) {
+        serverStore.update { it.copy(compactChatActivity = enabled) }
     }
 
     fun isGroupConsecutiveTools(): Boolean = serverStore.getLatestState().groupConsecutiveTools

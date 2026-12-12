@@ -2,6 +2,7 @@ package com.m57.hermescontrol.data.session
 
 import com.m57.hermescontrol.data.config.ConnectionProfile
 import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.DataScope
 import com.m57.hermescontrol.data.remote.ApiClient
 import com.m57.hermescontrol.data.remote.CookieManager
 import com.m57.hermescontrol.data.remote.NativeSessionStore
@@ -60,21 +61,32 @@ object ProfileSwitchCoordinator {
     val connectionSwitched: SharedFlow<String> = _connectionSwitched.asSharedFlow()
     private val switchMutex = Mutex()
 
-    suspend fun switchProfile(name: String): NetworkResult<Unit> =
+    suspend fun switchProfile(
+        name: String,
+        expectedConnection: DataScope? = null,
+    ): NetworkResult<Unit> =
         switchMutex.withLock {
             // #1643: refuse before the REST call so the server's sticky profile never flips.
             if (!ProfileLock.allowsActiveProfile(name)) return@withLock lockedFailure()
-            // #1764: the active profile is local to this device. The server's sticky
-            // profile is shared by every client, so it is never flipped from here.
-            AuthManager.setActiveProfileId(name)
-            _switched.emit(name)
-            // The ticket mint inside connect() does blocking network I/O — it must
-            // run off the main thread or the dial crashes with
-            // NetworkOnMainThreadException and falls back to the 1s reconnect
-            // retry (visible in the 2026-08-06 live logcat).
-            withContext(ioDispatcher) {
-                HermesWsClient.disconnect(clearPendingMessages = true)
-                HermesWsClient.connect()
+            if (expectedConnection != null &&
+                AuthManager.currentDataScope()?.copy(activeProfileId = AuthManager.DEFAULT_PROFILE_ID) !=
+                expectedConnection
+            ) {
+                return@withLock NetworkResult.Failure(NetworkError.Http(409, "Connection changed"))
+            }
+            if (expectedConnection != null && AuthManager.currentDataScope()?.activeProfileId == name &&
+                HermesWsClient.isConnected
+            ) {
+                return@withLock NetworkResult.Success(Unit)
+            }
+            // Once the selection is published, pair it with the socket change even if the screen leaves.
+            withContext(NonCancellable) {
+                AuthManager.setActiveProfileId(name)
+                _switched.emit(name)
+                withContext(ioDispatcher) {
+                    HermesWsClient.disconnect(clearPendingMessages = true)
+                    HermesWsClient.connect()
+                }
             }
             NetworkResult.Success(Unit)
         }
@@ -102,10 +114,10 @@ object ProfileSwitchCoordinator {
     suspend fun switchConnectionProfile(profileId: String?) {
         switchMutex.withLock {
             if (!ProfileLock.allowsConnection(profileId)) return@withLock
-            HermesWsClient.disconnect(clearPendingMessages = true)
-            prepareConnectionProfileUnlocked(profileId)
-            withContext(ioDispatcher) {
-                HermesWsClient.connect()
+            withContext(NonCancellable) {
+                HermesWsClient.disconnect(clearPendingMessages = true)
+                prepareConnectionProfileUnlocked(profileId)
+                withContext(ioDispatcher) { HermesWsClient.connect() }
             }
         }
     }

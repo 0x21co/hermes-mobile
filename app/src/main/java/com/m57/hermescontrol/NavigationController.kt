@@ -17,6 +17,11 @@ data class PendingChatNavigation(
     val requestId: Long,
     val scope: DataScope? = null,
     val readOnly: Boolean = false,
+    val attention: ChatAttentionTarget? = null,
+)
+
+data class ChatAttentionTarget(
+    val approvalId: String?,
 )
 
 internal data class PendingCronNavigation(
@@ -33,6 +38,7 @@ data class PendingNewChatNavigation(
     // Project to start the chat in; null keeps the default workspace.
     val project: ProjectInfo? = null,
     val fromTile: Boolean = false,
+    val scope: DataScope? = null,
 )
 
 /**
@@ -92,11 +98,9 @@ object NavigationController {
         // #1643: protected destinations are unreachable while a profile lock is on, from any entry point.
         if (!ProfileLock.allows(key)) return
 
-        // Any explicit navigation invalidates the pending chat return — only a
-        // session/chat opened from a list arms it again (see [queueChatNavigation]).
-        // This must precede the dedup guard: re-selecting Chat in the drawer is
-        // still an explicit navigation and must not keep a stale return armed.
-        chatReturnScreen = null
+        // Bot Settings belongs to the current chat, so keep its existing return target.
+        // Other explicit navigation clears the target even when the dedup guard matches.
+        if (key !is BotSettingsKey) chatReturnScreen = null
 
         if (stack.lastOrNull() == key) return
 
@@ -121,15 +125,20 @@ object NavigationController {
         if (isPrimaryScreen(key)) {
             // Connection management must return to Landing before the first login.
             val root =
-                when (stack.firstOrNull()) {
-                    LandingScreen -> LandingScreen
-                    GrokHomeScreen -> GrokHomeScreen
+                when {
+                    stack.firstOrNull() == LandingScreen -> LandingScreen
+                    key == CronInboxScreen || stack.firstOrNull() == GrokHomeScreen -> GrokHomeScreen
                     else -> ChatScreen
                 }
             stack.clear()
             stack.add(root)
             stack.add(key)
             return
+        }
+
+        // Resuming a chat from the list resets the stack. Restore the list's parent on return.
+        if (key is BotSettingsKey && key.page == BotSettingsPage.CHATS && stack.lastOrNull() == ChatScreen) {
+            stack.add(key.copy(page = BotSettingsPage.OVERVIEW))
         }
 
         // Subscreen / drill-down navigation: append to current stack
@@ -139,11 +148,26 @@ object NavigationController {
     fun openChatSession(
         sessionId: String,
         readOnly: Boolean = false,
+        scope: DataScope? = null,
     ) {
         // Opened from a list (History cards, search results, Bots, Cron Inbox): arm the
         // return so back from the chat lands back on that list instead of
         // exiting the app (Telegram chat-list parity).
-        queueChatNavigation(sessionId, scrollToBottom = false, returnToList = true, readOnly = readOnly)
+        queueChatNavigation(sessionId, scrollToBottom = false, returnToList = true, scope = scope, readOnly = readOnly)
+    }
+
+    internal fun openChatAttention(
+        sessionId: String,
+        scope: DataScope,
+        approvalId: String?,
+    ) {
+        queueChatNavigation(
+            sessionId,
+            scrollToBottom = true,
+            returnToList = true,
+            scope = scope,
+            attention = ChatAttentionTarget(approvalId),
+        )
     }
 
     /** Queue a Kanban task deep link; MainNavigation applies it once a dashboard credential exists. */
@@ -216,6 +240,7 @@ object NavigationController {
     fun openNewChat(
         project: ProjectInfo? = null,
         returnToList: Boolean = false,
+        scope: DataScope? = null,
     ) {
         pendingChatNavigation = null
         val returnScreen =
@@ -230,6 +255,7 @@ object NavigationController {
             PendingNewChatNavigation(
                 requestId = ++nextNewChatNavigationRequestId,
                 project = project,
+                scope = scope,
             )
         navigateTo(ChatScreen)
         chatReturnScreen = returnScreen
@@ -248,6 +274,7 @@ object NavigationController {
         returnToList: Boolean,
         scope: DataScope? = null,
         readOnly: Boolean = false,
+        attention: ChatAttentionTarget? = null,
     ) {
         if (sessionId.isBlank()) return
         pendingNewChatNavigation = null
@@ -256,7 +283,13 @@ object NavigationController {
             if (returnToList) {
                 backStack
                     ?.lastOrNull()
-                    ?.takeIf { it != ChatScreen && (isPrimaryScreen(it) || it == GrokHomeScreen) }
+                    ?.takeIf { entry ->
+                        when (entry) {
+                            ChatScreen -> false
+                            GrokHomeScreen, is BotSettingsKey -> true
+                            else -> isPrimaryScreen(entry)
+                        }
+                    }
             } else {
                 null
             }
@@ -267,6 +300,7 @@ object NavigationController {
                 requestId = ++nextChatNavigationRequestId,
                 scope = scope,
                 readOnly = readOnly,
+                attention = attention,
             )
         navigateTo(ChatScreen)
         // Set after navigateTo so the reset itself does not disarm the return.

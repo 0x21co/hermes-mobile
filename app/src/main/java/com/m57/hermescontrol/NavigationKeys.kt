@@ -19,6 +19,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object CronJobsScreen : NavKey
 
+@Serializable data object CronInboxScreen : NavKey
+
 @Serializable data object GatewayScreen : NavKey
 
 @Serializable data object HistoryScreen : NavKey
@@ -28,6 +30,20 @@ import kotlinx.serialization.Serializable
 @Serializable data object ProfilesScreen : NavKey
 
 @Serializable data object BotsScreen : NavKey
+
+@Serializable
+internal enum class BotSettingsPage {
+    OVERVIEW,
+    CHATS,
+    ROUTINES,
+    SKILLS,
+}
+
+@Serializable
+internal data class BotSettingsKey(
+    val scopeKey: String,
+    val page: BotSettingsPage = BotSettingsPage.OVERVIEW,
+) : NavKey
 
 @Serializable data object HostedRoomsKey : NavKey
 

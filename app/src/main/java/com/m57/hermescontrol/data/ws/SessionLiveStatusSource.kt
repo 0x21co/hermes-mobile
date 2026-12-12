@@ -82,7 +82,7 @@ object SessionLiveStatusDecoder {
         )
     }
 
-    private fun decodeResponse(result: Any): ActiveSessionsResponse? {
+    internal fun decodeResponse(result: Any): ActiveSessionsResponse? {
         val element: JsonElement =
             when (result) {
                 is JsonElement -> {

@@ -1,6 +1,7 @@
 package com.m57.hermescontrol.ui.chat
 
 import com.m57.hermescontrol.ui.chat.fullbleed.currentMatchMessageId
+import com.m57.hermescontrol.ui.chat.fullbleed.forChatActivityMode
 import com.m57.hermescontrol.ui.chat.fullbleed.matchedMessageIds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -203,7 +204,7 @@ class ChatSearchDelegate(
         return messagesWithoutUnsentQueue(
             messagesWithoutUnconfirmedReceipts(state.messages, state.pendingSends),
             state.pendingSends,
-        )
+        ).forChatActivityMode(state.compactChatActivity)
     }
 
     fun clearSearch() {

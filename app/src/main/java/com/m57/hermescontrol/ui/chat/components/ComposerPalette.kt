@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.m57.hermescontrol.theme.GlyphWhite
 import com.m57.hermescontrol.theme.GrokBubble
-import com.m57.hermescontrol.theme.GrokCanvas
 import com.m57.hermescontrol.theme.GrokChip
 import com.m57.hermescontrol.theme.GrokField
 import com.m57.hermescontrol.theme.GrokHairline
@@ -94,21 +93,3 @@ internal fun grokChatPalette(): ComposerPalette =
         action = GrokBubble,
         onAction = GrokInk,
     )
-
-/** Warm entrance card kept for the unused empty-state path. */
-internal fun grokEntrancePalette(dark: Boolean): ComposerPalette {
-    val card = if (dark) GrokField else GrokCanvas
-    val ink = if (dark) GrokInk else GrokCanvas
-    val muted = GrokMuted
-    return ComposerPalette(
-        card = card,
-        cardBorder = GrokHairline,
-        text = ink,
-        placeholder = muted,
-        control = GrokChip,
-        onControl = ink,
-        onControlVariant = muted,
-        action = GrokBubble,
-        onAction = GlyphWhite,
-    )
-}
