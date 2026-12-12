@@ -1524,6 +1524,16 @@
     <string name="cron_tab_jobs">Jobs</string>
     <string name="cron_tab_inbox">Inbox</string>
     <string name="cron_inbox_title">Cron inbox</string>
+    <string name="cron_inbox_attention_title">Needs your reply</string>
+    <string name="cron_inbox_deliveries_title">Routine results</string>
+    <string name="cron_inbox_attention_approval">%1$s is waiting for approval</string>
+    <string name="cron_inbox_attention_approval_unavailable">This approval could not be opened. It may already be resolved.</string>
+    <string name="cron_inbox_attention_waiting">%1$s needs your reply</string>
+    <string name="cron_inbox_attention_incomplete">The gateway could not report all open requests.</string>
+    <plurals name="cron_inbox_attention_count">
+        <item quantity="one">%d open request</item>
+        <item quantity="other">%d open requests</item>
+    </plurals>
     <plurals name="cron_inbox_unread_count">
         <item quantity="one">%d unread message</item>
         <item quantity="other">%d unread messages</item>

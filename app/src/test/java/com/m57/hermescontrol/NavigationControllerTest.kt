@@ -165,6 +165,21 @@ class NavigationControllerTest {
     }
 
     @Test
+    fun `inbox approval opens the exact scoped card in a writable chat and returns to the inbox`() {
+        val scope = DataScope("gateway", "https://gateway.example", "research")
+        NavigationController.backStack = NavBackStack<NavKey>(GrokHomeScreen, CronInboxScreen)
+
+        NavigationController.openChatAttention("stored-session", scope, "request-2")
+
+        val request = NavigationController.consumePendingChatNavigation()
+        assertEquals("stored-session", request?.sessionId)
+        assertEquals(scope, request?.scope)
+        assertEquals("request-2", request?.attention?.approvalId)
+        assertFalse(request?.readOnly ?: true)
+        assertEquals(CronInboxScreen, NavigationController.consumeChatReturnScreen())
+    }
+
+    @Test
     fun `resuming a bot chat keeps its scope and returns directly to the chat list on back`() {
         val scope = DataScope("gateway", "https://gateway.example", "research")
         val chats = BotSettingsKey(scope.inMemoryKey(), BotSettingsPage.CHATS)

@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ApprovalPendingParams(
     @SerialName("session_id") val sessionId: String,
+    val profile: String? = null,
 )
 
 @Serializable

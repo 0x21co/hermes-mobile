@@ -17,6 +17,11 @@ data class PendingChatNavigation(
     val requestId: Long,
     val scope: DataScope? = null,
     val readOnly: Boolean = false,
+    val attention: ChatAttentionTarget? = null,
+)
+
+data class ChatAttentionTarget(
+    val approvalId: String?,
 )
 
 internal data class PendingCronNavigation(
@@ -146,6 +151,20 @@ object NavigationController {
         queueChatNavigation(sessionId, scrollToBottom = false, returnToList = true, scope = scope, readOnly = readOnly)
     }
 
+    internal fun openChatAttention(
+        sessionId: String,
+        scope: DataScope,
+        approvalId: String?,
+    ) {
+        queueChatNavigation(
+            sessionId,
+            scrollToBottom = true,
+            returnToList = true,
+            scope = scope,
+            attention = ChatAttentionTarget(approvalId),
+        )
+    }
+
     /** Queue a Kanban task deep link; MainNavigation applies it once a dashboard credential exists. */
     fun openKanbanTaskFromNotification(
         boardSlug: String,
@@ -250,6 +269,7 @@ object NavigationController {
         returnToList: Boolean,
         scope: DataScope? = null,
         readOnly: Boolean = false,
+        attention: ChatAttentionTarget? = null,
     ) {
         if (sessionId.isBlank()) return
         pendingNewChatNavigation = null
@@ -275,6 +295,7 @@ object NavigationController {
                 requestId = ++nextChatNavigationRequestId,
                 scope = scope,
                 readOnly = readOnly,
+                attention = attention,
             )
         navigateTo(ChatScreen)
         // Set after navigateTo so the reset itself does not disarm the return.

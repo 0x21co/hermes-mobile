@@ -1328,6 +1328,16 @@
     <!-- CronJobs Screen -->
     <string name="cron_tab_inbox">Posteingang</string>
     <string name="cron_inbox_title">Cron-Posteingang</string>
+    <string name="cron_inbox_attention_title">Braucht deine Antwort</string>
+    <string name="cron_inbox_deliveries_title">Routinenergebnisse</string>
+    <string name="cron_inbox_attention_approval">%1$s wartet auf eine Freigabe</string>
+    <string name="cron_inbox_attention_approval_unavailable">Diese Freigabe konnte nicht geöffnet werden. Sie wurde möglicherweise bereits beantwortet.</string>
+    <string name="cron_inbox_attention_waiting">%1$s braucht deine Antwort</string>
+    <string name="cron_inbox_attention_incomplete">Das Gateway konnte nicht alle offenen Anfragen melden.</string>
+    <plurals name="cron_inbox_attention_count">
+        <item quantity="one">%d offene Anfrage</item>
+        <item quantity="other">%d offene Anfragen</item>
+    </plurals>
     <plurals name="cron_inbox_unread_count">
         <item quantity="one">%d ungelesene Nachricht</item>
         <item quantity="other">%d ungelesene Nachrichten</item>
