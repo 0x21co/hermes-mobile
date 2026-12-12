@@ -114,7 +114,7 @@ class ProfileLockTest {
         val drawer =
             ScreenRegistry.ALL_SCREENS
                 .filter {
-                    it.drawerSection != null &&
+                    it.lockedDrawerSection != null &&
                         ProfileLock.allows(
                             it.key,
                         )

@@ -31,7 +31,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +84,7 @@ import com.m57.hermescontrol.ui.skills.SkillsScreen
 import com.m57.hermescontrol.ui.skills.SkillsViewModel
 import com.m57.hermescontrol.ui.toolsets.ToolsetsScreen
 import com.m57.hermescontrol.ui.webhooks.WebhooksScreen
+import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 
 @Composable
 internal fun BotSettingsDestination(destination: BotSettingsKey) {

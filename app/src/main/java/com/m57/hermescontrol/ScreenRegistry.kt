@@ -78,6 +78,7 @@ data class ScreenDefinition(
     @param:StringRes val labelRes: Int,
     val icon: ImageVector,
     val drawerSection: DrawerSection?,
+    val lockedDrawerSection: DrawerSection? = drawerSection,
     val content: @Composable (sessionId: String?, openDrawer: () -> Unit) -> Unit,
 )
 
@@ -89,18 +90,21 @@ object ScreenRegistry {
                 R.string.screen_chat,
                 Icons.AutoMirrored.Filled.Chat,
                 null,
+                lockedDrawerSection = DrawerSection.CONVERSE,
             ) { sessionId, openDrawer -> ChatScreenContent(onOpenDrawer = openDrawer, sessionId = sessionId) },
             ScreenDefinition(
                 HistoryScreen,
                 R.string.screen_history,
                 Icons.Filled.History,
                 null,
+                lockedDrawerSection = DrawerSection.CONVERSE,
             ) { sessionId, openDrawer -> HistoryScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 ProjectsScreen,
                 R.string.screen_projects,
                 Icons.Filled.Workspaces,
                 null,
+                lockedDrawerSection = DrawerSection.CONVERSE,
             ) { sessionId, openDrawer -> ProjectsScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 ProfilesScreen,

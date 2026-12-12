@@ -637,7 +637,8 @@ private fun NavigationDrawerBody(
     for (section in DrawerSection.entries) {
         val entries =
             ScreenRegistry.ALL_SCREENS.filter {
-                it.drawerSection == section && hasToken && (!lockState.locked || ProfileLock.allows(it.key))
+                val entrySection = if (lockState.locked) it.lockedDrawerSection else it.drawerSection
+                entrySection == section && hasToken && ProfileLock.allows(it.key)
             }
         if (entries.isEmpty()) continue
         Text(
