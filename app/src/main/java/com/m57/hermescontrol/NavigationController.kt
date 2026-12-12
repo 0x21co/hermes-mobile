@@ -136,6 +136,11 @@ object NavigationController {
             return
         }
 
+        // Resuming a chat from the list resets the stack. Restore the list's parent on return.
+        if (key is BotSettingsKey && key.page == BotSettingsPage.CHATS && stack.lastOrNull() == ChatScreen) {
+            stack.add(key.copy(page = BotSettingsPage.OVERVIEW))
+        }
+
         // Subscreen / drill-down navigation: append to current stack
         stack.add(key)
     }
