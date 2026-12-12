@@ -7589,6 +7589,7 @@ class ChatViewModel(
                 isCompressing = false,
                 compressionStatus = null,
                 pendingAttachments = emptyList(),
+                pendingSharedText = if (it.composerScope == composerScope) it.pendingSharedText else null,
                 composerTextToRestore = null,
                 reactionKind = null,
                 subagentIndicators = emptyList(),

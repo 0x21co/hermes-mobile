@@ -520,15 +520,34 @@ fun ChatScreen(
     }
     // #1601: stage shared-in content once the session is usable, so a cold-start restore or
     // a reconnect cannot reset the new chat out from under it. Nothing is ever auto-sent.
-    val parkedShare = ShareInbox.pending
+    val shareDestination = ShareInbox.destination
+    val chatNavigationPending =
+        NavigationController.pendingChatNavigation != null || NavigationController.pendingNewChatNavigation != null
     // A new-chat draft also accepts shared content. The first message creates the session.
     val shareTargetReady = state.isSessionReady || state.isDraftSession
-    LaunchedEffect(parkedShare, shareTargetReady, state.connectionStatus) {
-        if (parkedShare != null && shareTargetReady && state.connectionStatus == ConnectionStatus.CONNECTED) {
-            ShareInbox.take()?.let(viewModel::stageSharedContent)
+    LaunchedEffect(
+        shareDestination,
+        state.composerScope,
+        shareTargetReady,
+        state.connectionStatus,
+        chatNavigationPending,
+    ) {
+        if (shareDestination != null &&
+            !chatNavigationPending &&
+            shareDestination == state.composerScope &&
+            shareDestination == AuthManager.currentDataScope() &&
+            ProfileLock.allowsConnection(shareDestination.connectionProfileId) &&
+            ProfileLock.allowsActiveProfile(shareDestination.activeProfileId) &&
+            shareTargetReady &&
+            state.connectionStatus == ConnectionStatus.CONNECTED
+        ) {
+            ShareInbox.takeFor(shareDestination)?.let(viewModel::stageSharedContent)
         }
     }
-    LaunchedEffect(inputState, state.pendingSharedText) {
+    LaunchedEffect(inputState, state.pendingSharedText, composerDraft.isRestoreComplete) {
+        if (!composerDraft.isRestoreComplete || state.composerScope != AuthManager.currentDataScope()) {
+            return@LaunchedEffect
+        }
         state.pendingSharedText?.let { shared ->
             inputState.appendSharedComposerDraft(shared)
             viewModel.consumePendingSharedText()
@@ -683,7 +702,7 @@ fun ChatScreen(
         hasUnsentWork =
             inputState.text.isNotEmpty() || state.pendingAttachments.isNotEmpty() ||
                 state.pendingSends.isNotEmpty() || state.pendingPrefillText != null ||
-                state.pendingSharedText != null || state.composerTextToRestore != null || parkedShare != null,
+                state.pendingSharedText != null || state.composerTextToRestore != null || shareDestination != null,
         deferTileNavigation =
             state.isLoading || mediaLaunchers.isListening || state.isTranscribingVoiceNote,
         onClearDraft = { inputState.replaceComposerDraft("") },
