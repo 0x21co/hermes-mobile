@@ -47,13 +47,49 @@ import com.m57.hermescontrol.ui.chat.ChatKeepScreenAwakeMenuItem
  * chevrons, and checkboxes line up cleanly across sections.
  */
 @Composable
-internal fun ChatOverflowMenuContent(
-    activeConnectionName: String?,
+internal fun ChatOverflowMenuContent(onOpenAdvancedSettings: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.chat_menu_advanced_settings)) },
+        leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
+        trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        onClick = onOpenAdvancedSettings,
+        modifier = Modifier.testTag("chat_menu_advanced_settings"),
+    )
+}
+
+@Composable
+internal fun ChatAdvancedSettingsMenuContent(
     profileLocked: Boolean,
+    activeConnectionName: String?,
     onOpenConnectionSwitcher: () -> Unit,
-    onOpenBotSettings: (() -> Unit)?,
-    onOpenAdvancedSettings: () -> Unit,
+    hasCurrentSession: Boolean,
+    isSearchActive: Boolean,
+    isHistoricalTimeline: Boolean,
+    canManageSession: Boolean,
+    keepScreenAwake: Boolean,
+    keepConnectedInBackground: Boolean,
+    onBack: () -> Unit,
+    onOpenTimeline: () -> Unit,
+    onToggleSearch: () -> Unit,
+    onOpenIntegrations: () -> Unit,
+    onExportChat: () -> Unit,
+    onManageSession: () -> Unit,
+    onKeepScreenAwakeChange: (Boolean) -> Unit,
+    onKeepConnectedInBackgroundChange: (Boolean) -> Unit,
 ) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.chat_menu_advanced_settings)) },
+        leadingIcon = {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.content_desc_back),
+            )
+        },
+        onClick = onBack,
+        modifier = Modifier.testTag("chat_menu_advanced_back"),
+    )
+    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
     if (!profileLocked && !activeConnectionName.isNullOrBlank()) {
         DropdownMenuItem(
             text = {
@@ -96,56 +132,6 @@ internal fun ChatOverflowMenuContent(
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
     }
-
-    if (!profileLocked && onOpenBotSettings != null) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.bot_settings_title)) },
-            leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-            trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-            onClick = onOpenBotSettings,
-            modifier = Modifier.testTag("chat_menu_bot_settings"),
-        )
-    }
-
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_menu_advanced_settings)) },
-        leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
-        trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-        onClick = onOpenAdvancedSettings,
-        modifier = Modifier.testTag("chat_menu_advanced_settings"),
-    )
-}
-
-@Composable
-internal fun ChatAdvancedSettingsMenuContent(
-    profileLocked: Boolean,
-    hasCurrentSession: Boolean,
-    isSearchActive: Boolean,
-    isHistoricalTimeline: Boolean,
-    canManageSession: Boolean,
-    keepScreenAwake: Boolean,
-    keepConnectedInBackground: Boolean,
-    onBack: () -> Unit,
-    onOpenTimeline: () -> Unit,
-    onToggleSearch: () -> Unit,
-    onOpenIntegrations: () -> Unit,
-    onExportChat: () -> Unit,
-    onManageSession: () -> Unit,
-    onKeepScreenAwakeChange: (Boolean) -> Unit,
-    onKeepConnectedInBackgroundChange: (Boolean) -> Unit,
-) {
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_menu_advanced_settings)) },
-        leadingIcon = {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.content_desc_back),
-            )
-        },
-        onClick = onBack,
-        modifier = Modifier.testTag("chat_menu_advanced_back"),
-    )
-    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
     DropdownMenuItem(
         text = { Text(stringResource(R.string.chat_action_timeline)) },
@@ -251,10 +237,6 @@ private fun ChatOverflowMenuPreview() {
             ) {
                 Column(modifier = Modifier.widthIn(min = 240.dp, max = 300.dp).padding(vertical = 4.dp)) {
                     ChatOverflowMenuContent(
-                        activeConnectionName = "Flip3 Home",
-                        profileLocked = false,
-                        onOpenConnectionSwitcher = {},
-                        onOpenBotSettings = {},
                         onOpenAdvancedSettings = {},
                     )
                 }

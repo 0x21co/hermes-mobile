@@ -38,7 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -789,13 +788,33 @@ fun ChatScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                     }
                     Box(modifier = Modifier.weight(1f)) {
-                        AutoScrollingTitleText(
-                            text = state.chatTitle.ifBlank { agentName },
-                            modifier = Modifier.testTag("chat_session_title"),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            onLongClickLabel = stringResource(R.string.chat_session_actions_open),
-                            onLongClick = if (savedSessionId == null) null else ({ showTitleActions = true }),
-                        )
+                        val botName = headerBot?.effectiveTitle ?: agentName
+                        Column {
+                            AutoScrollingTitleText(
+                                text = botName,
+                                modifier = Modifier.testTag("chat_bot_settings"),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                onClick =
+                                    dataScope?.takeUnless { profileLocked }?.let { scope ->
+                                        {
+                                            if (AuthManager.currentDataScope() == scope) {
+                                                NavigationController.navigateTo(BotSettingsKey(scope.inMemoryKey()))
+                                            }
+                                        }
+                                    },
+                                onLongClickLabel = stringResource(R.string.chat_session_actions_open),
+                                onLongClick = if (savedSessionId == null) null else ({ showTitleActions = true }),
+                            )
+                            if (state.chatTitle.isNotBlank() && state.chatTitle != botName) {
+                                AutoScrollingTitleText(
+                                    text = state.chatTitle,
+                                    modifier = Modifier.testTag("chat_session_title"),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    onLongClickLabel = stringResource(R.string.chat_session_actions_open),
+                                    onLongClick = if (savedSessionId == null) null else ({ showTitleActions = true }),
+                                )
+                            }
+                        }
                         ChatSessionActions(
                             owner = dataScope,
                             sessionId = savedSessionId,
@@ -893,27 +912,6 @@ fun ChatScreen(
                     label = stringResource(R.string.content_desc_new_chat),
                     onClick = { viewModel.createNewSession() },
                 )
-                HermesIconButton(
-                    imageVector = Icons.Filled.PlayArrow,
-                    label = stringResource(R.string.grok_play),
-                    onClick = {
-                        val message =
-                            displayedMessages.lastOrNull {
-                                it.role == MessageRole.ASSISTANT && it.content.isNotBlank()
-                            }
-                        if (message != null) {
-                            val scopeKey = "${dataScope?.inMemoryKey(localKey = activeSessionId ?: "none")}"
-                            speechController.toggle(
-                                SpeechRequest(
-                                    scopeKey = scopeKey,
-                                    messageId = message.id,
-                                    text = SpeechText.stripMarkdownForSpeech(message.content),
-                                ),
-                            )
-                        }
-                    },
-                )
-
                 // Session actions overflow menu (issue #1091, #1886)
                 var showSessionMenu by remember(dataScope) { mutableStateOf(false) }
                 var showAdvancedSettings by remember(dataScope) { mutableStateOf(false) }
@@ -939,35 +937,22 @@ fun ChatScreen(
                         scrollState = sessionMenuScroll,
                     ) {
                         if (!showAdvancedSettings) {
-                            val activeConnection =
-                                activeConnectionProfile(settingsState.profiles, settingsState.selectedProfileId)
-                            ChatOverflowMenuContent(
-                                activeConnectionName = connectionDisplayName(activeConnection, settingsState.baseUrl),
-                                profileLocked = profileLocked,
-                                onOpenConnectionSwitcher = {
-                                    showSessionMenu = false
-                                    showConnectionSwitcher = true
-                                },
-                                onOpenBotSettings =
-                                    dataScope?.let { scope ->
-                                        {
-                                            showSessionMenu = false
-                                            if (AuthManager.currentDataScope() == scope) {
-                                                val destination = BotSettingsKey(scope.inMemoryKey())
-                                                NavigationController.navigateTo(destination)
-                                            }
-                                        }
-                                    },
-                                onOpenAdvancedSettings = { showAdvancedSettings = true },
-                            )
+                            ChatOverflowMenuContent(onOpenAdvancedSettings = { showAdvancedSettings = true })
                             return@DropdownMenu
                         }
 
                         val exportShareTitle = stringResource(R.string.chat_export_share_chooser)
                         val exportFailedMessage = stringResource(R.string.chat_export_failed)
 
+                        val activeConnection =
+                            activeConnectionProfile(settingsState.profiles, settingsState.selectedProfileId)
                         ChatAdvancedSettingsMenuContent(
                             profileLocked = profileLocked,
+                            activeConnectionName = connectionDisplayName(activeConnection, settingsState.baseUrl),
+                            onOpenConnectionSwitcher = {
+                                showSessionMenu = false
+                                showConnectionSwitcher = true
+                            },
                             hasCurrentSession = state.currentSessionId != null,
                             isSearchActive = searchState.isActive,
                             isHistoricalTimeline = timelineState.isHistorical,

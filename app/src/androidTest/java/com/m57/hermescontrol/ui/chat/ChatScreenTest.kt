@@ -3,12 +3,15 @@ package com.m57.hermescontrol.ui.chat
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.core.content.ContextCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
+import androidx.test.platform.app.InstrumentationRegistry
+import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.ui.chat.fullbleed.TranscriptUiState
@@ -141,5 +144,14 @@ class ChatScreenTest {
 
         composeTestRule.onNodeWithTag("chat_input").assertIsDisplayed()
         composeTestRule.onNodeWithTag("send_button").assertIsDisplayed()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.grok_play)).assertDoesNotExist()
+        composeTestRule.onNodeWithTag("chat_bot_settings").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("chat_session_menu_button").performClick()
+        composeTestRule.onNodeWithTag("chat_menu_bot_settings").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("chat_menu_connection_switcher").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("chat_menu_advanced_settings").performClick()
+        composeTestRule.onNodeWithTag("chat_menu_advanced_back").assertIsDisplayed()
     }
 }
