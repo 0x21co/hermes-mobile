@@ -1,6 +1,8 @@
 package com.m57.hermescontrol.share
 
+import com.m57.hermescontrol.data.local.DataScope
 import com.m57.hermescontrol.data.model.Attachment
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,6 +19,11 @@ class ShareStagingTest {
     val tmp = TemporaryFolder()
 
     private val own = "com.m57.hermescontrol.fileprovider"
+
+    @After
+    fun clearInbox() {
+        ShareInbox.clear()
+    }
 
     @Test
     fun `accepts foreign content uris`() {
@@ -225,13 +232,45 @@ class ShareStagingTest {
     }
 
     @Test
-    fun `inbox accumulates and hands off exactly once`() {
-        ShareInbox.clear()
+    fun `only the chosen bot can consume incoming shares and only once`() {
+        val research = DataScope("gateway", "https://gateway.example", "research")
         ShareInbox.offer(IncomingShare())
         assertNull(ShareInbox.pending)
         ShareInbox.offer(IncomingShare(text = "a"))
         ShareInbox.offer(IncomingShare(text = "b"))
-        assertEquals("a\n\nb", ShareInbox.take()?.text)
-        assertNull(ShareInbox.take())
+        assertNull(ShareInbox.takeFor(research))
+        assertTrue(ShareInbox.addressTo(research))
+        assertNull(ShareInbox.takeFor(research.copy(activeProfileId = "default")))
+        assertNull(ShareInbox.takeFor(research.copy(inMemoryAuthGeneration = 1)))
+        assertEquals("a\n\nb", ShareInbox.takeFor(research)?.text)
+        assertNull(ShareInbox.takeFor(research))
+    }
+
+    @Test
+    fun `changing connections returns an undelivered share to the picker without mixing it with the old chat`() {
+        val original = DataScope("gateway", "https://gateway.example", "research")
+        val other = DataScope("other", "https://other.example", "research")
+        ShareInbox.offer(IncomingShare(text = "first"))
+        assertTrue(ShareInbox.addressTo(original))
+        ShareInbox.offer(IncomingShare(text = "second"))
+        assertFalse(ShareInbox.addressTo(other))
+
+        ShareInbox.releaseIfScopeChanged(other)
+        assertNull(ShareInbox.takeFor(original))
+        assertNull(ShareInbox.takeFor(other))
+        assertTrue(ShareInbox.addressTo(other))
+        assertEquals("first\n\nsecond", ShareInbox.takeFor(other)?.text)
+    }
+
+    @Test
+    fun `canceling bot selection keeps canceled content out of the next draft`() {
+        val scope = DataScope("gateway", "https://gateway.example", "research")
+        ShareInbox.offer(IncomingShare(text = "canceled"))
+        ShareInbox.discardPending()
+        assertFalse(ShareInbox.addressTo(scope))
+
+        ShareInbox.offer(IncomingShare(text = "next share"))
+        assertTrue(ShareInbox.addressTo(scope))
+        assertEquals("next share", ShareInbox.takeFor(scope)?.text)
     }
 }

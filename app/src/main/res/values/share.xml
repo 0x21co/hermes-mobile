@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="share_choose_bot">Choose a bot</string>
+    <string name="share_open_as_draft">Open the shared content as a draft in the bot’s chat.</string>
     <string name="share_attach_failed">Could not attach: %1$s</string>
 </resources>

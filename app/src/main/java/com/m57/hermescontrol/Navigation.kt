@@ -81,8 +81,10 @@ import com.m57.hermescontrol.data.ws.cronInboxRefreshes
 import com.m57.hermescontrol.data.ws.isInboxMethodUnsupported
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.profilelock.ProfileLockEnforcer
+import com.m57.hermescontrol.share.ShareInbox
 import com.m57.hermescontrol.shortcuts.LauncherShortcutNavigationEffect
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.ui.bots.ShareBotPickerEffect
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.DrawerGestureController
 import com.m57.hermescontrol.ui.common.ExpandedSidebarBreakpoint
@@ -458,7 +460,8 @@ fun MainNavigation(sessionId: String? = null) {
             }
         }
 
-        if (!BuildConfig.PLAY_DISTRIBUTION) {
+        ShareBotPickerEffect(hasToken)
+        if (!BuildConfig.PLAY_DISTRIBUTION && ShareInbox.pending == null && ShareInbox.destination == null) {
             WhatsNewNotice.release?.let { release ->
                 WhatsNewDialog(
                     tag = release.tagName,

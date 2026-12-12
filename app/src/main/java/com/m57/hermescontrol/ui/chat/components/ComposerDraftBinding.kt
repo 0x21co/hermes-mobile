@@ -5,7 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -36,6 +39,12 @@ internal class ComposerDraftBinding(
     private var observedText = ""
 
     val isRestored: Boolean get() = loaded
+    var isRestoreComplete by mutableStateOf(false)
+        private set
+
+    fun finishRestore() {
+        isRestoreComplete = true
+    }
 
     fun observeText() {
         val text = input.text.toString()
@@ -121,6 +130,7 @@ internal fun rememberPersistentComposerDraft(
             // Keep live input usable, but do not report the failed read as a restored draft.
             onFailure()
         }
+        binding.finishRestore()
         try {
             snapshotFlow { binding.input.text.toString() }.collectLatest {
                 // The separate observer tracks edits throughout loading and the debounce interval.
