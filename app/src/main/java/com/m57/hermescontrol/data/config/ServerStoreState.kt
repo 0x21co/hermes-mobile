@@ -33,6 +33,8 @@ data class ServerStoreState(
     // Two-finger pinch on the transcript steps through the same text-size
     // presets as Settings → Chat. Opt-in: off by default.
     val chatPinchZoomEnabled: Boolean = false,
+    // Short, firm vibration on taps such as back and the chat menu. On by default.
+    val hapticFeedbackEnabled: Boolean = true,
     val messageStatsEnabled: Boolean = false,
     val showUserMessageTokens: Boolean = true,
     val showAssistantMessageTokens: Boolean = true,

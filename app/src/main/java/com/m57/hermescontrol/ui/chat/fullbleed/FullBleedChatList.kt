@@ -107,6 +107,8 @@ fun FullBleedChatList(
     chatFontScale: Float = LocalChatFontScale.current,
     attentionKey: String? = null,
     onAttentionShown: () -> Unit = {},
+    /** Extra space above the first item, for controls that float over the list. */
+    topContentPadding: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val compactActivity = transcript.compactChatActivity
     val messages =
@@ -372,7 +374,7 @@ fun FullBleedChatList(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().nestedScroll(prefetchConnection),
-                    contentPadding = PaddingValues(vertical = 8.dp),
+                    contentPadding = PaddingValues(top = 8.dp + topContentPadding, bottom = 8.dp),
                 ) {
                     turns.forEach { turn ->
                         when (turn) {

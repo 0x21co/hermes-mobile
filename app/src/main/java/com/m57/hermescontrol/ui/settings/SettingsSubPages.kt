@@ -468,6 +468,8 @@ internal fun SettingsBehaviorPage(
                     onKeepConnectedInBackgroundChange = viewModel::onKeepConnectedInBackgroundChange,
                     restoreLastSession = state.restoreLastSession,
                     onRestoreLastSessionChange = viewModel::onRestoreLastSessionChange,
+                    hapticFeedbackEnabled = state.hapticFeedbackEnabled,
+                    onHapticFeedbackEnabledChange = viewModel::onHapticFeedbackEnabledChange,
                 )
             }
         }

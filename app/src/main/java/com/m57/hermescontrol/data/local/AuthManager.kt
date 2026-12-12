@@ -98,6 +98,9 @@ object AuthManager {
     private val _chatPinchZoomEnabledFlow = MutableStateFlow<Boolean>(false)
     val chatPinchZoomEnabledFlow: StateFlow<Boolean> = _chatPinchZoomEnabledFlow.asStateFlow()
 
+    private val _hapticFeedbackEnabledFlow = MutableStateFlow(true)
+    val hapticFeedbackEnabledFlow: StateFlow<Boolean> = _hapticFeedbackEnabledFlow.asStateFlow()
+
     private val _tokenFlow = MutableStateFlow<String?>(null)
     val tokenFlow: StateFlow<String?> = _tokenFlow.asStateFlow()
 
@@ -266,6 +269,7 @@ object AuthManager {
                         _customThemeFlow.value = state.customTheme
                         _chatFontScaleFlow.value = state.chatFontScale
                         _chatPinchZoomEnabledFlow.value = state.chatPinchZoomEnabled
+                        _hapticFeedbackEnabledFlow.value = state.hapticFeedbackEnabled
                         scope.launch {
                             store.stateFlow.collect { latest ->
                                 _themePreferenceFlow.value = latest.themePreference
@@ -274,6 +278,7 @@ object AuthManager {
                                 _customThemeFlow.value = latest.customTheme
                                 _chatFontScaleFlow.value = latest.chatFontScale
                                 _chatPinchZoomEnabledFlow.value = latest.chatPinchZoomEnabled
+                                _hapticFeedbackEnabledFlow.value = latest.hapticFeedbackEnabled
                                 syncCookieStoreForProfile(latest.selectedProfileId)
                             }
                         }
@@ -1152,6 +1157,14 @@ object AuthManager {
     fun setChatPinchZoomEnabled(enabled: Boolean) {
         serverStore.update { it.copy(chatPinchZoomEnabled = enabled) }
         _chatPinchZoomEnabledFlow.value = enabled
+    }
+
+    /** Whether taps such as back and the chat menu give a short vibration (Settings → General). */
+    fun isHapticFeedbackEnabled(): Boolean = serverStore.getLatestState().hapticFeedbackEnabled
+
+    fun setHapticFeedbackEnabled(enabled: Boolean) {
+        serverStore.update { it.copy(hapticFeedbackEnabled = enabled) }
+        _hapticFeedbackEnabledFlow.value = enabled
     }
 
     // ── In-app update check (issue #867) ─────────────────────────────────

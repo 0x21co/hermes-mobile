@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,9 +67,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -177,11 +180,12 @@ import com.m57.hermescontrol.ui.common.ActionProgressDialog
 import com.m57.hermescontrol.ui.common.AutoScrollingTitleText
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.CredentialWarningBanner
-import com.m57.hermescontrol.ui.common.HermesIconButton
+import com.m57.hermescontrol.ui.common.FloatingCircleButton
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.HermesUpdateConfirmationDialog
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.ReadableContentMaxWidth
+import com.m57.hermescontrol.ui.common.rememberHapticClick
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.model.components.ModelPickerDialog
 import com.m57.hermescontrol.ui.pet.ChatPetCompanion
@@ -776,6 +780,7 @@ fun ChatScreen(
             null
         }
     val agentName by AgentDisplayName.current.collectAsStateWithLifecycle()
+    val haptic = rememberHapticClick()
     // Shared by the bot name in the header and the overflow menu, so both open the same Bot Settings.
     val openBotSettings: (() -> Unit)? =
         dataScope?.takeUnless { profileLocked }?.let { scope ->
@@ -789,7 +794,8 @@ fun ChatScreen(
         HermesScaffold(
             showConnectionBanner = false,
             modifier = modifier,
-            pinTopBar = true,
+            // Floating controls like the Grok bot chat: content scrolls beneath them.
+            floatingTopBar = true,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // #1747: an untitled chat shows the active profile's agent name.
@@ -805,14 +811,20 @@ fun ChatScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                     }
-                    Box(modifier = Modifier.weight(1f)) {
+                    Box(modifier = Modifier.weight(1f, fill = false)) {
                         val botName = headerBot?.effectiveTitle ?: agentName
                         Column {
                             AutoScrollingTitleText(
                                 text = botName,
                                 modifier = Modifier.testTag("chat_bot_settings"),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                onClick = openBotSettings,
+                                onClick =
+                                    openBotSettings?.let { open ->
+                                        {
+                                            haptic()
+                                            open()
+                                        }
+                                    },
                                 onLongClickLabel = stringResource(R.string.chat_session_actions_open),
                                 onLongClick = if (savedSessionId == null) null else ({ showTitleActions = true }),
                             )
@@ -891,20 +903,24 @@ fun ChatScreen(
                 }
             },
             actions = {
-                HermesIconButton(
+                FloatingCircleButton(
                     imageVector = Icons.Filled.Add,
                     label = stringResource(R.string.content_desc_new_chat),
-                    onClick = { viewModel.createNewSession() },
+                    onClick = {
+                        haptic()
+                        viewModel.createNewSession()
+                    },
                 )
                 // Session actions overflow menu (issue #1091, #1886)
                 var showSessionMenu by remember(dataScope) { mutableStateOf(false) }
                 var showAdvancedSettings by remember(dataScope) { mutableStateOf(false) }
                 val sessionMenuScroll = key(showAdvancedSettings) { rememberScrollState() }
                 Box {
-                    HermesIconButton(
-                        imageVector = Icons.Filled.MoreVert,
+                    FloatingCircleButton(
+                        imageVector = Icons.Filled.MoreHoriz,
                         label = stringResource(R.string.content_desc_session_options),
                         onClick = {
+                            haptic()
                             settingsViewModel.refreshConnectionProfiles()
                             settingsViewModel.refreshKeepScreenAwake()
                             settingsViewModel.refreshKeepConnectedInBackground()
@@ -1018,7 +1034,7 @@ fun ChatScreen(
                     }
                 }
             },
-        ) { _ ->
+        ) { scaffoldPadding ->
             @Composable
             fun ChatComposerBar() {
                 ChatInputBar(
@@ -1087,83 +1103,89 @@ fun ChatScreen(
                         .wrapContentWidth(Alignment.CenterHorizontally)
                         .widthIn(max = ReadableContentMaxWidth),
             ) {
-                ChatConnectionBanner(
-                    connectionStatus = state.connectionStatus,
-                    onReconnect = viewModel::reconnect,
-                    onReloginClick = viewModel.relogin::open,
-                )
-
-                // Issue #942: compact glanceable progress strip while work is active.
-                // Bound to the same hydrated todos / subagentIndicators state.
-                // Auto-hides when all todos complete/cancel and no subagent is running.
-                val workActive =
-                    shouldShowProgressChip(state.todos, state.subagentIndicators, state.backgroundProcesses)
-                TaskProgressChip(
-                    visible = workActive,
-                    todos = state.todos,
-                    indicators = state.subagentIndicators,
-                    processes = state.backgroundProcesses,
-                    onClick = {
-                        showSubagentInspectionSheet = true
-                        scrollController.resumeFollowing()
-                    },
-                )
-
-                credentialWarning?.let { warning ->
-                    CredentialWarningBanner(
-                        warning = warning,
-                        onFix =
-                            {
-                                NavigationController.navigateTo(com.m57.hermescontrol.ProvidersScreen)
-                            }.takeUnless { profileLocked },
-                        onDismiss = { HermesWsClient.clearCredentialWarning() },
+                // Banners float under the top bar so the transcript can scroll beneath both.
+                val topBanners: @Composable ColumnScope.() -> Unit = {
+                    ChatConnectionBanner(
+                        connectionStatus = state.connectionStatus,
+                        onReconnect = viewModel::reconnect,
+                        onReloginClick = viewModel.relogin::open,
                     )
-                }
 
-                // Issue #890: launch update check — non-blocking banner when a
-                // newer release exists. Tapping "Update" opens the in-place dialog.
-                ChatAppUpdateSection()
-
-                AnimatedVisibility(
-                    visible = searchState.isActive,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
-                ) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        tonalElevation = 2.dp,
-                        border =
-                            BorderStroke(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
-                            ),
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            SearchBarRow(
-                                searchQuery = searchState.query,
-                                onQueryChange = { viewModel.setSearchQuery(it) },
-                                searchMatchCount = searchState.matchTotal,
-                                searchMatchCapped = searchState.matchCapped,
-                                currentMatchIndex = searchState.currentIndex,
-                                onNavigateUp = { viewModel.navigateSearchMatch(-1) },
-                                onNavigateDown = { viewModel.navigateSearchMatch(1) },
-                                onClose = { viewModel.clearSearch() },
-                            )
-                        }
-                    }
-                }
-
-                if (timelineState.isHistorical) {
-                    ChatHistoryWindowBanner(
-                        hasOlder = timelineState.historyHasOlder,
-                        hasNewer = timelineState.historyHasNewer,
-                        onReturnToLatest = {
-                            viewModel.returnToLatestMessages()
-                            scrollController.jumpToBottom()
+                    // Issue #942: compact glanceable progress strip while work is active.
+                    // Bound to the same hydrated todos / subagentIndicators state.
+                    // Auto-hides when all todos complete/cancel and no subagent is running.
+                    val workActive =
+                        shouldShowProgressChip(state.todos, state.subagentIndicators, state.backgroundProcesses)
+                    TaskProgressChip(
+                        visible = workActive,
+                        todos = state.todos,
+                        indicators = state.subagentIndicators,
+                        processes = state.backgroundProcesses,
+                        onClick = {
+                            showSubagentInspectionSheet = true
+                            scrollController.resumeFollowing()
                         },
                     )
+
+                    credentialWarning?.let { warning ->
+                        CredentialWarningBanner(
+                            warning = warning,
+                            onFix =
+                                {
+                                    NavigationController.navigateTo(com.m57.hermescontrol.ProvidersScreen)
+                                }.takeUnless { profileLocked },
+                            onDismiss = { HermesWsClient.clearCredentialWarning() },
+                        )
+                    }
+
+                    // Issue #890: launch update check — non-blocking banner when a
+                    // newer release exists. Tapping "Update" opens the in-place dialog.
+                    ChatAppUpdateSection()
+
+                    AnimatedVisibility(
+                        visible = searchState.isActive,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            tonalElevation = 2.dp,
+                            border =
+                                BorderStroke(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                                ),
+                        ) {
+                            Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                SearchBarRow(
+                                    searchQuery = searchState.query,
+                                    onQueryChange = { viewModel.setSearchQuery(it) },
+                                    searchMatchCount = searchState.matchTotal,
+                                    searchMatchCapped = searchState.matchCapped,
+                                    currentMatchIndex = searchState.currentIndex,
+                                    onNavigateUp = { viewModel.navigateSearchMatch(-1) },
+                                    onNavigateDown = { viewModel.navigateSearchMatch(1) },
+                                    onClose = { viewModel.clearSearch() },
+                                )
+                            }
+                        }
+                    }
+
+                    if (timelineState.isHistorical) {
+                        ChatHistoryWindowBanner(
+                            hasOlder = timelineState.historyHasOlder,
+                            hasNewer = timelineState.historyHasNewer,
+                            onReturnToLatest = {
+                                viewModel.returnToLatestMessages()
+                                scrollController.jumpToBottom()
+                            },
+                        )
+                    }
                 }
+                val floatingTop = scaffoldPadding.calculateTopPadding()
+                val density = LocalDensity.current
+                var topBannersHeight by remember { mutableStateOf(0.dp) }
 
                 // Pinch-to-zoom uses larger steps. Render the saved scale directly
                 // so finer values set by the slider carry through to the transcript.
@@ -1302,6 +1324,7 @@ fun ChatScreen(
                         // Pinch-to-zoom text scale: live value while pinching,
                         // persisted value otherwise.
                         chatFontScale = chatFontScale,
+                        topContentPadding = floatingTop + topBannersHeight,
                         replyErrorContent =
                             state.replyFailure?.takeUnless { timelineState.isHistorical }?.let { failure ->
                                 {
@@ -1421,6 +1444,17 @@ fun ChatScreen(
                                 null
                             },
                     )
+
+                    Column(
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(top = floatingTop)
+                                .onSizeChanged { topBannersHeight = with(density) { it.height.toDp() } },
+                    ) {
+                        topBanners()
+                    }
                 }
 
                 // Workspace: pickable until the first message, then a read-only badge (#1527).

@@ -35,10 +35,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import kotlinx.coroutines.CoroutineScope
@@ -150,6 +153,12 @@ fun HermesScaffold(
     onRefresh: (() -> Unit)? = null,
     isRefreshing: Boolean = false,
     pinTopBar: Boolean = false,
+    /**
+     * Draw the top bar as floating controls over the content (round back button, title
+     * pill, round actions) instead of an opaque bar. Content then reaches the top edge and
+     * receives the bar height as top padding, so lists can scroll underneath.
+     */
+    floatingTopBar: Boolean = false,
     /** Show the app-wide connection-lost banner (issue #1686). Chat opts out; it has its own. */
     showConnectionBanner: Boolean = true,
     snackbarHost: @Composable () -> Unit = {},
@@ -177,55 +186,70 @@ fun HermesScaffold(
                 ActionFeedbackSnackbarHost(feedbackHostState)
             },
             topBar = {
-                TopAppBar(
-                    title = title,
-                    navigationIcon = {
-                        when (val icon = navigationIcon) {
-                            is NavIcon.Back -> {
+                if (!floatingTopBar) {
+                    TopAppBar(
+                        title = title,
+                        navigationIcon = {
+                            when (val icon = navigationIcon) {
+                                is NavIcon.Back -> {
+                                    HermesIconButton(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        label = stringResource(R.string.content_desc_back),
+                                        onClick = icon.onBack,
+                                        modifier = Modifier.testTag("back_button"),
+                                    )
+                                }
+
+                                is NavIcon.Menu -> {
+                                    HermesIconButton(
+                                        imageVector = Icons.Filled.Menu,
+                                        label = stringResource(R.string.content_desc_open_drawer),
+                                        onClick = icon.onOpen,
+                                        modifier = Modifier.testTag("menu_button"),
+                                    )
+                                }
+
+                                null -> { /* no navigation icon */ }
+                            }
+                        },
+                        actions = {
+                            if (onRefresh != null) {
                                 HermesIconButton(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    label = stringResource(R.string.content_desc_back),
-                                    onClick = icon.onBack,
-                                    modifier = Modifier.testTag("back_button"),
+                                    imageVector = Icons.Filled.Refresh,
+                                    label = stringResource(R.string.content_desc_refresh),
+                                    onClick = onRefresh,
+                                    modifier = Modifier.testTag("refresh_button"),
                                 )
                             }
-
-                            is NavIcon.Menu -> {
-                                HermesIconButton(
-                                    imageVector = Icons.Filled.Menu,
-                                    label = stringResource(R.string.content_desc_open_drawer),
-                                    onClick = icon.onOpen,
-                                    modifier = Modifier.testTag("menu_button"),
-                                )
-                            }
-
-                            null -> { /* no navigation icon */ }
-                        }
-                    },
-                    actions = {
-                        if (onRefresh != null) {
-                            HermesIconButton(
-                                imageVector = Icons.Filled.Refresh,
-                                label = stringResource(R.string.content_desc_refresh),
-                                onClick = onRefresh,
-                                modifier = Modifier.testTag("refresh_button"),
-                            )
-                        }
-                        actions()
-                    },
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            titleContentColor = MaterialTheme.colorScheme.onSurface,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                            actionIconContentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    scrollBehavior = scrollBehavior,
-                )
+                            actions()
+                        },
+                        colors =
+                            TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                                actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
             },
             containerColor = MaterialTheme.colorScheme.background,
-        ) { paddingValues ->
+        ) { scaffoldPadding ->
             val layoutDirection = LocalLayoutDirection.current
+            val density = LocalDensity.current
+            var floatingBarHeight by remember { mutableStateOf(0.dp) }
+            val paddingValues =
+                if (floatingTopBar) {
+                    PaddingValues(
+                        start = scaffoldPadding.calculateStartPadding(layoutDirection),
+                        top = floatingBarHeight,
+                        end = scaffoldPadding.calculateEndPadding(layoutDirection),
+                        bottom = scaffoldPadding.calculateBottomPadding(),
+                    )
+                } else {
+                    scaffoldPadding
+                }
             val refreshContent: @Composable () -> Unit = {
                 Box(
                     modifier =
@@ -235,7 +259,7 @@ fun HermesScaffold(
                                 start = paddingValues.calculateStartPadding(layoutDirection),
                                 end = paddingValues.calculateEndPadding(layoutDirection),
                                 bottom = paddingValues.calculateBottomPadding(),
-                            ).dynamicTopBarPadding(scrollBehavior, paddingValues.calculateTopPadding()),
+                            ).dynamicTopBarPadding(scrollBehavior, scaffoldPadding.calculateTopPadding()),
                 ) {
                     Column {
                         if (showConnectionBanner) {
@@ -259,6 +283,18 @@ fun HermesScaffold(
                 }
             } else {
                 refreshContent()
+            }
+
+            if (floatingTopBar) {
+                FloatingTopBar(
+                    title = title,
+                    navigationIcon = navigationIcon,
+                    actions = actions,
+                    modifier =
+                        Modifier.onSizeChanged { size ->
+                            floatingBarHeight = with(density) { size.height.toDp() }
+                        },
+                )
             }
         }
     }

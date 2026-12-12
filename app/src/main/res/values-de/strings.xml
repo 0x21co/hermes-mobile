@@ -354,6 +354,8 @@
     <string name="settings_desc_auto_reconnect">Bei Verbindungsabbruch automatisch neu verbinden</string>
     <string name="settings_item_restore_session">Letzte Sitzung wiederherstellen</string>
     <string name="settings_desc_restore_session">Beim Start die zuletzt verwendete Chat-Sitzung wieder öffnen</string>
+    <string name="settings_haptic_feedback_title">Haptisches Feedback</string>
+    <string name="settings_haptic_feedback_desc">Kurzes Vibrieren beim Tippen auf Zurück, auf das Chat-Menü oder auf den Bot</string>
     <string name="settings_sec_appearance">Darstellung</string>
     <string name="settings_item_theme">Design</string>
     <string name="settings_sec_chat">Chat</string>

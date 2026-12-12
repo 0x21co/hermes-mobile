@@ -46,6 +46,7 @@ data class SettingsUiState(
     val typingEffectDelayMs: Int = 30,
     val chatFontScale: Float = 1.0f,
     val chatPinchZoomEnabled: Boolean = false,
+    val hapticFeedbackEnabled: Boolean = true,
     val messageStatsEnabled: Boolean = false,
     val showUserMessageTokens: Boolean = true,
     val showAssistantMessageTokens: Boolean = true,
@@ -103,6 +104,7 @@ class SettingsViewModel(
         val typingEffectDelayMs = AuthManager.getTypingEffectDelayMs()
         val chatFontScale = AuthManager.getChatFontScale()
         val chatPinchZoomEnabled = AuthManager.isChatPinchZoomEnabled()
+        val hapticFeedbackEnabled = AuthManager.isHapticFeedbackEnabled()
         val messageStatsEnabled = AuthManager.isMessageStatsEnabled()
         val showUserMessageTokens = AuthManager.isUserMessageTokensEnabled()
         val showAssistantMessageTokens = AuthManager.isAssistantMessageTokensEnabled()
@@ -137,6 +139,7 @@ class SettingsViewModel(
                 typingEffectDelayMs = typingEffectDelayMs,
                 chatFontScale = chatFontScale,
                 chatPinchZoomEnabled = chatPinchZoomEnabled,
+                hapticFeedbackEnabled = hapticFeedbackEnabled,
                 messageStatsEnabled = messageStatsEnabled,
                 showUserMessageTokens = showUserMessageTokens,
                 showAssistantMessageTokens = showAssistantMessageTokens,
@@ -378,6 +381,11 @@ class SettingsViewModel(
     fun onChatPinchZoomEnabledChange(enabled: Boolean) {
         _uiState.update { it.copy(chatPinchZoomEnabled = enabled, isSaved = false) }
         AuthManager.setChatPinchZoomEnabled(enabled)
+    }
+
+    fun onHapticFeedbackEnabledChange(enabled: Boolean) {
+        _uiState.update { it.copy(hapticFeedbackEnabled = enabled, isSaved = false) }
+        AuthManager.setHapticFeedbackEnabled(enabled)
     }
 
     fun onMessageStatsEnabledChange(enabled: Boolean) {

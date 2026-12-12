@@ -48,6 +48,8 @@ internal fun BehaviorSection(
     onKeepConnectedInBackgroundChange: (Boolean) -> Unit,
     restoreLastSession: Boolean,
     onRestoreLastSessionChange: (Boolean) -> Unit,
+    hapticFeedbackEnabled: Boolean = true,
+    onHapticFeedbackEnabledChange: (Boolean) -> Unit = {},
 ) {
     val keepAwakeLabel = stringResource(R.string.settings_keep_screen_awake_title)
     Column(
@@ -60,7 +62,7 @@ internal fun BehaviorSection(
             checked = keepScreenAwake,
             onCheckedChange = onKeepScreenAwakeChange,
             index = 0,
-            count = 4,
+            count = 5,
             switchContentDescription = keepAwakeLabel,
         )
         SettingsSegmentedSwitchItem(
@@ -69,7 +71,7 @@ internal fun BehaviorSection(
             checked = autoReconnect,
             onCheckedChange = onAutoReconnectChange,
             index = 1,
-            count = 4,
+            count = 5,
         )
         SettingsSegmentedSwitchItem(
             title = stringResource(R.string.settings_keep_connected_in_background_title),
@@ -77,7 +79,7 @@ internal fun BehaviorSection(
             checked = keepConnectedInBackground,
             onCheckedChange = onKeepConnectedInBackgroundChange,
             index = 2,
-            count = 4,
+            count = 5,
         )
         SettingsSegmentedSwitchItem(
             title = stringResource(R.string.settings_item_restore_session),
@@ -85,7 +87,15 @@ internal fun BehaviorSection(
             checked = restoreLastSession,
             onCheckedChange = onRestoreLastSessionChange,
             index = 3,
-            count = 4,
+            count = 5,
+        )
+        SettingsSegmentedSwitchItem(
+            title = stringResource(R.string.settings_haptic_feedback_title),
+            subtitle = stringResource(R.string.settings_haptic_feedback_desc),
+            checked = hapticFeedbackEnabled,
+            onCheckedChange = onHapticFeedbackEnabledChange,
+            index = 4,
+            count = 5,
         )
     }
 }

@@ -83,6 +83,7 @@ class SettingsViewModelTest {
         every { AuthManager.getTypingEffectDelayMs() } returns 30
         every { AuthManager.getChatFontScale() } returns 1.0f
         every { AuthManager.isChatPinchZoomEnabled() } returns false
+        every { AuthManager.isHapticFeedbackEnabled() } returns true
         every { AuthManager.isMessageStatsEnabled() } returns false
         every { AuthManager.isUserMessageTokensEnabled() } returns true
         every { AuthManager.isAssistantMessageTokensEnabled() } returns true
