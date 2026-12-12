@@ -532,7 +532,7 @@ fun ChatInputBar(
                         reasoningWireLevel = reasoningWireLevel,
                         pendingReasoningLevel = pendingReasoningLevel,
                         isSessionReady = isSessionReady,
-                        hideModel = grokBar,
+                        showVoiceCall = grokBar,
                     )
 
                     AttachmentTray(

@@ -16,7 +16,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -158,7 +157,6 @@ import com.m57.hermescontrol.ui.chat.components.TaskProgressChip
 import com.m57.hermescontrol.ui.chat.components.activeConnectionProfile
 import com.m57.hermescontrol.ui.chat.components.appendSharedComposerDraft
 import com.m57.hermescontrol.ui.chat.components.appendSpeechComposerDraft
-import com.m57.hermescontrol.ui.chat.components.composerModelLabel
 import com.m57.hermescontrol.ui.chat.components.connectionDisplayName
 import com.m57.hermescontrol.ui.chat.components.dictationTargetKey
 import com.m57.hermescontrol.ui.chat.components.pinchToChatFontScale
@@ -827,29 +825,8 @@ fun ChatScreen(
                             onArchived = viewModel::onChatArchived,
                         )
                     }
-                    // Model label (spec point 10): small, tappable, opens the in-session
-                    // model picker without leaving the chat (issue #589).
-                    val headerModelLabel =
-                        state.currentSessionModel?.takeIf { it.isNotBlank() }?.let { model ->
-                            composerModelLabel(model, showProvider = state.showModelProvider)
-                        }
-                    if (headerModelLabel != null) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.widthIn(max = 84.dp).clickable(onClick = viewModel::openModelPicker),
-                        ) {
-                            Text(
-                                text = headerModelLabel,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+                    // The model picker lives in the composer toolbar, between the
+                    // attach (+) and voice-call buttons (issue #589).
                     // Connection status dot — red when offline, hidden when connected
                     if (!state.isConnected) {
                         Spacer(modifier = Modifier.width(8.dp))
