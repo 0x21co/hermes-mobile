@@ -86,10 +86,15 @@ class ComposerInteractionTest {
     }
 
     @Test
-    fun narrowLargeTextKeepsModelReadableAndActionsReachableInRtl() {
+    fun narrowLargeTextKeepsModelInlineAndActionsReachableInRtl() {
         setComposer(composerWidth = 320.dp, fontScale = 1.5f, layoutDirection = LayoutDirection.Rtl)
         composeTestRule.onNodeWithTag("chat_input").performTextInput("next")
-        composeTestRule.onNodeWithTag("model_chip").assertWidthIsAtLeast(72.dp).assertHeightIsAtLeast(48.dp)
+        // The pill never moves to a row of its own: it stays beside the attach button.
+        val attach = composeTestRule.onNodeWithTag("attachment_button").getUnclippedBoundsInRoot()
+        val reasoning = composeTestRule.onNodeWithTag("reasoning_chip").getUnclippedBoundsInRoot()
+        check(reasoning.top < attach.bottom && reasoning.bottom > attach.top) {
+            "reasoning chip left the attach row: reasoning=$reasoning attach=$attach"
+        }
         composeTestRule.onNodeWithTag("reasoning_chip").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         composeTestRule.onNodeWithTag("send_button").assertWidthIsAtLeast(48.dp).performClick()
         assertEquals(1, sends)

@@ -16,11 +16,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -89,8 +87,9 @@ import com.m57.hermescontrol.ui.common.ExpressiveSwitch as Switch
  *
  * Layout: [+ attach] [model · reasoning pill ──free space──] [voice call]? [mic] [action]
  *
- * The voice-call button appears only when [showVoiceCall] is true. On narrow
- * screens or large font scales the model pill moves to its own row above.
+ * The voice-call button appears only when [showVoiceCall] is true. The pill always stays
+ * in this row: when space is short the model name is clipped (swipe to read it) while the
+ * reasoning level and its menu stay fully visible.
  *
  * All controls are flat and borderless; hierarchy comes from fill brightness.
  * The pill shows the model and the reasoning level side by side — tapping the
@@ -499,18 +498,8 @@ fun ComposerToolbar(
         }
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth().testTag("composer_toolbar")) {
-        // Use the worst-case action count so starting a draft/recording never
-        // moves the gesture owner between rows. Only width/font changes adapt.
-        // The optional voice-call button takes one more control slot plus its gap.
-        val voiceCallWidth = if (showVoiceCall) ControlSize + 8.dp else 0.dp
-        val separateModelRow = maxWidth < 192.dp + voiceCallWidth + 136.dp * LocalDensity.current.fontScale
+    Box(modifier = modifier.fillMaxWidth().testTag("composer_toolbar")) {
         Column {
-            if (separateModelRow) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 6.dp)) {
-                    modelControl()
-                }
-            }
             Row(
                 modifier =
                     Modifier
@@ -533,11 +522,7 @@ fun ComposerToolbar(
                     )
                 }
 
-                if (!separateModelRow) {
-                    Box(Modifier.weight(1f)) { modelControl() }
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
+                Box(Modifier.weight(1f)) { modelControl() }
 
                 if (showVoiceCall) {
                     FilledIconButton(
