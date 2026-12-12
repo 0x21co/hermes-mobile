@@ -8,6 +8,26 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+abstract class GenerateLauncherShortcuts : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val template: RegularFileProperty
+
+    @get:Input
+    abstract val targetPackage: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val xml = template.get().asFile.readText().replace("@APPLICATION_ID@", targetPackage.get())
+        val outputFile = outputDirectory.file("xml/shortcuts.xml").get().asFile
+        outputFile.parentFile.mkdirs()
+        outputFile.writeText(xml)
+    }
+}
+
 val forkApplicationId = "co.hermes0x21.mobile"
 val installOverRelease = providers.gradleProperty("installOverRelease").orNull == "true"
 val playDistribution = providers.gradleProperty("playDistribution").map(String::toBooleanStrict).orElse(false).get()
@@ -35,7 +55,6 @@ android {
     buildToolsVersion = "37.0.0"
     defaultConfig {
         applicationId = forkApplicationId
-        resValue("string", "shortcut_target_package", forkApplicationId)
         minSdk = 26
         // uses-sdk targetSdkVersion is an integer API level. A minor SDK cannot be targeted.
         targetSdk = 37
@@ -71,7 +90,6 @@ android {
         debug {
             if (!installOverRelease) {
                 applicationIdSuffix = ".dev"
-                resValue("string", "shortcut_target_package", "$forkApplicationId.dev")
                 versionNameSuffix = "-dev"
             }
         }
@@ -113,6 +131,20 @@ android {
             pickFirsts += "META-INF/NOTICE"
             pickFirsts += "META-INF/NOTICE.md"
         }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        // Android parses the shortcut intent component from literal XML attributes.
+        val taskName = "generate${variant.name.replaceFirstChar(Char::uppercaseChar)}LauncherShortcuts"
+        val shortcuts =
+            tasks.register<GenerateLauncherShortcuts>(taskName) {
+                template.set(layout.projectDirectory.file("src/main/shortcuts.xml"))
+                targetPackage.set(variant.applicationId)
+                outputDirectory.set(layout.buildDirectory.dir("generated/launcherShortcuts/${variant.name}"))
+            }
+        variant.sources.res?.addGeneratedSourceDirectory(shortcuts, GenerateLauncherShortcuts::outputDirectory)
     }
 }
 
