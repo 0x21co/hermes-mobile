@@ -74,6 +74,7 @@ fun MemoryScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: MemoryViewModel = viewModel { MemoryViewModel() },
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -110,7 +111,8 @@ fun MemoryScreen(
 
     HermesScaffold(
         title = { Text(stringResource(R.string.screen_memory)) },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        navigationIcon = onBack?.let { NavIcon.Back(it) } ?: onOpenDrawer?.let { NavIcon.Menu(it) },
+        drawerGesturesEnabled = onBack == null,
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.load(forceRefresh = true) },
         modifier = modifier,

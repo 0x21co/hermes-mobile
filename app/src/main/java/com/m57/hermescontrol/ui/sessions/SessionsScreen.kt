@@ -210,6 +210,7 @@ fun SessionsScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: SessionsViewModel = viewModel { SessionsViewModel() },
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val spacing = LocalSpacing.current
@@ -496,7 +497,8 @@ fun SessionsScreen(
                 onDismiss = viewModel::dismissHistoryFeedback,
             )
         },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        navigationIcon = onBack?.let { NavIcon.Back(it) } ?: onOpenDrawer?.let { NavIcon.Menu(it) },
+        drawerGesturesEnabled = onBack == null,
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.loadSessions(forceRefresh = true) },
         actions = {

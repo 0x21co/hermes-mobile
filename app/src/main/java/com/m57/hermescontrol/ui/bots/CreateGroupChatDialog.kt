@@ -37,9 +37,11 @@ fun CreateGroupChatDialog(
     availableBots: List<ProfileInfo>,
     onDismiss: () -> Unit,
     onCreateGroup: (groupName: String, selectedBotNames: List<String>) -> Unit,
+    initialBot: String? = null,
+    existingGroupNames: List<String> = emptyList(),
 ) {
     var groupName by remember { mutableStateOf("") }
-    var selectedBots by remember { mutableStateOf(setOf<String>()) }
+    var selectedBots by remember(initialBot) { mutableStateOf(setOfNotNull(initialBot)) }
 
     val defaultPlaceholder =
         if (selectedBots.isNotEmpty()) {
@@ -48,8 +50,9 @@ fun CreateGroupChatDialog(
             stringResource(R.string.bots_create_group_name_placeholder)
         }
 
-    val effectiveName = groupName.ifBlank { selectedBots.joinToString(", ") }
-    val isValid = selectedBots.size >= 2 && effectiveName.isNotBlank()
+    val effectiveName = groupName.trim().ifBlank { selectedBots.joinToString(", ") }
+    val duplicateName = existingGroupNames.any { it.equals(effectiveName, ignoreCase = true) }
+    val isValid = selectedBots.size >= 2 && effectiveName.isNotBlank() && !duplicateName
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -68,6 +71,13 @@ fun CreateGroupChatDialog(
                     label = { Text(stringResource(R.string.bots_create_group_name_label)) },
                     placeholder = { Text(defaultPlaceholder) },
                     singleLine = true,
+                    isError = duplicateName,
+                    supportingText =
+                        if (duplicateName) {
+                            { Text(stringResource(R.string.group_name_exists)) }
+                        } else {
+                            null
+                        },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -93,7 +103,7 @@ fun CreateGroupChatDialog(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .clickable(enabled = bot.name != initialBot) {
                                         selectedBots =
                                             if (isChecked) {
                                                 selectedBots - bot.name
@@ -105,6 +115,7 @@ fun CreateGroupChatDialog(
                         ) {
                             Checkbox(
                                 checked = isChecked,
+                                enabled = bot.name != initialBot,
                                 onCheckedChange = { checked ->
                                     selectedBots =
                                         if (checked) {

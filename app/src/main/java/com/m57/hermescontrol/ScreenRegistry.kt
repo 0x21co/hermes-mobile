@@ -88,37 +88,37 @@ object ScreenRegistry {
                 ChatScreen,
                 R.string.screen_chat,
                 Icons.AutoMirrored.Filled.Chat,
-                DrawerSection.CONVERSE,
+                null,
             ) { sessionId, openDrawer -> ChatScreenContent(onOpenDrawer = openDrawer, sessionId = sessionId) },
             ScreenDefinition(
                 HistoryScreen,
                 R.string.screen_history,
                 Icons.Filled.History,
-                DrawerSection.CONVERSE,
+                null,
             ) { sessionId, openDrawer -> HistoryScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 ProjectsScreen,
                 R.string.screen_projects,
                 Icons.Filled.Workspaces,
-                DrawerSection.CONVERSE,
+                null,
             ) { sessionId, openDrawer -> ProjectsScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 ProfilesScreen,
                 R.string.screen_profiles,
                 Icons.Filled.AccountCircle,
-                DrawerSection.CONVERSE,
+                null,
             ) { sessionId, openDrawer -> ProfilesScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 BotsScreen,
                 R.string.screen_bots,
                 Icons.Filled.SmartToy,
-                DrawerSection.CONVERSE,
+                null,
             ) { sessionId, openDrawer -> BotsScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 CronJobsScreen,
                 R.string.screen_cron,
                 Icons.Filled.Schedule,
-                DrawerSection.AUTOMATE,
+                null,
             ) { sessionId, openDrawer -> CronJobsScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 CronInboxScreen,
@@ -130,7 +130,7 @@ object ScreenRegistry {
                 WebhooksScreen,
                 R.string.screen_webhooks,
                 Icons.Filled.Webhook,
-                DrawerSection.AUTOMATE,
+                null,
             ) { sessionId, openDrawer -> WebhooksScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 KanbanScreen,
@@ -142,13 +142,13 @@ object ScreenRegistry {
                 SkillsScreen,
                 R.string.screen_skills,
                 Icons.Filled.Inventory2,
-                DrawerSection.CONFIGURE,
+                null,
             ) { sessionId, openDrawer -> SkillsScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 ToolsetsScreen,
                 R.string.screen_toolsets,
                 Icons.Filled.Build,
-                DrawerSection.CONFIGURE,
+                null,
             ) { sessionId, openDrawer -> ToolsetsScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 PluginsScreen,
@@ -172,7 +172,7 @@ object ScreenRegistry {
                 MemoryScreen,
                 R.string.screen_memory,
                 NeurologyIcon,
-                DrawerSection.CONFIGURE,
+                null,
             ) { sessionId, openDrawer -> MemoryScreenContent(onOpenDrawer = openDrawer) },
             ScreenDefinition(
                 ModelScreen,
@@ -232,7 +232,7 @@ object ScreenRegistry {
                 AnalyticsScreen,
                 R.string.screen_analytics,
                 Icons.Filled.BarChart,
-                DrawerSection.INSPECT,
+                null,
             ) { sessionId, openDrawer -> AnalyticsScreenContent(onOpenDrawer = openDrawer) },
             if (BuildConfig.PLAY_DISTRIBUTION) {
                 null

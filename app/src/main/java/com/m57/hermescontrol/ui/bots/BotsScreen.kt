@@ -100,8 +100,6 @@ fun BotsScreen(
     var showCreateDialog by remember(state.connectionOwner) { mutableStateOf(false) }
     var showCreateGroupDialog by remember { mutableStateOf(false) }
     var editingBot by remember(state.connectionOwner, state.iconInstallId) { mutableStateOf<ProfileInfo?>(null) }
-    var showIconPicker by remember(state.connectionOwner, state.iconInstallId) { mutableStateOf(false) }
-    var modelEditingBot by remember { mutableStateOf<ProfileInfo?>(null) }
     var disbandingGroup by remember { mutableStateOf<GroupInfo?>(null) }
     val scope = rememberCoroutineScope()
     val openError = stringResource(R.string.bots_open_profile_failed)
@@ -120,103 +118,15 @@ fun BotsScreen(
     }
 
     disbandingGroup?.let { group ->
-        AlertDialog(
-            onDismissRequest = { disbandingGroup = null },
-            title = {
-                Text(
-                    text = stringResource(R.string.bots_group_disband_confirm_title, group.name),
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-            text = {
-                Text(stringResource(R.string.bots_group_disband_confirm_msg))
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.disbandGroupChat(group.name) {
-                            disbandingGroup = null
-                        }
-                    },
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
-                ) {
-                    Text(stringResource(R.string.bots_group_disband))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { disbandingGroup = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        DisbandGroupDialog(
+            group = group,
+            onDismiss = { disbandingGroup = null },
+            onConfirm = { viewModel.disbandGroupChat(group.name) { disbandingGroup = null } },
         )
     }
 
     editingBot?.let { original ->
-        val bot = findIconProfile(original, state.profiles) ?: original
-        EditBotBottomSheet(
-            bot = bot,
-            state = state,
-            onChangeIcon = {
-                viewModel.clearEditIconError()
-                showIconPicker = true
-            },
-            onDismiss = { editingBot = null },
-            onSave = { title, description, shape, color, imageUrl ->
-                viewModel.updateBotMeta(bot.name, title, description, shape, color, imageUrl) {
-                    editingBot = null
-                }
-            },
-            onDelete = {
-                viewModel.deleteBot(bot.name) {
-                    editingBot = null
-                }
-            },
-            onEditModel = {
-                viewModel.loadModelOptions()
-                modelEditingBot = bot
-            },
-            petPickerState = petPickerState,
-            onLoadPetOptions = viewModel::loadPetAvatarOptions,
-            onRequestPetThumb = viewModel::loadPetAvatarThumb,
-            onPickPet = { pet, onPicked ->
-                viewModel.pickPetAvatar(pet.slug, pet.spritesheetUrl, onPicked)
-            },
-        )
-    }
-
-    if (showIconPicker) {
-        editingBot?.let { original ->
-            val bot = findIconProfile(original, state.profiles) ?: original
-            BotIconPickerDialog(
-                state = state,
-                ownName = bot.name,
-                selected = state.iconFor(bot.name),
-                onSelect = { icon ->
-                    if (icon != null) viewModel.changeBotIcon(bot, icon) { showIconPicker = false }
-                },
-                onDismiss = { showIconPicker = false },
-            )
-        }
-    }
-
-    modelEditingBot?.let { bot ->
-        ModelPickerDialog(
-            providers = state.modelProviders,
-            title = stringResource(R.string.bots_model_label),
-            isLoading = state.isLoadingModelOptions && state.modelProviders.isEmpty(),
-            pinnedModels = state.modelPickerPinned,
-            onPinToggle = viewModel::togglePinModel,
-            onSelect = { provider, model ->
-                viewModel.updateBotModel(bot.name, provider, model) {
-                    modelEditingBot = null
-                }
-            },
-            onDismiss = { modelEditingBot = null },
-        )
+        BotEditorDialogs(original, viewModel, onDismiss = { editingBot = null })
     }
 
     if (showCreateDialog) {
@@ -556,6 +466,77 @@ fun BotsScreen(
 }
 
 @Composable
+internal fun BotEditorDialogs(
+    original: ProfileInfo,
+    viewModel: BotsViewModel,
+    onDismiss: () -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val petPickerState by viewModel.petPickerState.collectAsStateWithLifecycle()
+    val bot = findIconProfile(original, state.profiles) ?: original
+    var showIconPicker by remember(original.name) { mutableStateOf(false) }
+    var modelEditingBot by remember(original.name) { mutableStateOf<ProfileInfo?>(null) }
+
+    EditBotBottomSheet(
+        bot = bot,
+        state = state,
+        onChangeIcon = {
+            viewModel.clearEditIconError()
+            showIconPicker = true
+        },
+        onDismiss = { onDismiss() },
+        onSave = { title, description, shape, color, imageUrl ->
+            viewModel.updateBotMeta(bot.name, title, description, shape, color, imageUrl) {
+                onDismiss()
+            }
+        },
+        onDelete = {
+            viewModel.deleteBot(bot.name) {
+                onDismiss()
+            }
+        },
+        onEditModel = {
+            viewModel.loadModelOptions()
+            modelEditingBot = bot
+        },
+        petPickerState = petPickerState,
+        onLoadPetOptions = viewModel::loadPetAvatarOptions,
+        onRequestPetThumb = viewModel::loadPetAvatarThumb,
+        onPickPet = { pet, onPicked ->
+            viewModel.pickPetAvatar(pet.slug, pet.spritesheetUrl, onPicked)
+        },
+    )
+
+    if (showIconPicker) {
+        BotIconPickerDialog(
+            state = state,
+            ownName = bot.name,
+            selected = state.iconFor(bot.name),
+            onSelect = { icon ->
+                if (icon != null) viewModel.changeBotIcon(bot, icon) { showIconPicker = false }
+            },
+            onDismiss = { showIconPicker = false },
+        )
+    }
+
+    modelEditingBot?.let { target ->
+        ModelPickerDialog(
+            providers = state.modelProviders,
+            title = stringResource(R.string.bots_model_label),
+            isLoading = state.isLoadingModelOptions && state.modelProviders.isEmpty(),
+            pinnedModels = state.modelPickerPinned,
+            onPinToggle = viewModel::togglePinModel,
+            onSelect = { provider, model ->
+                viewModel.updateBotModel(target.name, provider, model) {
+                    modelEditingBot = null
+                }
+            },
+            onDismiss = { modelEditingBot = null },
+        )
+    }
+}
+
+@Composable
 internal fun BotCard(
     profile: ProfileInfo,
     isActiveProfile: Boolean,
@@ -680,7 +661,44 @@ internal fun BotCard(
 }
 
 @Composable
-private fun GroupCard(
+internal fun DisbandGroupDialog(
+    group: GroupInfo,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.bots_group_disband_confirm_title, group.name),
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Text(stringResource(R.string.bots_group_disband_confirm_msg))
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+            ) {
+                Text(stringResource(R.string.bots_group_disband))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+internal fun GroupCard(
     group: GroupInfo,
     onClick: () -> Unit,
     onDisbandClick: () -> Unit,

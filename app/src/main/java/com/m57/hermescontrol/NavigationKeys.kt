@@ -35,14 +35,29 @@ import kotlinx.serialization.Serializable
 internal enum class BotSettingsPage {
     OVERVIEW,
     CHATS,
+    PROFILE,
+    HISTORY,
+    GROUPS,
+    AUTOMATION,
     ROUTINES,
+    WEBHOOKS,
+    CAPABILITIES,
     SKILLS,
+    TOOLSETS,
+    KNOWLEDGE,
+    MEMORY,
+    PROJECTS,
+    ANALYTICS,
 }
 
 @Serializable
 internal data class BotSettingsKey(
     val scopeKey: String,
     val page: BotSettingsPage = BotSettingsPage.OVERVIEW,
+) : NavKey
+
+@Serializable internal data class GroupListKey(
+    val scopeKey: String,
 ) : NavKey
 
 @Serializable data object HostedRoomsKey : NavKey

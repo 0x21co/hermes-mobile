@@ -90,9 +90,19 @@ fun ProfilesScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: ProfilesViewModel = viewModel { ProfilesViewModel() },
+    onBack: (() -> Unit)? = null,
+    profileName: String? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
+    val visibleProfiles =
+        if (profileName ==
+            null
+        ) {
+            state.displayProfiles
+        } else {
+            state.profiles.filter { it.name == profileName }
+        }
 
     var soulEditProfileName by remember { mutableStateOf<String?>(null) }
     var modelEditProfileName by remember { mutableStateOf<String?>(null) }
@@ -159,7 +169,7 @@ fun ProfilesScreen(
                 if (isBuildingProfile) {
                     "Create Profile"
                 } else {
-                    stringResource(R.string.screen_profiles)
+                    stringResource(if (profileName == null) R.string.screen_profiles else R.string.bot_settings_profile)
                 },
             )
         },
@@ -167,8 +177,9 @@ fun ProfilesScreen(
             if (isBuildingProfile) {
                 NavIcon.Back { isBuildingProfile = false }
             } else {
-                onOpenDrawer?.let { NavIcon.Menu(it) }
+                onBack?.let { NavIcon.Back(it) } ?: onOpenDrawer?.let { NavIcon.Menu(it) }
             },
+        drawerGesturesEnabled = onBack == null,
         isRefreshing = if (isBuildingProfile) false else state.isLoading,
         onRefresh =
             if (isBuildingProfile) {
@@ -177,7 +188,7 @@ fun ProfilesScreen(
                 { viewModel.loadProfiles(forceRefresh = true) }
             },
         actions = {
-            if (!isBuildingProfile) {
+            if (!isBuildingProfile && profileName == null) {
                 if (state.hasHiddenProfiles) {
                     HermesIconButton(
                         imageVector =
@@ -228,7 +239,7 @@ fun ProfilesScreen(
                     )
                 }
 
-                state.profiles.isEmpty() -> {
+                state.profiles.isEmpty() || (profileName != null && visibleProfiles.isEmpty()) -> {
                     EmptyState(
                         title = stringResource(R.string.profiles_empty_title),
                         subtitle = stringResource(R.string.profiles_empty_desc),
@@ -237,7 +248,7 @@ fun ProfilesScreen(
                     )
                 }
 
-                state.displayProfiles.isEmpty() -> {
+                visibleProfiles.isEmpty() -> {
                     EmptyState(
                         title = stringResource(R.string.profiles_empty_title),
                         subtitle = stringResource(R.string.profiles_all_hidden_desc),
@@ -267,13 +278,13 @@ fun ProfilesScreen(
                                 contentPadding = PaddingValues(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                if (state.sharedGatewayProfiles.isNotEmpty()) {
+                                if (profileName == null && state.sharedGatewayProfiles.isNotEmpty()) {
                                     item(key = "shared_gateway_summary") {
                                         SharedGatewaySummary(state.sharedGatewayProfiles)
                                     }
                                 }
 
-                                items(state.displayProfiles, key = { it.name }) { profile ->
+                                items(visibleProfiles, key = { it.name }) { profile ->
                                     val isActive = profile.name == state.activeProfileName
                                     val isProfileShared = profile.name in state.sharedGatewayProfiles
                                     Card(

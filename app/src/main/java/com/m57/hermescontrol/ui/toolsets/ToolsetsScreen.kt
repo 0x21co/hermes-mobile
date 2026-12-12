@@ -58,6 +58,7 @@ fun ToolsetsScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: ToolsetsViewModel = viewModel { ToolsetsViewModel() },
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
@@ -86,7 +87,8 @@ fun ToolsetsScreen(
 
     HermesScaffold(
         title = { Text(stringResource(R.string.screen_toolsets)) },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        navigationIcon = onBack?.let { NavIcon.Back(it) } ?: onOpenDrawer?.let { NavIcon.Menu(it) },
+        drawerGesturesEnabled = onBack == null,
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.loadToolsets(forceRefresh = true) },
     ) { paddingValues ->

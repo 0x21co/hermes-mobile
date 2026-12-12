@@ -72,6 +72,7 @@ fun WebhooksScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: WebhooksViewModel = viewModel { WebhooksViewModel() },
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
@@ -239,7 +240,8 @@ fun WebhooksScreen(
 
     HermesScaffold(
         title = { Text(stringResource(R.string.screen_webhooks)) },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        navigationIcon = onBack?.let { NavIcon.Back(it) } ?: onOpenDrawer?.let { NavIcon.Menu(it) },
+        drawerGesturesEnabled = onBack == null,
         isRefreshing = state.isLoading,
         onRefresh = { viewModel.loadWebhooks(forceRefresh = true) },
         actions = {

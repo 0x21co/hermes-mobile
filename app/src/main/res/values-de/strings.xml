@@ -96,6 +96,13 @@
     <!-- Screen Names -->
     <string name="screen_chat">Chat</string>
     <string name="screen_skills">Skills</string>
+    <string name="bot_settings_profile">Profil</string>
+    <string name="group_list_title">Gruppenchats</string>
+    <string name="bot_settings_automation">Routinen &amp; Webhooks</string>
+    <string name="bot_settings_capabilities">Skills &amp; Tools</string>
+    <string name="bot_settings_knowledge">Wissen</string>
+    <string name="bot_settings_usage">Nutzung</string>
+    <string name="group_name_exists">Eine Gruppe mit diesem Namen gibt es bereits.</string>
     <string name="bot_settings_title">Bot Settings</string>
     <string name="bot_settings_untitled_chat">Chat ohne Titel</string>
     <string name="bot_settings_chats">Chats</string>

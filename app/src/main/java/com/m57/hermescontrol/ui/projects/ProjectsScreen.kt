@@ -86,6 +86,7 @@ fun ProjectsScreen(
     modifier: Modifier = Modifier,
     onOpenDrawer: (() -> Unit)? = null,
     viewModel: ProjectsViewModel = viewModel { ProjectsViewModel() },
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
@@ -103,7 +104,8 @@ fun ProjectsScreen(
     HermesScaffold(
         modifier = modifier,
         title = { Text(stringResource(R.string.screen_projects)) },
-        navigationIcon = onOpenDrawer?.let { NavIcon.Menu(it) },
+        navigationIcon = onBack?.let { NavIcon.Back(it) } ?: onOpenDrawer?.let { NavIcon.Menu(it) },
+        drawerGesturesEnabled = onBack == null,
         isRefreshing = state.isLoading && state.projects.isNotEmpty(),
         onRefresh = viewModel::load,
         actions = {

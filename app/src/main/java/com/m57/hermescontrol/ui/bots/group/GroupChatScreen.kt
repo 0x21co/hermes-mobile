@@ -172,9 +172,12 @@ fun GroupChatScreen(
         )
     }
 
+    val groupSettingsLabel = stringResource(R.string.group_chat_action_settings)
     HermesScaffold(
         title = {
-            Column {
+            Column(
+                modifier = Modifier.clickable(onClickLabel = groupSettingsLabel) { showSettingsDialog = true },
+            ) {
                 Text(
                     text = state.groupName.ifBlank { groupName },
                     style = MaterialTheme.typography.titleMedium,
@@ -190,6 +193,7 @@ fun GroupChatScreen(
             }
         },
         navigationIcon = NavIcon.Back(onBack),
+        drawerGesturesEnabled = false,
         actions = {
             if (state.activeSpeaker != null) {
                 HermesIconButton(

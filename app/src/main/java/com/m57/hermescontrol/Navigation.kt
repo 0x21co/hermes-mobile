@@ -280,6 +280,11 @@ private fun appEntryProvider(
         )
     }
 
+    entry<GroupListKey> { key ->
+        com.m57.hermescontrol.ui.bots
+            .GroupListDestination(key)
+    }
+
     entry<HostedRoomsKey> {
         com.m57.hermescontrol.ui.bots.group.HostedRoomsScreen(
             onBack = { NavigationController.goBack() },
