@@ -90,6 +90,7 @@ import com.m57.hermescontrol.ExternalActivityLifecycleGuard
 import com.m57.hermescontrol.HistoryScreen
 import com.m57.hermescontrol.LogsScreen
 import com.m57.hermescontrol.NavigationController
+import com.m57.hermescontrol.PendingChatNavigation
 import com.m57.hermescontrol.PetScreen
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.SettingsConnection
@@ -682,6 +683,44 @@ fun ChatScreen(
             !timelineState.isOpen &&
             connectionOperationState.operation == null
 
+    var attentionJump by remember(dataScope) { mutableStateOf<PendingChatNavigation?>(null) }
+    val approvalUnavailable = stringResource(R.string.cron_inbox_attention_approval_unavailable)
+    LaunchedEffect(attentionJump) {
+        val request = attentionJump ?: return@LaunchedEffect
+        delay(15_000)
+        attentionJump = null
+        if (request.attention?.approvalId != null &&
+            request.scope == AuthManager.currentDataScope() &&
+            request.sessionId == viewModel.uiState.value.currentSessionId
+        ) {
+            scrollScope.launch { snackbarHostState.showSnackbar(approvalUnavailable) }
+        }
+    }
+    val attentionKey =
+        attentionJump
+            ?.takeIf {
+                it.scope == dataScope && it.sessionId == state.currentSessionId && state.isSessionReady &&
+                    !timelineState.isHistorical
+            }?.attention
+            ?.let { target ->
+                when {
+                    target.approvalId != null -> {
+                        displayedMessages
+                            .lastOrNull {
+                                it.approvalInfo?.requestId == target.approvalId
+                            }?.let { "sys-${it.id}" }
+                    }
+
+                    state.clarifyRequest != null -> {
+                        "clarify_bubble"
+                    }
+
+                    else -> {
+                        displayedMessages.lastOrNull { it.approvalInfo != null }?.let { "sys-${it.id}" }
+                    }
+                }
+            }
+
     // Lifecycle effects, permissions, session switching, auto-scroll, errors
     ChatLifecycleEffects(
         sessionId = sessionId,
@@ -706,6 +745,7 @@ fun ChatScreen(
         deferTileNavigation =
             state.isLoading || mediaLaunchers.isListening || state.isTranscribingVoiceNote,
         onClearDraft = { inputState.replaceComposerDraft("") },
+        onOpenAttention = { attentionJump = it },
     )
 
     val savedSessionId =
@@ -1275,6 +1315,8 @@ fun ChatScreen(
                         searchState = searchState,
                         listState = listState,
                         scrollController = scrollController,
+                        attentionKey = attentionKey,
+                        onAttentionShown = { attentionJump = null },
                         // Pinch-to-zoom text scale: live value while pinching,
                         // persisted value otherwise.
                         chatFontScale = chatFontScale,

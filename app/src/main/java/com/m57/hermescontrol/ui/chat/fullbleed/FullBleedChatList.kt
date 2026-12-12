@@ -52,6 +52,7 @@ import com.m57.hermescontrol.ui.chat.components.VaultSaveLoginCard
 import com.m57.hermescontrol.ui.chat.components.VaultUnlockCard
 import com.m57.hermescontrol.ui.chat.toolCallMilestones
 import com.m57.hermescontrol.ui.common.EmptyState
+import kotlinx.coroutines.flow.first
 import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
 
 private object FullBleedContentType {
@@ -104,6 +105,8 @@ fun FullBleedChatList(
     replyErrorContent: (@Composable () -> Unit)? = null,
     /** Live chat text scale (pinch-to-zoom overrides the persisted value). */
     chatFontScale: Float = LocalChatFontScale.current,
+    attentionKey: String? = null,
+    onAttentionShown: () -> Unit = {},
 ) {
     val compactActivity = transcript.compactChatActivity
     val messages =
@@ -342,6 +345,18 @@ fun FullBleedChatList(
             listState = listState,
             scrollController = scrollController,
         )
+
+        LaunchedEffect(attentionKey, turns, expandedToolGroupIds, tailItems.keys) {
+            if (attentionKey == null) return@LaunchedEffect
+            val keys = fullBleedItemKeys(turns, expandedToolGroupIds) + tailItems.keys
+            val index = keys.indexOf(attentionKey)
+            if (index >= 0) {
+                snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it >= keys.size }
+                scrollController.pauseFollowing()
+                listState.scrollToItem(index)
+                onAttentionShown()
+            }
+        }
 
         val currentDensity = LocalDensity.current
         val chatDensity =

@@ -93,6 +93,7 @@ import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.common.mostRecentBotSession
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
+import com.m57.hermescontrol.ui.cron.rememberInboxAttention
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -433,12 +434,20 @@ private fun CronInboxButton() {
     val dataScope by AuthManager.dataScopeFlow.collectAsStateWithLifecycle()
     val badgeState by CronInboxBadgeStore.state.collectAsStateWithLifecycle()
     val homeInbox by HomeCronInboxStore.state.collectAsStateWithLifecycle()
+    val attention = rememberInboxAttention(dataScope)
     val unreadCount =
         badgeState.unreadCountFor(dataScope) +
             homeInbox.otherProfilesUnread(dataScope?.connectionOwner(), dataScope?.activeProfileId)
     val unreadDescription =
         if (unreadCount > 0) {
             pluralStringResource(R.plurals.cron_inbox_unread_count, unreadCount, unreadCount)
+        } else {
+            null
+        }
+    val attentionCount = attention?.items?.size ?: 0
+    val attentionDescription =
+        if (attentionCount > 0) {
+            pluralStringResource(R.plurals.cron_inbox_attention_count, attentionCount, attentionCount)
         } else {
             null
         }
@@ -449,8 +458,10 @@ private fun CronInboxButton() {
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .clickable(role = Role.Button) { NavigationController.navigateTo(CronInboxScreen) }
-                .semantics { unreadDescription?.let { stateDescription = it } }
-                .testTag("home_cron_inbox"),
+                .semantics {
+                    val descriptions = listOfNotNull(attentionDescription, unreadDescription)
+                    if (descriptions.isNotEmpty()) stateDescription = descriptions.joinToString(". ")
+                }.testTag("home_cron_inbox"),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -458,7 +469,7 @@ private fun CronInboxButton() {
             contentDescription = stringResource(R.string.cron_inbox_title),
             tint = MaterialTheme.colorScheme.onSurface,
         )
-        if (unreadCount > 0) {
+        if (unreadCount > 0 || attentionCount > 0) {
             Badge(
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp).size(8.dp),
                 containerColor = GrokInboxUnread,

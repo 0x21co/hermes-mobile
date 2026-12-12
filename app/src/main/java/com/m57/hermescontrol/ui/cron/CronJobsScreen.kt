@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.cron
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,12 +41,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -67,10 +70,12 @@ import com.m57.hermescontrol.data.model.CronBlueprint
 import com.m57.hermescontrol.data.model.CronBlueprintField
 import com.m57.hermescontrol.data.model.CronJob
 import com.m57.hermescontrol.data.model.DeliveryTarget
+import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.session.ProfileSwitchCoordinator
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.HomeCronInboxStore
+import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.theme.LocalSpacing
 import com.m57.hermescontrol.ui.bots.connectionOwner
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -178,6 +183,13 @@ fun CronJobsScreen(
 
     val hasTabs = !inboxOnly && onBack == null
     val showingInbox = inboxOnly || (hasTabs && state.inboxSupported && state.activeSection == CronSection.INBOX)
+    val connectionOwner = dataScope?.connectionOwner()
+    var attentionRefresh by remember { mutableIntStateOf(0) }
+    val attention = if (showingInbox) rememberInboxAttention(dataScope, attentionRefresh) else null
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val openError = stringResource(R.string.bots_open_profile_failed)
+    var openingAttention by remember { mutableStateOf(false) }
     val title =
         when {
             inboxOnly -> R.string.cron_inbox_title
@@ -197,6 +209,7 @@ fun CronJobsScreen(
         isRefreshing = if (showingInbox) state.inboxLoading else state.isLoading,
         onRefresh = {
             if (showingInbox) {
+                attentionRefresh++
                 viewModel.loadInbox(silent = false)
             } else {
                 viewModel.loadCronJobs(forceRefresh = true)
@@ -247,7 +260,10 @@ fun CronJobsScreen(
                     isLoading = error == null && (state.inboxLoading || awaitingInbox),
                     errorMessage = error,
                     pendingReadIds = state.pendingInboxReadIds,
-                    onRetry = { viewModel.loadInbox(silent = false) },
+                    onRetry = {
+                        attentionRefresh++
+                        viewModel.loadInbox(silent = false)
+                    },
                     onOpenItem = { item ->
                         viewModel.openInboxItem(item) { sessionId, readOnly ->
                             NavigationController.openChatSession(sessionId, readOnly = readOnly)
@@ -255,6 +271,39 @@ fun CronJobsScreen(
                     },
                     onToggleRead = { item ->
                         viewModel.markInboxItemRead(item.sessionId, read = item.unread)
+                    },
+                    attention = attention,
+                    openingAttention = openingAttention,
+                    onOpenAttention = { item ->
+                        if (!openingAttention && connectionOwner != null) {
+                            openingAttention = true
+                            scope.launch {
+                                try {
+                                    if (AuthManager.currentDataScope()?.connectionOwner() != connectionOwner ||
+                                        !ProfileLock.allowsActiveProfile(item.profile.name)
+                                    ) {
+                                        return@launch
+                                    }
+                                    val result =
+                                        ProfileSwitchCoordinator.switchProfile(
+                                            item.profile.name,
+                                            expectedConnection = connectionOwner,
+                                        )
+                                    val target = AuthManager.currentDataScope()
+                                    if (result is NetworkResult.Success &&
+                                        target?.connectionOwner() == connectionOwner &&
+                                        target.activeProfileId == item.profile.name &&
+                                        !ProfileLock.isLocked
+                                    ) {
+                                        NavigationController.openChatAttention(item.sessionId, target, item.approvalId)
+                                    } else {
+                                        Toast.makeText(context, openError, Toast.LENGTH_SHORT).show()
+                                    }
+                                } finally {
+                                    openingAttention = false
+                                }
+                            }
+                        }
                     },
                 )
             } else {
