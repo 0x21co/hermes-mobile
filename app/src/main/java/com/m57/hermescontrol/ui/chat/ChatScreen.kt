@@ -767,6 +767,15 @@ fun ChatScreen(
             null
         }
     val agentName by AgentDisplayName.current.collectAsStateWithLifecycle()
+    // Shared by the bot name in the header and the overflow menu, so both open the same Bot Settings.
+    val openBotSettings: (() -> Unit)? =
+        dataScope?.takeUnless { profileLocked }?.let { scope ->
+            {
+                if (AuthManager.currentDataScope() == scope) {
+                    NavigationController.navigateTo(BotSettingsKey(scope.inMemoryKey()))
+                }
+            }
+        }
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.grokBot(GrokChatCanvas)) {
         HermesScaffold(
             showConnectionBanner = false,
@@ -775,16 +784,17 @@ fun ChatScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // #1747: an untitled chat shows the active profile's agent name.
+                    // The header shows the bot icon and name only, never the chat title or summary.
                     if (headerBot != null) {
                         BotAvatar(
                             name = headerBot.effectiveTitle,
                             avatar = headerBot.resolvedBotAvatar(botsState.avatarDataUrls)?.copy(shape = "circle"),
                             mobileIcon = botsState.iconFor(headerBot.name),
-                            size = 28.dp,
+                            size = 40.dp,
                             showPresence = false,
                             animateImage = false,
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                     }
                     Box(modifier = Modifier.weight(1f)) {
                         val botName = headerBot?.effectiveTitle ?: agentName
@@ -793,26 +803,10 @@ fun ChatScreen(
                                 text = botName,
                                 modifier = Modifier.testTag("chat_bot_settings"),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                onClick =
-                                    dataScope?.takeUnless { profileLocked }?.let { scope ->
-                                        {
-                                            if (AuthManager.currentDataScope() == scope) {
-                                                NavigationController.navigateTo(BotSettingsKey(scope.inMemoryKey()))
-                                            }
-                                        }
-                                    },
+                                onClick = openBotSettings,
                                 onLongClickLabel = stringResource(R.string.chat_session_actions_open),
                                 onLongClick = if (savedSessionId == null) null else ({ showTitleActions = true }),
                             )
-                            if (state.chatTitle.isNotBlank() && state.chatTitle != botName) {
-                                AutoScrollingTitleText(
-                                    text = state.chatTitle,
-                                    modifier = Modifier.testTag("chat_session_title"),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    onLongClickLabel = stringResource(R.string.chat_session_actions_open),
-                                    onLongClick = if (savedSessionId == null) null else ({ showTitleActions = true }),
-                                )
-                            }
                         }
                         ChatSessionActions(
                             owner = dataScope,
@@ -918,7 +912,16 @@ fun ChatScreen(
                         scrollState = sessionMenuScroll,
                     ) {
                         if (!showAdvancedSettings) {
-                            ChatOverflowMenuContent(onOpenAdvancedSettings = { showAdvancedSettings = true })
+                            ChatOverflowMenuContent(
+                                onOpenBotSettings =
+                                    openBotSettings?.let { open ->
+                                        {
+                                            showSessionMenu = false
+                                            open()
+                                        }
+                                    },
+                                onOpenAdvancedSettings = { showAdvancedSettings = true },
+                            )
                             return@DropdownMenu
                         }
 
