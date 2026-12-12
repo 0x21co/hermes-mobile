@@ -29,10 +29,12 @@ import com.m57.hermescontrol.notification.startDetachedReplyAlerts
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.share.SHARE_INBOX_DIRECTORY
 import com.m57.hermescontrol.shortcuts.LauncherShortcuts
+import com.m57.hermescontrol.ui.chat.ChatSendStore
 import com.m57.hermescontrol.ui.chat.cleanStalePastedImages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class HermesControlApp :
@@ -54,6 +56,14 @@ class HermesControlApp :
         // #1643: load the profile lock before AuthManager so restored selections respect it.
         ProfileLock.init(this)
         AuthManager.init(this)
+        appScope.launch(Dispatchers.IO) {
+            AuthManager.initializationState.first { it == AuthManager.InitializationState.Ready }
+            try {
+                ChatSendStore.get(this@HermesControlApp, AuthManager.outboxPreferences())
+            } catch (e: Exception) {
+                android.util.Log.w("HermesControlApp", "Could not load chat outbox: ${e.javaClass.simpleName}")
+            }
+        }
         AgentDisplayName.init(this)
         ComposerDraftStore.get(this)
         LauncherShortcuts.initialize(this, appScope)

@@ -276,6 +276,7 @@ data class ChatUiState(
     val showTokensPerSecond: Boolean = true,
     val showModelProvider: Boolean = false,
     val groupConsecutiveTools: Boolean = false,
+    val compactChatActivity: Boolean = false,
     // Commands catalog
     val commandCatalog: CommandCatalog = CommandCatalog(),
     // Per-command usage counts for the slash-autocomplete ranking (issue
@@ -571,7 +572,7 @@ class ChatViewModel(
     searchDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default,
     private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.IO,
     private val historyDispatcher: kotlinx.coroutines.CoroutineDispatcher = searchDispatcher,
-    private val sendStore: ChatSendStore = ChatSendStore(application),
+    private val sendStore: ChatSendStore = ChatSendStore.get(application, AuthManager.outboxPreferences()),
     private val voiceNoteRepository: VoiceNoteRepository = VoiceNoteRepository(),
     internal val onCompressionHistoryReplacedForTest: (() -> Unit)? = null,
     private val projectsSource: ProjectsSource = HermesProjectsSource(),
@@ -700,7 +701,6 @@ class ChatViewModel(
     private val acceptedTurnEpochById = ConcurrentHashMap<String, Long>()
     private val hardInterruptRequestById = ConcurrentHashMap<String, HardInterruptRequest>()
     private val holdInterruptById = ConcurrentHashMap<String, HoldInterrupt>()
-    private val queuedStagingIds = ConcurrentHashMap.newKeySet<String>()
     private val pendingSendReservationLock = Any()
     private val pendingSendReservations = mutableListOf<PendingSendReservation>()
     private var pendingSendReservationJob: Job? = null
@@ -1737,6 +1737,7 @@ class ChatViewModel(
             }
 
             is WsEvent.TranscriptResyncRequired -> {
+                if (event.owner != null && AuthManager.currentDataScope() != event.owner) return
                 val current = runtimeSessionId ?: _uiState.value.currentSessionId
                 if (current != null && (current == event.sessionId || event.sessionId.isEmpty())) {
                     val storageId = ActiveSessionHolder.resolveStoredSessionId(current) ?: current
@@ -3231,7 +3232,7 @@ class ChatViewModel(
                 restoreKnownUnsentReceipt(attempted, rollback, deleteSnapshotOnRollback)
                 return@withContext null
             }
-            sendStore.put(attempted)
+            withContext(ioDispatcher) { sendStore.put(attempted) }
             publishPendingSends()
             // Store callbacks can re-enter profile selection.
             if (!isCurrentSendContext(owner)) {
@@ -3340,7 +3341,7 @@ class ChatViewModel(
                     val committed =
                         withContext(Dispatchers.Main.immediate) {
                             if (!isCurrentSendContext(owner)) return@withContext false
-                            sendStore.put(staged)
+                            withContext(ioDispatcher) { sendStore.put(staged) }
                             publishPendingSends()
                             if (!isCurrentSendContext(owner)) {
                                 restoreKnownUnsentReceipt(
@@ -3531,7 +3532,7 @@ class ChatViewModel(
                 val id = dir.name
                 val reserved =
                     synchronized(pendingSendReservationLock) { pendingSendReservations.any { it.pending.id == id } }
-                if (id in receipts || reserved || queuedStagingIds.contains(id)) return@forEach
+                if (id in receipts || reserved) return@forEach
                 if (withContext(Dispatchers.Main.immediate) { visibleBubbleReferencesSnapshot(id) }) return@forEach
                 dir.deleteRecursively()
             }
@@ -3594,7 +3595,6 @@ class ChatViewModel(
             return
         }
         val next = rows.firstOrNull { it.state == PendingSendState.QUEUED } ?: return
-        if (queuedStagingIds.contains(next.id)) return
         val owner = captureSendOwner(sessionId, runtimeId, scope, sessionGeneration)
         queueDrainJob =
             viewModelScope.launch(ioDispatcher) {
@@ -3718,7 +3718,6 @@ class ChatViewModel(
             wsClient.connectionStatus.value != ConnectionStatus.CONNECTED ||
             mainTurnBusy ||
             queueDrainJob?.isActive == true ||
-            queuedStagingIds.contains(id) ||
             sendStore.all().any {
                 it.scope == snapshot.scope &&
                     it.sessionId == snapshot.sessionId &&
@@ -4059,7 +4058,10 @@ class ChatViewModel(
         val createdAt = nextPendingSendCreatedAt()
         if (storageSessionId != null &&
             agentSessionId != null &&
-            (attachments.isNotEmpty() || hasPendingSendReservation(scope, storageSessionId))
+            (
+                attachments.isNotEmpty() || (busy && mode == BusySendMode.QUEUE) ||
+                    hasPendingSendReservation(scope, storageSessionId)
+            )
         ) {
             val generation = sessionGeneration
             val pending =
@@ -4095,30 +4097,6 @@ class ChatViewModel(
             )
             return true
         }
-        if (storageSessionId != null && agentSessionId != null && busy && mode == BusySendMode.QUEUE) {
-            try {
-                sendStore.put(
-                    PendingSend(
-                        id = userMessage.id,
-                        scope = scope,
-                        sessionId = storageSessionId,
-                        text = text,
-                        attachments = attachments,
-                        mode = mode,
-                        createdAt = createdAt,
-                        state =
-                            if (busy && mode == BusySendMode.QUEUE) {
-                                PendingSendState.QUEUED
-                            } else {
-                                PendingSendState.SENDING
-                            },
-                    ),
-                )
-            } catch (e: Exception) {
-                _uiState.update { it.copy(errorMessage = "Could not save message for delivery") }
-                return false
-            }
-        }
         lastSubmissionKey = submissionKey
         lastSubmissionAt = now
         clearAttachments()
@@ -4139,23 +4117,6 @@ class ChatViewModel(
             publishPendingSends()
             // This is the first message of a draft: create the session now.
             mintDraftSession()
-            return true
-        }
-
-        if (busy && mode == BusySendMode.QUEUE) {
-            queuedStagingIds.add(userMessage.id)
-            viewModelScope.launch(ioDispatcher) {
-                try {
-                    stageQueuedAttachments(sendStore.all().first { it.id == userMessage.id })
-                    repo.persistMessage(userMessage, storageSessionId)
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    failOutgoingBeforeSubmit(userMessage.id, "Could not retain queued attachment")
-                } finally {
-                    queuedStagingIds.remove(userMessage.id)
-                    drainPendingQueue()
-                }
-            }
             return true
         }
 
@@ -6498,6 +6459,7 @@ class ChatViewModel(
                 showTokensPerSecond = AuthManager.isTokensPerSecondEnabled(),
                 showModelProvider = AuthManager.isModelProviderShown(),
                 groupConsecutiveTools = AuthManager.isGroupConsecutiveTools(),
+                compactChatActivity = AuthManager.isCompactChatActivityEnabled(),
             )
         }
         publishPendingSends()
@@ -7627,6 +7589,7 @@ class ChatViewModel(
                 isCompressing = false,
                 compressionStatus = null,
                 pendingAttachments = emptyList(),
+                pendingSharedText = if (it.composerScope == composerScope) it.pendingSharedText else null,
                 composerTextToRestore = null,
                 reactionKind = null,
                 subagentIndicators = emptyList(),
@@ -8444,6 +8407,7 @@ class ChatViewModel(
                                 wsClient.call(
                                     RpcMethods.SESSION_CONTEXT_BREAKDOWN,
                                     SessionIdParams(rpcSessionId),
+                                    timeoutMs = 5_000L,
                                     // Best-effort live read (see comment above): some gateways don't
                                     // register this method. The try/catch already keeps the last known
                                     // meter value on failure — without this flag the swallowed error
@@ -8475,6 +8439,7 @@ class ChatViewModel(
                                     wsClient.call(
                                         RpcMethods.SESSION_USAGE,
                                         SessionIdParams(rpcSessionId),
+                                        timeoutMs = 5_000L,
                                         suppressErrorEvent = true,
                                     )
                                 } catch (e: CancellationException) {
@@ -8515,6 +8480,26 @@ class ChatViewModel(
                     ) {
                         usageDeferred.cancel()
                         return@launch
+                    }
+                    // The compression badge has its own RPC. A slow or unsupported usage method
+                    // must not hold back a confirmed context window.
+                    if (rpcUsed != null || rpcMax != null) {
+                        _uiState.update { current ->
+                            if (!isCurrentContextFetch(
+                                    sessionId,
+                                    targetSessionGeneration,
+                                    targetModelGeneration,
+                                    targetRequestSequence,
+                                )
+                            ) {
+                                current
+                            } else {
+                                current.copy(
+                                    usedContextTokens = rpcUsed ?: current.usedContextTokens,
+                                    fullContextTokens = rpcMax ?: current.fullContextTokens,
+                                )
+                            }
+                        }
                     }
                     // Compression count: how many times this session has been compacted
                     // (session.usage → compressions). Feeds the "compressed ×N" badge —
@@ -8613,7 +8598,7 @@ class ChatViewModel(
                         modelSwitchDelegate.applyModelInfo(info, scope)
                     }
                 }
-                // Issue #817 & #1103: single atomic denominator write. The RPC's live
+                // Issue #817 & #1103: the RPC's live
                 // context_max wins, REST model/info is the fallback, and a stale
                 // value from a pre-swap fetch can never overwrite a fresh one —
                 // the meter always shows ONE coherent window.

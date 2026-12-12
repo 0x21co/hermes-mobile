@@ -37,12 +37,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.data.ws.CronInboxProfile
+import com.m57.hermescontrol.data.ws.InboxAttentionItem
+import com.m57.hermescontrol.data.ws.InboxAttentionSnapshot
 import com.m57.hermescontrol.data.ws.contract.InboxItem
 import com.m57.hermescontrol.theme.HermesControlTheme
 import com.m57.hermescontrol.theme.LocalSpacing
@@ -118,20 +122,24 @@ internal fun CronInboxContent(
     onToggleRead: (InboxItem) -> Unit,
     modifier: Modifier = Modifier,
     nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    attention: InboxAttentionSnapshot? = null,
+    openingAttention: Boolean = false,
+    onOpenAttention: (InboxAttentionItem) -> Unit = {},
 ) {
+    val showAttention = attention != null && (attention.items.isNotEmpty() || attention.incomplete)
     when {
-        isLoading && items.isEmpty() -> {
+        !showAttention && isLoading && items.isEmpty() -> {
             SkeletonListState()
         }
 
-        errorMessage != null && items.isEmpty() -> {
+        !showAttention && errorMessage != null && items.isEmpty() -> {
             ErrorState(
                 message = errorMessage,
                 onRetry = onRetry,
             )
         }
 
-        items.isEmpty() -> {
+        !showAttention && items.isEmpty() -> {
             EmptyState(
                 icon = Icons.Filled.Inbox,
                 title = stringResource(R.string.cron_inbox_empty_title),
@@ -145,6 +153,43 @@ internal fun CronInboxContent(
                 contentPadding = listContentPadding,
                 verticalArrangement = listItemSpacing,
             ) {
+                if (showAttention) {
+                    item(key = "attention-heading") {
+                        Text(
+                            text = stringResource(R.string.cron_inbox_attention_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
+                    items(
+                        attention.items,
+                        key = { "attention:${it.profile.name}:${it.sessionId}:${it.approvalId.orEmpty()}" },
+                    ) { item ->
+                        InboxAttentionCard(item, enabled = !openingAttention, onOpen = { onOpenAttention(item) })
+                    }
+                    if (attention.incomplete) {
+                        item(key = "attention-incomplete") {
+                            Text(
+                                text = stringResource(R.string.cron_inbox_attention_incomplete),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                    if (errorMessage != null && items.isEmpty()) {
+                        item(key = "cron-error") {
+                            ErrorState(message = errorMessage, onRetry = onRetry)
+                        }
+                    }
+                    if (items.isNotEmpty()) {
+                        item(key = "cron-results-heading") {
+                            Text(
+                                text = stringResource(R.string.cron_inbox_deliveries_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                        }
+                    }
+                }
                 items(items, key = { it.sessionId }) { item ->
                     CronInboxCard(
                         item = item,
@@ -154,6 +199,34 @@ internal fun CronInboxContent(
                         onToggleRead = { onToggleRead(item) },
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InboxAttentionCard(
+    item: InboxAttentionItem,
+    enabled: Boolean,
+    onOpen: () -> Unit,
+) {
+    val spacing = LocalSpacing.current
+    Card(onClick = onOpen, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(
+                text =
+                    stringResource(
+                        if (item.approvalId != null) {
+                            R.string.cron_inbox_attention_approval
+                        } else {
+                            R.string.cron_inbox_attention_waiting
+                        },
+                        item.profile.title,
+                    ),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            item.title?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -346,6 +419,25 @@ private fun CronInboxPreview() {
                     onOpenItem = {},
                     onToggleRead = {},
                     nowEpochSeconds = 1796763120L,
+                    attention =
+                        InboxAttentionSnapshot(
+                            listOf(
+                                InboxAttentionItem(
+                                    CronInboxProfile("research", "Research"),
+                                    "research-session",
+                                    "Weekly report",
+                                    1796763000.0,
+                                    "approval-1",
+                                ),
+                                InboxAttentionItem(
+                                    CronInboxProfile("default", "Default"),
+                                    "default-session",
+                                    null,
+                                    1796762950.0,
+                                    null,
+                                ),
+                            ),
+                        ),
                 )
             }
         }

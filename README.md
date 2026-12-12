@@ -1,99 +1,86 @@
-<h1 align="center">Hermes Mobile</h1>
-<p align="center"><strong>Native Android companion app for your Hermes AI agent — chat-first, bot-centric, self-hosted.</strong></p>
+# Hermes 0x21
 
-<div align="center">
-  <br>
-  <img src="https://img.shields.io/badge/Android-34DDDD?style=for-the-badge&logo=android&logoColor=black" alt="Android"/>
-  <img src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"/>
-  <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin"/>
-  <img src="https://img.shields.io/badge/Material%20You-6750A4?style=for-the-badge&logo=materialdesign&logoColor=white" alt="Material You"/>
-  <br><br>
-</div>
+Hermes 0x21 is a native Android app for chatting with and managing your self-hosted Hermes agents. Open the latest chat with an agent, search across conversations, check scheduled results, or manage the server from your phone. The app connects to a compatible Hermes Agent gateway and runs alongside upstream Hermes Mobile with its own connections and settings. [Hermes Agent](https://github.com/NousResearch/hermes-agent) · [Upstream Hermes Mobile](https://github.com/Hy4ri/hermes-mobile)
+
+[Features](#features) · [Screenshots](#screenshots) · [Getting started](#getting-started) · [Build from source](#build-from-source) · [4.6.1 changelog](CHANGELOG.md)
 
 <p align="center">
-  <a href="https://github.com/0x21co/hermes-mobile/releases/latest"><img src="https://img.shields.io/github/v/release/0x21co/hermes-mobile?color=6750A4&label=Latest%20Release&logo=github" alt="Latest Release"></a>
-  <img src="https://img.shields.io/github/actions/workflow/status/0x21co/hermes-mobile/android.yml?branch=main&label=CI&logo=githubactions" alt="CI">
-  <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0">
-  <img src="https://img.shields.io/badge/minSdk-26-brightgreen" alt="minSdk 26">
+  <img src="docs/screenshots/changelog-4.6.1/startseite.png" width="360" alt="Hermes 0x21 home with the default agent, Cron Inbox and the add-agent button" />
 </p>
-
----
-
-## Overview
-
-Hermes Mobile is a native Android companion for your [Hermes Agent](https://hermes-agent.nousresearch.com). It connects to the Hermes dashboard over its REST API and WebSocket gateway, so the dashboard must run on a host your phone can reach.
-
-This project builds on the open-source [Hy4ri/hermes-mobile](https://github.com/Hy4ri/hermes-mobile) codebase and takes its product direction toward a calm, chat-first home screen, expressive bot identity, and fast, readable conversation views — a personal-assistant feel rather than a control panel.
-
-That visual direction does not mean giving up the broader Hermes portfolio. Chat, sessions, tools, cron jobs, skills, plugins, models, providers, channels, Kanban, analytics, and the rest of the gateway-backed controls remain part of the app.
-
-> **Status:** early-stage fork in active development. Features are being reshaped; expect changes.
-
----
-
-## Screenshots
-
-<p align="center">
-  <img src="docs/screenshots/readme-2026-12/home.png" width="240" alt="Hermes Mobile home screen" />
-  <img src="docs/screenshots/readme-2026-12/plugins.png" width="240" alt="Hermes Mobile plugins screen" />
-</p>
-
----
 
 ## Features
 
-- Chat with your agent (including an animated in-chat companion synced with your gateway). History is stored locally in Room, and notifications support inline replies.
-- Enable **Notify when a cron job completes** for cron results on the selected profile while the app stays connected in the background.
-- Manage profiles, skills, plugins, toolsets, and model/provider selections.
-- Choose from a set of bot icons when creating a bot or via **Bots → Edit → Change icon**. Hidden bots keep their icons, and bots without a pool icon use their server avatar.
-- Stream and filter live logs, manage cron jobs, edit environment keys, test webhooks, and monitor processes.
-- Check the WebSocket connection, MCP servers, messaging channels, and OAuth providers.
-- Manage tasks on Kanban boards, track agent milestones, and browse session history.
-- Long-press the app icon for New Chat, History, and recent conversations (launcher support required).
-- See usage analytics and manage billing or subscriptions.
-- Pick one of seven theme presets or Material You dynamic colors on supported devices.
+### Agents and conversations
 
----
+- **Agent home.** The default agent has a fixed portrait above the other agents and their recent chat previews. Tap an agent to reopen its most recently used chat or use **+** to create an agent. Three animated dots show which agents are working.
+- **Avatars and identity.** Pick from 18 built-in icons in three sets, upload a photo, or select a Pet avatar. Small home icons occasionally tilt and blink. The default portrait and the round icons in chat headers stay still.
+- **Search across chats.** Use the home search field to find message content across accessible agents. It shows up to five results per agent with excerpts and opens the corresponding chat. The search uses the server index.
+- **Bot Settings.** Open a chat’s three-dot menu to revisit up to 25 recent chats or manage that agent’s routines and skills. **Advanced settings** groups in-chat search, the timeline, session integrations, Markdown export, chat management, and screen and background connection controls.
+- **Conversation organization.** Browse session history and projects or use hosted group chats with multiple agents. Android launcher shortcuts can open a new chat, history, or recent conversations on supported launchers.
 
-## Quick start
+### Reading, writing, and voice
 
-Releases are coming. Until then, build from source:
+- **Streaming chat.** Follow replies as they arrive, attach files or photos, use an in-chat Pet companion, and select the model or reasoning level from the composer where the server supports it. The app keeps local chat history and drafts and supports replies from Android notifications.
+- **Compact chat activity.** Optionally hide reasoning and routine tool rows while keeping progress dots, questions, and approval requests visible. Open **Settings → Chat → Message Details & Tools** to enable it.
+- **Chat text size.** Adjust the transcript in small increments such as 1.0×, 1.1×, and 1.2× under **Settings → Chat → Reading & Typography**. Pinch-to-zoom is also available.
+- **Voice input.** Use the app microphone to dictate text or hold it to record a voice note for server transcription. **Settings → Chat → Input & Streaming → Send dictation automatically** can send a finished dictation directly when the composer is empty and has no attachments. The option starts off.
 
-1. On the Hermes host, start the dashboard so your phone can reach it:
+### Routines and server management
 
-   ```bash
-   hermes dashboard --host 0.0.0.0
-   ```
+- **Cron Inbox.** An orange dot on the home screen’s inbox icon signals unread routine results across agents on the current connection. Open the inbox and tap the agent name to switch profiles. The selector shows unread counts by agent. Routine completion notifications are available while the app stays connected in the background.
+- **Automations and work.** Schedule and edit routines, manage webhooks, and track work on Kanban boards.
+- **Agent configuration.** Manage profiles, memory, skills and their hub, plugins, toolsets, account connectors, models, providers, environment keys, channels, and device pairing.
+- **Server inspection.** Browse files, follow logs, inspect gateway and system status, and view usage analytics and achievements. Billing is available where supported by the build and server.
 
-   The dashboard asks for a login when it listens beyond localhost. Set it up with the [Hermes Web Dashboard guide](https://hermes-agent.nousresearch.com/docs/user-guide/features/web-dashboard#usernamepassword-provider-no-oauth-idp).
-2. Build a debug APK (JDK 21+ and an Android SDK required):
+### Android and connectivity
 
-   ```bash
-   git clone https://github.com/0x21co/hermes-mobile.git
-   cd hermes-mobile
-   ./gradlew assembleDebug
-   ```
+- Save multiple server connections, switch between them, and protect access with app or profile locks. Connection options include SSH tunnels, TLS and client certificates, and custom headers.
+- Choose from seven theme presets or use Android dynamic colors on supported devices. Wider layouts can show a persistent sidebar next to the chat. Server-backed features depend on the gateway version, active profile, and configured providers.
 
-3. Open the app, tap **Sign in**, enter the dashboard host and port, and log in.
+## Screenshots
 
-Use HTTPS when the dashboard is reachable outside your local network. Plain HTTP does not encrypt the connection.
+The gallery shows Hermes 0x21 **4.6.1** on a Pixel. The device uses German labels. The home image is cropped above the conversation previews.
 
-For connection setups (token login, SSH tunnels, TLS/mTLS), the [upstream wiki](https://github.com/Hy4ri/hermes-mobile/wiki) is still the best reference — most of it applies to this fork unchanged.
+| Bot Settings | Advanced chat settings |
+| :---: | :---: |
+| <img src="docs/screenshots/changelog-4.6.1/bot-settings.png" width="240" alt="Bot Settings with Chats, Routines and Skills" /> | <img src="docs/screenshots/changelog-4.6.1/erweiterte-einstellungen.png" width="240" alt="Chat menu opened to advanced settings" /> |
 
----
+| Chat input and text size | Compact chat activity |
+| :---: | :---: |
+| <img src="docs/screenshots/changelog-4.6.1/chat-eingabe.png" width="240" alt="Automatic dictation sending and the chat text size slider" /> | <img src="docs/screenshots/changelog-4.6.1/chat-aktivitaet.png" width="240" alt="Compact chat activity switch in the chat settings" /> |
+
+<p align="center">
+  <img src="docs/screenshots/readme-2026-12/chat-wide.png" width="720" alt="Wide Android chat layout with the navigation sidebar beside an empty conversation" />
+</p>
+
+## Getting started
+
+1. **Install Hermes 0x21.** It runs on Android 8.0 and newer. Check GitHub for published APKs or build a local APK using the steps below. [GitHub Releases](https://github.com/0x21co/hermes-mobile/releases) · [Build from source](#build-from-source)
+2. **Prepare the Hermes host.** Use the gateway Webapp on current Hermes Agent installs and configure sign-in for access from your phone. Existing installs that still serve the legacy dashboard can use their configured dashboard URL. [Webapp authentication](https://hermesagent.com/docs/user-guide/features/webapp-auth) · [Legacy dashboard guide](https://hermesagent.com/docs/user-guide/features/web-dashboard)
+3. **Connect from Android.** Open Hermes 0x21, choose **Sign in**, and enter the server URL with its port, if required. Follow the sign-in flow offered by the server. Use HTTPS for remote connections and limit plain HTTP to a trusted local network. [Connection guide](https://github.com/Hy4ri/hermes-mobile/wiki/Connecting-to-Hermes)
+
+On the sign-in screen, **Enable comfort features** is optional. It sets the chat text size to **1.2×** and turns on **Group consecutive tool calls**, **Compact chat activity**, and **Dynamic colors**. You can adjust the settings individually later under **Settings → Chat** and **Settings → Appearance**.
+
+The release app uses the Android package `co.hermes0x21.mobile`. The standard debug build uses `co.hermes0x21.mobile.dev` and keeps its settings separate.
+
+## Build from source
+
+The app is built with Kotlin, Jetpack Compose, Material 3, and Room. Use JDK 21, the Android SDK 37.1 platform, and Android Build Tools 37.0.0. Set `ANDROID_HOME` to the SDK location or configure it through Android Studio.
+
+```sh
+git clone https://github.com/0x21co/hermes-mobile.git
+cd hermes-mobile
+./gradlew assembleDebug
+```
+
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Build and release verification are documented in the repository. [Build and test commands](AGENTS.md#build--test-commands) · [Release workflow](AGENTS.md#releasing-githubworkflowsreleaseyml)
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the branch workflow, code style, and the PR checklist. Conventions and architecture are in [AGENTS.md](AGENTS.md), visual and interaction rules in [DESIGN.md](DESIGN.md).
+See the [contribution guide](CONTRIBUTING.md) for pull requests and checks, the [design system](DESIGN.md) for UI changes, and the [changelog](CHANGELOG.md) for the differences from the integrated upstream version.
 
----
+## Credits and license
 
-## Credits & License
+Hermes 0x21 is independently maintained by 0x21co. It builds on Hermes Mobile by M57 (Hy4ri) and connects to Hermes Agent by Nous Research. [Upstream Hermes Mobile](https://github.com/Hy4ri/hermes-mobile) · [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 
-This project is a fork of [Hy4ri/hermes-mobile](https://github.com/Hy4ri/hermes-mobile) by M57 (Hy4ri), used under the [Apache License 2.0](LICENSE). Huge thanks for the excellent foundation. Modified files are marked as changed.
-
-It connects to [Hermes Agent](https://github.com/NousResearch/hermes-agent) by [Nous Research](https://nousresearch.com) — not affiliated with, endorsed by, or associated with Nous Research or M57 (Hy4ri).
-
-Copyright © 2026 0x21co. Portions Copyright © 2026 M57 (Hy4ri).
-
-Licensed under the Apache License, Version 2.0. See the [LICENSE](LICENSE) file for details.
+Copyright © 2026 0x21co. Portions copyright © 2026 M57 (Hy4ri). [Apache License 2.0](LICENSE)

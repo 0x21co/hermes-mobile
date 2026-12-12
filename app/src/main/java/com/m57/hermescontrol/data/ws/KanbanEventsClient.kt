@@ -292,10 +292,8 @@ class KanbanEventsClient {
                     credential = credential,
                     extraParams = extraParams,
                 )
-            val safeUrl = url.replace(Regex("(token|ticket)=[^&]+"), "$1=REDACTED")
-            if (BuildConfig.DEBUG) Log.d(TAG, "Connecting to $safeUrl")
-
             val request = Request.Builder().url(url).build()
+            if (BuildConfig.DEBUG) Log.d(TAG, "Connecting to Kanban at ${request.url.redact()}")
             val socket =
                 httpClient.newWebSocket(
                     request,

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hermes Mobile</string>
+    <string name="app_name">Hermes 0x21</string>
 
     <!-- Chat -->
     <string name="chat_send_desc">Senden</string>
@@ -96,18 +96,25 @@
     <!-- Screen Names -->
     <string name="screen_chat">Chat</string>
     <string name="screen_skills">Skills</string>
+    <string name="bot_settings_title">Bot Settings</string>
+    <string name="bot_settings_untitled_chat">Chat ohne Titel</string>
+    <string name="bot_settings_chats">Chats</string>
+    <string name="bot_settings_routines">Routinen</string>
+    <string name="bot_settings_scope_changed">Dieser Bot ist nicht mehr aktiv. Geh zurück zu seinem Chat und versuche es erneut.</string>
     <string name="screen_cron">Cron</string>
     <string name="screen_system">System</string>
     <string name="screen_settings">Einstellungen</string>
     <string name="screen_account_connectors">Konnektoren</string>
     <string name="screen_profiles">Profile</string>
     <string name="screen_bots">Bots</string>
+    <string name="bots_open_profile_failed">Dieser Bot konnte nicht geöffnet werden. Versuch es erneut.</string>
     <string name="bots_empty_title">Keine Bots gefunden</string>
     <string name="bots_empty_description">Erstelle ein Agentenprofil, um den Bot-Modus zu nutzen.</string>
     <string name="bots_search_placeholder">Bots suchen…</string>
     <string name="bots_hidden_badge">Ausgeblendet</string>
     <string name="bots_show_hidden">Ausgeblendete Bots anzeigen</string>
     <string name="bots_hide_hidden">Ausgeblendete Bots verbergen</string>
+    <string name="bots_status_working">Arbeitet</string>
     <string name="bots_action_create">Bot erstellen</string>
     <string name="bots_create_title">Neuer Bot</string>
     <string name="bots_create_name_label">Handle / Slug</string>
@@ -244,15 +251,11 @@
     <string name="chat_relogin_error_empty">Benutzername und Passwort dürfen nicht leer sein</string>
     <string name="chat_empty_title">Bereit zum Chatten</string>
     <string name="chat_empty_subtitle">Sende eine Nachricht, um ein Gespräch zu beginnen</string>
-    <string name="grok_agenda_title">Was steht heute auf der Agenda?</string>
-    <string name="grok_composer_placeholder">Frag, erstelle Bilder oder bau etwas\u2026</string>
-    <string name="grok_starter_image">Bild erstellen</string>
-    <string name="grok_starter_image_prompt">Erstelle ein Bild von </string>
-    <string name="grok_starter_write">Schreiben oder bearbeiten</string>
-    <string name="grok_starter_write_prompt">Hilf mir beim Schreiben oder Bearbeiten von </string>
-    <string name="grok_starter_search">Im Web suchen</string>
-    <string name="grok_starter_search_prompt">Durchsuche das Web nach </string>
-    <string name="grok_search">Suchen</string>
+    <string name="grok_search">Chats durchsuchen</string>
+    <string name="grok_search_minimum">Gib mindestens zwei Zeichen ein</string>
+    <string name="grok_search_unavailable">Chat-Suche nicht verfügbar</string>
+    <string name="grok_search_partial">Einige Agenten konnten nicht durchsucht werden. Erneut versuchen</string>
+    <string name="grok_search_untitled">Chat</string>
     <string name="grok_home">Start</string>
     <string name="grok_ask_bot">%1$s fragen</string>
     <string name="grok_play">Vorlesen</string>
@@ -1323,6 +1326,26 @@
     <string name="pressure_banner_memory_elevated">Dem Agent wird der Arbeitsspeicher knapp</string>
 
     <!-- CronJobs Screen -->
+    <string name="cron_tab_inbox">Posteingang</string>
+    <string name="cron_inbox_title">Cron-Posteingang</string>
+    <string name="cron_inbox_attention_title">Braucht deine Antwort</string>
+    <string name="cron_inbox_deliveries_title">Routinenergebnisse</string>
+    <string name="cron_inbox_attention_approval">%1$s wartet auf eine Freigabe</string>
+    <string name="cron_inbox_attention_approval_unavailable">Diese Freigabe konnte nicht geöffnet werden. Sie wurde möglicherweise bereits beantwortet.</string>
+    <string name="cron_inbox_attention_waiting">%1$s braucht deine Antwort</string>
+    <string name="cron_inbox_attention_incomplete">Das Gateway konnte nicht alle offenen Anfragen melden.</string>
+    <plurals name="cron_inbox_attention_count">
+        <item quantity="one">%d offene Anfrage</item>
+        <item quantity="other">%d offene Anfragen</item>
+    </plurals>
+    <plurals name="cron_inbox_unread_count">
+        <item quantity="one">%d ungelesene Nachricht</item>
+        <item quantity="other">%d ungelesene Nachrichten</item>
+    </plurals>
+    <string name="cron_inbox_disconnected">Verbinde dich mit dem Gateway, um den Cron-Posteingang zu laden.</string>
+    <string name="cron_inbox_unavailable">Dieses Gateway unterstützt den Cron-Posteingang nicht.</string>
+    <string name="cron_inbox_empty_title">Der Cron-Posteingang ist leer</string>
+    <string name="cron_inbox_empty_desc">Hier erscheinen die Ergebnisse von Cron-Jobs, die an den Posteingang liefern.</string>
     <string name="cron_empty_title">Keine Cron-Jobs</string>
     <string name="cron_empty_desc">Geplante Aufgaben von Hermes erscheinen hier.</string>
     <string name="cron_status_scheduled">Geplant</string>
@@ -1491,6 +1514,10 @@
     <string name="auth_login_title">Auth-Login</string>
     <string name="auth_login_desc">Mit deinem Hermes Dashboard verbinden</string>
     <string name="auth_login_base_url_label">Server-URL</string>
+    <string name="content_desc_close_drawer">Navigationsmenü schließen</string>
+    <string name="auth_login_enable_comfort">Komfortfunktionen aktivieren</string>
+    <string name="auth_login_comfort_enabled">Komfortfunktionen aktiviert</string>
+    <string name="auth_login_comfort_description">Stellt die Chat-Schriftgröße auf 1,2× und aktiviert gruppierte Tool-Aufrufe, kompakte Chat-Aktivität und dynamische Farben.</string>
     <string name="auth_login_token_label">Sitzungs-Token</string>
     <string name="auth_login_username_label">Benutzername</string>
     <string name="auth_login_password_label">Passwort</string>
@@ -2102,6 +2129,10 @@
     <string name="chat_tool_group_collapse">Einklappen</string>
     <string name="chat_tool_group_expand">Ausklappen</string>
     <string name="settings_desc_group_consecutive_tools">Direkt aufeinanderfolgende Tool-Ausführungen in einer einklappbaren Kopfzeile zusammenfassen</string>
+    <string name="settings_item_auto_send_dictation">Diktat automatisch senden</string>
+    <string name="settings_desc_auto_send_dictation">Sendet den fertigen Text vom Chat-Mikrofon, wenn das Nachrichtenfeld leer ist.</string>
+    <string name="settings_item_compact_chat_activity">Kompakte Chat-Aktivität</string>
+    <string name="settings_desc_compact_chat_activity">Blendet Denk- und Werkzeugschritte aus. Während der Agent arbeitet, zeigen drei Punkte seine Aktivität.</string>
     <string name="settings_item_group_consecutive_tools">Aufeinanderfolgende Tool-Aufrufe gruppieren</string>
     <plurals name="chat_tool_group_calls">
         <item quantity="one">%1$d Tool-Aufruf</item>
@@ -2135,6 +2166,7 @@
         <item quantity="one">%1$d Hintergrundprozess läuft</item>
         <item quantity="other">%1$d Hintergrundprozesse laufen</item>
     </plurals>
+    <string name="chat_menu_advanced_settings">Erweiterte Einstellungen</string>
     <string name="chat_menu_switch_connection_hint">Verbindung wechseln</string>
     <string name="chat_connection_switcher_title">Verbindung wechseln</string>
     <string name="chat_connection_switcher_open_settings">Verbindungseinstellungen</string>
@@ -2245,8 +2277,6 @@
     <string name="auth_login_setup_step_connect_play">Verwende nach Möglichkeit HTTPS oder einen SSH-Tunnel. Um HTTP in einem vertrauenswürdigen Netzwerk zu nutzen, gib die vollständige http://-Dashboard-URL ein und bestätige vor dem Verbinden.</string>
     <string name="auth_login_setup_step_connect">Gib hier in der App im Feld „Server-URL“ die IP-Adresse des Computers und Port 9119 ein, zum Beispiel %1$s. Gib anschließend den Benutzernamen und das Passwort aus Schritt 1 ein, um dich anzumelden.</string>
     <string name="auth_login_setup_full_guide">Vollständige Einrichtungsanleitung</string>
-    <string name="play_testing_notice_text">Hilf mit, Hermes Mobile bei Google Play zu testen</string>
-    <string name="play_testing_notice_action">Teilnehmen</string>
     <string name="analytics_days_short">%1$dT</string>
     <string name="analytics_daily_details">Tagesaufschlüsselung</string>
     <string name="analytics_recorded_dates">%1$d Tage mit Einträgen</string>

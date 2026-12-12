@@ -32,23 +32,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.DropdownMenu
 import com.m57.hermescontrol.data.model.BusySendMode
-import com.m57.hermescontrol.theme.CHAT_FONT_SCALE_PRESETS
 import com.m57.hermescontrol.theme.ThemePreference
 import com.m57.hermescontrol.theme.ThemePreset
 import com.m57.hermescontrol.theme.ThemeRegistry
-import com.m57.hermescontrol.theme.chatFontScaleIndex
 import com.m57.hermescontrol.ui.chat.label
 import com.m57.hermescontrol.ui.common.ExpressiveChoiceRow
 import com.m57.hermescontrol.ui.common.rememberControlledSliderState
+import java.text.NumberFormat
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.m57.hermescontrol.ui.common.ExpressiveOutlinedButton as OutlinedButton
 import com.m57.hermescontrol.ui.common.ExpressiveSwitch as Switch
@@ -198,6 +202,8 @@ internal fun ThemePreset.label(): String =
         },
     )
 
+private val chatFontSliderScales = listOf(0.85f, 0.9f, 1.0f, 1.1f, 1.2f, 1.3f, 1.4f, 1.5f)
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ChatSection(
@@ -221,12 +227,22 @@ internal fun ChatSection(
     onShowModelProviderChange: (Boolean) -> Unit = {},
     groupConsecutiveTools: Boolean = false,
     onGroupConsecutiveToolsChange: (Boolean) -> Unit = {},
+    compactChatActivity: Boolean = false,
+    onCompactChatActivityChange: (Boolean) -> Unit = {},
+    autoSendDictation: Boolean = false,
+    onAutoSendDictationChange: (Boolean) -> Unit = {},
     busySendMode: BusySendMode = BusySendMode.CORRECT,
     onBusySendModeChange: (BusySendMode) -> Unit = {},
 ) {
-    // Shared with the pinch gesture so both controls always agree on the size.
-    val fontScaleOptions = CHAT_FONT_SCALE_PRESETS
-    val currentIndex = chatFontScaleIndex(chatFontScale)
+    val currentIndex = chatFontSliderScales.indices.minBy { abs(chatFontSliderScales[it] - chatFontScale) }
+    val locale = LocalConfiguration.current.locales[0]
+    val scaleFormat =
+        remember(locale) {
+            NumberFormat.getNumberInstance(locale).apply {
+                minimumFractionDigits = 1
+                maximumFractionDigits = 2
+            }
+        }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -239,7 +255,7 @@ internal fun ChatSection(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                SettingsSegmentedCard(index = 0, count = 2) {
+                SettingsSegmentedCard(index = 0, count = 3) {
                     var busyModeExpanded by remember { mutableStateOf(false) }
                     Text(
                         text = stringResource(R.string.chat_busy_mode_title),
@@ -282,7 +298,7 @@ internal fun ChatSection(
                     )
                 }
 
-                SettingsSegmentedCard(index = 1, count = 2) {
+                SettingsSegmentedCard(index = 1, count = 3) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -352,6 +368,15 @@ internal fun ChatSection(
                         }
                     }
                 }
+                SettingsSegmentedSwitchItem(
+                    title = stringResource(R.string.settings_item_auto_send_dictation),
+                    subtitle = stringResource(R.string.settings_desc_auto_send_dictation),
+                    checked = autoSendDictation,
+                    onCheckedChange = onAutoSendDictationChange,
+                    index = 2,
+                    count = 3,
+                    modifier = Modifier.testTag("settings_auto_send_dictation"),
+                )
             }
         }
 
@@ -363,6 +388,8 @@ internal fun ChatSection(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 SettingsSegmentedCard(index = 0, count = 2) {
+                    val fontSizeLabel = stringResource(R.string.settings_item_chat_font_size)
+                    val scaleLabel = "${scaleFormat.format(chatFontScale)}×"
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -370,7 +397,7 @@ internal fun ChatSection(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.settings_item_chat_font_size),
+                                text = fontSizeLabel,
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                             Text(
@@ -381,14 +408,6 @@ internal fun ChatSection(
                                     ),
                             )
                         }
-                        val scaleLabel =
-                            when (currentIndex) {
-                                0 -> stringResource(R.string.settings_font_scale_small)
-                                1 -> stringResource(R.string.settings_font_scale_default)
-                                2 -> stringResource(R.string.settings_font_scale_large)
-                                3 -> stringResource(R.string.settings_font_scale_xlarge)
-                                else -> stringResource(R.string.settings_font_scale_huge)
-                            }
                         Text(
                             text = scaleLabel,
                             style =
@@ -404,13 +423,19 @@ internal fun ChatSection(
                     val fontScaleSliderState =
                         rememberControlledSliderState(
                             value = currentIndex.toFloat(),
-                            valueRange = 0f..(fontScaleOptions.size - 1).toFloat(),
-                            steps = fontScaleOptions.size - 2,
+                            valueRange = 0f..chatFontSliderScales.lastIndex.toFloat(),
+                            steps = chatFontSliderScales.size - 2,
                         )
                     Slider(
                         state = fontScaleSliderState,
-                        onValueChange = { onChatFontScaleChange(fontScaleOptions[it.roundToInt()]) },
-                        modifier = Modifier.fillMaxWidth(),
+                        onValueChange = { onChatFontScaleChange(chatFontSliderScales[it.roundToInt()]) },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .semantics {
+                                    contentDescription = fontSizeLabel
+                                    stateDescription = scaleLabel
+                                }.testTag("settings_chat_font_size"),
                     )
 
                     Row(
@@ -418,21 +443,14 @@ internal fun ChatSection(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "0.85×",
+                            text = "${scaleFormat.format(chatFontSliderScales.first())}×",
                             style =
                                 MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
                         )
                         Text(
-                            text = "1.0×",
-                            style =
-                                MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                        )
-                        Text(
-                            text = "1.5×",
+                            text = "${scaleFormat.format(chatFontSliderScales.last())}×",
                             style =
                                 MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -539,7 +557,7 @@ internal fun ChatSection(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                SettingsSegmentedCard(index = 0, count = 3) {
+                SettingsSegmentedCard(index = 0, count = 4) {
                     Text(
                         text = stringResource(R.string.settings_item_message_stats),
                         style = MaterialTheme.typography.bodyLarge,
@@ -592,7 +610,7 @@ internal fun ChatSection(
                     checked = showModelProvider,
                     onCheckedChange = onShowModelProviderChange,
                     index = 1,
-                    count = 3,
+                    count = 4,
                     modifier = Modifier.testTag("settings_show_model_provider"),
                 )
 
@@ -602,8 +620,18 @@ internal fun ChatSection(
                     checked = groupConsecutiveTools,
                     onCheckedChange = onGroupConsecutiveToolsChange,
                     index = 2,
-                    count = 3,
+                    count = 4,
                     modifier = Modifier.testTag("settings_group_consecutive_tools"),
+                )
+
+                SettingsSegmentedSwitchItem(
+                    title = stringResource(R.string.settings_item_compact_chat_activity),
+                    subtitle = stringResource(R.string.settings_desc_compact_chat_activity),
+                    checked = compactChatActivity,
+                    onCheckedChange = onCompactChatActivityChange,
+                    index = 3,
+                    count = 4,
+                    modifier = Modifier.testTag("settings_compact_chat_activity"),
                 )
             }
         }

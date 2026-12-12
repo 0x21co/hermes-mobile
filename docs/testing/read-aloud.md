@@ -14,7 +14,7 @@ Install the matching debug APK and Android test APK on a disposable emulator, th
 adb -s emulator-5554 shell am instrument -w -r \
   -e class com.m57.hermescontrol.ui.chat.components.StreamingListenDeviceTest \
   -e disposableSpeech true \
-  com.m57.hermescontrol.dev.test/androidx.test.runner.AndroidJUnitRunner
+  co.hermes0x21.mobile.dev.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Four cases use a local MockWebServer and deterministic PCM tone. They exercise the production message action, controller, AudioTrack, and ExoPlayer:
@@ -26,7 +26,7 @@ Four cases use a local MockWebServer and deterministic PCM tone. They exercise t
 
 The optional fifth case uses a live gateway. Pass `liveGateway` with its URL and `liveCookie` with a fresh test session cookie. Do not commit cookies or include them in logs. It measures first playback and completion with the production streaming connection. A TCP relay can expose a LAN gateway through `adb reverse` without changing backend settings.
 
-The tests save screenshots named `1883-*.png` in the debug app's files directory. Pull the specific files with `adb exec-out run-as com.m57.hermescontrol.dev cat files/<name>`. After collecting results, clear the disposable app's data and remove the temporary cookie and any test relay.
+The tests save screenshots named `1883-*.png` in the debug app's files directory. Pull the specific files with `adb exec-out run-as co.hermes0x21.mobile.dev cat files/<name>`. After collecting results, clear the disposable app's data and remove the temporary cookie and any test relay.
 
 ## Recorded run for #1883
 

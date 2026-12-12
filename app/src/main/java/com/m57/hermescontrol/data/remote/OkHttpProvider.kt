@@ -1,6 +1,5 @@
 package com.m57.hermescontrol.data.remote
 
-import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.data.tunnel.SshTunnelDns
 import com.m57.hermescontrol.data.tunnel.SshTunnelInterceptor
 import com.m57.hermescontrol.data.tunnel.SshTunnelProxySelector
@@ -54,8 +53,8 @@ object OkHttpProvider {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
-            // The Play build must never switch to HTTP without the user choosing an HTTP URL.
-            .followSslRedirects(!BuildConfig.PLAY_DISTRIBUTION)
+            // Keep the configured scheme on authenticated connections.
+            .followSslRedirects(false)
             .retryOnConnectionFailure(true)
             .build()
     }

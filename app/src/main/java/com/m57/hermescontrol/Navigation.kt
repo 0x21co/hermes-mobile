@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,12 +58,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -70,17 +80,18 @@ import androidx.navigation3.ui.NavDisplay
 import com.m57.hermescontrol.data.local.AgentDisplayName
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.update.WhatsNewNotice
-import com.m57.hermescontrol.data.ws.ChangeEventHub
-import com.m57.hermescontrol.data.ws.ChangeEvents
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.WsCronInboxSource
+import com.m57.hermescontrol.data.ws.cronInboxRefreshes
 import com.m57.hermescontrol.data.ws.isInboxMethodUnsupported
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.profilelock.ProfileLockEnforcer
+import com.m57.hermescontrol.share.ShareInbox
 import com.m57.hermescontrol.shortcuts.LauncherShortcutNavigationEffect
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.ui.bots.ShareBotPickerEffect
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.DrawerGestureController
 import com.m57.hermescontrol.ui.common.ExpandedSidebarBreakpoint
@@ -103,7 +114,6 @@ import com.m57.hermescontrol.ui.settings.SettingsViewModel
 import com.m57.hermescontrol.ui.settings.components.KO_FI_URL
 import com.m57.hermescontrol.ui.toolsets.ToolsetDetailScreen
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import com.m57.hermescontrol.ui.authlogin.AuthLoginScreen as AuthLoginScreenContent
 import com.m57.hermescontrol.ui.common.ExpressiveFilledTonalButton as FilledTonalButton
@@ -151,6 +161,11 @@ private fun appEntryProvider(
     entry<GrokHomeScreen> {
         com.m57.hermescontrol.ui.grok
             .GrokHome(onOpenDrawer = openDrawer)
+    }
+
+    entry<BotSettingsKey> { key ->
+        com.m57.hermescontrol.ui.bots
+            .BotSettingsDestination(key)
     }
 
     entry<AddGatewayScreen> {
@@ -293,7 +308,14 @@ private fun appEntryProvider(
 fun MainNavigation(sessionId: String? = null) {
     val token by AuthManager.tokenFlow.collectAsState()
     val hasToken = !token.isNullOrBlank()
-    val startScreen: NavKey = if (hasToken) GrokHomeScreen else LandingScreen
+    val startScreen: NavKey =
+        remember(hasToken) {
+            when {
+                !hasToken -> LandingScreen
+                ProfileLock.isLocked -> ChatScreen
+                else -> GrokHomeScreen
+            }
+        }
 
     val backStack = remember(startScreen) { NavBackStack(startScreen) }
     NavigationController.backStack = backStack
@@ -445,7 +467,8 @@ fun MainNavigation(sessionId: String? = null) {
             }
         }
 
-        if (!BuildConfig.PLAY_DISTRIBUTION) {
+        ShareBotPickerEffect(hasToken)
+        if (!BuildConfig.PLAY_DISTRIBUTION && ShareInbox.pending == null && ShareInbox.destination == null) {
             WhatsNewNotice.release?.let { release ->
                 WhatsNewDialog(
                     tag = release.tagName,
@@ -472,6 +495,7 @@ internal fun AdaptiveNavigationShell(
     onModalItemClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    var drawerSheetWidth by remember { mutableIntStateOf(0) }
     Row(modifier = Modifier.fillMaxSize()) {
         if (wideWindow && sidebarVisible) {
             PermanentDrawerSheet(
@@ -488,13 +512,34 @@ internal fun AdaptiveNavigationShell(
                 gesturesEnabled = gesturesEnabled && !wideWindow,
                 drawerContent = {
                     ModalDrawerSheet(
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        modifier =
+                            Modifier
+                                .onSizeChanged { drawerSheetWidth = it.width }
+                                .verticalScroll(rememberScrollState()),
                     ) {
                         drawerBody(onModalItemClick)
                     }
                 },
                 content = content,
             )
+            // Material gates scrim taps and drawer swipes with the same flag.
+            if (!wideWindow && !gesturesEnabled && drawerState.isOpen && drawerSheetWidth > 0) {
+                val sheetWidth = with(LocalDensity.current) { drawerSheetWidth.toDp() }
+                val closeLabel = stringResource(R.string.content_desc_close_drawer)
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .padding(start = sheetWidth)
+                        .clipToBounds()
+                        .clickable(
+                            interactionSource = null,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onModalItemClick,
+                        ).semantics { contentDescription = closeLabel }
+                        .testTag("nav_drawer_tap_to_close"),
+                )
+            }
         }
     }
 }
@@ -664,8 +709,9 @@ private fun NavigationDrawerBody(
 private fun CronInboxBadgeEffect(hasToken: Boolean) {
     val dataScope by AuthManager.dataScopeFlow.collectAsState()
     val wsStatus by HermesWsClient.connectionStatus.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    LaunchedEffect(hasToken, dataScope, wsStatus) {
+    LaunchedEffect(hasToken, dataScope, wsStatus, lifecycle) {
         val scope = dataScope
         if (!hasToken || scope == null) {
             CronInboxBadgeStore.clear(null)
@@ -678,7 +724,7 @@ private fun CronInboxBadgeEffect(hasToken: Boolean) {
 
         suspend fun refreshBadge(): Boolean =
             try {
-                val result = WsCronInboxSource.list(profile = profile)
+                val result = WsCronInboxSource.list(profile = profile, limit = 1)
                 if (AuthManager.currentDataScope() == scope) {
                     CronInboxBadgeStore.publish(scope, supported = true, unreadCount = result.unreadCount)
                 }
@@ -686,20 +732,18 @@ private fun CronInboxBadgeEffect(hasToken: Boolean) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (isInboxMethodUnsupported(e) && AuthManager.currentDataScope() == scope) {
+                val unsupported = isInboxMethodUnsupported(e)
+                if (unsupported && AuthManager.currentDataScope() == scope) {
                     CronInboxBadgeStore.publish(scope, supported = false, unreadCount = 0)
                 }
-                false
+                !unsupported
             }
 
-        if (!refreshBadge()) return@LaunchedEffect
-
-        ChangeEventHub.events
-            .filter { it.type == ChangeEvents.CRON || it.type == ChangeEvents.SESSIONS }
-            .collect {
-                if (AuthManager.currentDataScope() == scope) {
-                    refreshBadge()
-                }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var supported = true
+            cronInboxRefreshes().collect {
+                if (supported && AuthManager.currentDataScope() == scope) supported = refreshBadge()
             }
+        }
     }
 }

@@ -577,6 +577,7 @@ sealed class WsEvent {
     /** Internal: replay could not cover the reconnect gap (truncated or epoch change) — UI must refetch history. */
     data class TranscriptResyncRequired(
         val sessionId: String,
+        val owner: DataScope? = null,
     ) : WsEvent()
 
     // ── Pet creation progress (issue #2005) ──────────────────────────────

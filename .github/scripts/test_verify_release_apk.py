@@ -15,7 +15,7 @@ import unittest
 HELPER = Path(__file__).resolve().with_name("verify_release_apk.py")
 CERTIFICATE = "0123456789abcdef" * 4
 OTHER_CERTIFICATE = "fedcba9876543210" * 4
-PACKAGE = "com.m57.hermescontrol"
+PACKAGE = "co.hermes0x21.mobile"
 VERSION_NAME = "1.2.3"
 VERSION_CODE = "10203"
 

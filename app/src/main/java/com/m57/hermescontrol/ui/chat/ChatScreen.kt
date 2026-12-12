@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -83,11 +84,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.BotSettingsKey
 import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.ExternalActivityLifecycleGuard
 import com.m57.hermescontrol.HistoryScreen
 import com.m57.hermescontrol.LogsScreen
 import com.m57.hermescontrol.NavigationController
+import com.m57.hermescontrol.PendingChatNavigation
 import com.m57.hermescontrol.PetScreen
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.SettingsConnection
@@ -120,6 +123,7 @@ import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.connectionOwner
 import com.m57.hermescontrol.ui.chat.artifacts.ArtifactModel
 import com.m57.hermescontrol.ui.chat.artifacts.ArtifactPreviewDialog
+import com.m57.hermescontrol.ui.chat.components.ChatAdvancedSettingsMenuContent
 import com.m57.hermescontrol.ui.chat.components.ChatAppUpdateSection
 import com.m57.hermescontrol.ui.chat.components.ChatConnectionBanner
 import com.m57.hermescontrol.ui.chat.components.ChatHistoryWindowBanner
@@ -135,7 +139,6 @@ import com.m57.hermescontrol.ui.chat.components.ConnectionQuickSwitcherSheet
 import com.m57.hermescontrol.ui.chat.components.ConnectionSetupSheet
 import com.m57.hermescontrol.ui.chat.components.ContextDetailSheet
 import com.m57.hermescontrol.ui.chat.components.ContextUsageChip
-import com.m57.hermescontrol.ui.chat.components.GrokChatEntrance
 import com.m57.hermescontrol.ui.chat.components.MediaViewerDialog
 import com.m57.hermescontrol.ui.chat.components.PendingSendRecovery
 import com.m57.hermescontrol.ui.chat.components.ProjectBadge
@@ -154,8 +157,10 @@ import com.m57.hermescontrol.ui.chat.components.SubagentInspectionSheet
 import com.m57.hermescontrol.ui.chat.components.TaskProgressChip
 import com.m57.hermescontrol.ui.chat.components.activeConnectionProfile
 import com.m57.hermescontrol.ui.chat.components.appendSharedComposerDraft
+import com.m57.hermescontrol.ui.chat.components.appendSpeechComposerDraft
 import com.m57.hermescontrol.ui.chat.components.composerModelLabel
 import com.m57.hermescontrol.ui.chat.components.connectionDisplayName
+import com.m57.hermescontrol.ui.chat.components.dictationTargetKey
 import com.m57.hermescontrol.ui.chat.components.pinchToChatFontScale
 import com.m57.hermescontrol.ui.chat.components.rememberChatImagePaste
 import com.m57.hermescontrol.ui.chat.components.rememberChatMediaLaunchers
@@ -516,15 +521,34 @@ fun ChatScreen(
     }
     // #1601: stage shared-in content once the session is usable, so a cold-start restore or
     // a reconnect cannot reset the new chat out from under it. Nothing is ever auto-sent.
-    val parkedShare = ShareInbox.pending
+    val shareDestination = ShareInbox.destination
+    val chatNavigationPending =
+        NavigationController.pendingChatNavigation != null || NavigationController.pendingNewChatNavigation != null
     // A new-chat draft also accepts shared content. The first message creates the session.
     val shareTargetReady = state.isSessionReady || state.isDraftSession
-    LaunchedEffect(parkedShare, shareTargetReady, state.connectionStatus) {
-        if (parkedShare != null && shareTargetReady && state.connectionStatus == ConnectionStatus.CONNECTED) {
-            ShareInbox.take()?.let(viewModel::stageSharedContent)
+    LaunchedEffect(
+        shareDestination,
+        state.composerScope,
+        shareTargetReady,
+        state.connectionStatus,
+        chatNavigationPending,
+    ) {
+        if (shareDestination != null &&
+            !chatNavigationPending &&
+            shareDestination == state.composerScope &&
+            shareDestination == AuthManager.currentDataScope() &&
+            ProfileLock.allowsConnection(shareDestination.connectionProfileId) &&
+            ProfileLock.allowsActiveProfile(shareDestination.activeProfileId) &&
+            shareTargetReady &&
+            state.connectionStatus == ConnectionStatus.CONNECTED
+        ) {
+            ShareInbox.takeFor(shareDestination)?.let(viewModel::stageSharedContent)
         }
     }
-    LaunchedEffect(inputState, state.pendingSharedText) {
+    LaunchedEffect(inputState, state.pendingSharedText, composerDraft.isRestoreComplete) {
+        if (!composerDraft.isRestoreComplete || state.composerScope != AuthManager.currentDataScope()) {
+            return@LaunchedEffect
+        }
         state.pendingSharedText?.let { shared ->
             inputState.appendSharedComposerDraft(shared)
             viewModel.consumePendingSharedText()
@@ -561,6 +585,14 @@ fun ChatScreen(
         rememberChatImagePaste(viewModel) { message ->
             scrollScope.launch { snackbarHostState.showSnackbar(message) }
         }
+
+    fun submitComposer() {
+        if (!imagePaste.isReceiving && viewModel.sendMessage(inputState.text.toString())) {
+            composerDraft.accepted()
+            scrollController.jumpToBottom(animated = true)
+        }
+    }
+
     val launchExternalActivity: (() -> Unit) -> Unit = { launch ->
         launchExternalActivityWithLease(context, launch)
     }
@@ -600,9 +632,21 @@ fun ChatScreen(
         }
     }
 
+    val dictationTarget = state.dictationTargetKey()
     val mediaLaunchers =
         rememberChatMediaLaunchers(
-            inputState = inputState,
+            dictationTarget = dictationTarget,
+            onDictation = { target, text ->
+                val latest = viewModel.uiState.value
+                if (latest.dictationTargetKey() == target && latest.composerScope == AuthManager.currentDataScope()) {
+                    val autoSend =
+                        composerDraft.isRestored &&
+                            latest.pendingAttachments.isEmpty() &&
+                            !viewModel.timelineState.value.isHistorical &&
+                            AuthManager.isAutoSendDictationEnabled()
+                    if (inputState.appendSpeechComposerDraft(text, autoSend)) submitComposer()
+                }
+            },
             onAddAttachment = { uri, name, mimeType, size ->
                 viewModel.addAttachment(uri, name, mimeType, size)
             },
@@ -639,6 +683,44 @@ fun ChatScreen(
             !timelineState.isOpen &&
             connectionOperationState.operation == null
 
+    var attentionJump by remember(dataScope) { mutableStateOf<PendingChatNavigation?>(null) }
+    val approvalUnavailable = stringResource(R.string.cron_inbox_attention_approval_unavailable)
+    LaunchedEffect(attentionJump) {
+        val request = attentionJump ?: return@LaunchedEffect
+        delay(15_000)
+        attentionJump = null
+        if (request.attention?.approvalId != null &&
+            request.scope == AuthManager.currentDataScope() &&
+            request.sessionId == viewModel.uiState.value.currentSessionId
+        ) {
+            scrollScope.launch { snackbarHostState.showSnackbar(approvalUnavailable) }
+        }
+    }
+    val attentionKey =
+        attentionJump
+            ?.takeIf {
+                it.scope == dataScope && it.sessionId == state.currentSessionId && state.isSessionReady &&
+                    !timelineState.isHistorical
+            }?.attention
+            ?.let { target ->
+                when {
+                    target.approvalId != null -> {
+                        displayedMessages
+                            .lastOrNull {
+                                it.approvalInfo?.requestId == target.approvalId
+                            }?.let { "sys-${it.id}" }
+                    }
+
+                    state.clarifyRequest != null -> {
+                        "clarify_bubble"
+                    }
+
+                    else -> {
+                        displayedMessages.lastOrNull { it.approvalInfo != null }?.let { "sys-${it.id}" }
+                    }
+                }
+            }
+
     // Lifecycle effects, permissions, session switching, auto-scroll, errors
     ChatLifecycleEffects(
         sessionId = sessionId,
@@ -659,10 +741,11 @@ fun ChatScreen(
         hasUnsentWork =
             inputState.text.isNotEmpty() || state.pendingAttachments.isNotEmpty() ||
                 state.pendingSends.isNotEmpty() || state.pendingPrefillText != null ||
-                state.pendingSharedText != null || state.composerTextToRestore != null || parkedShare != null,
+                state.pendingSharedText != null || state.composerTextToRestore != null || shareDestination != null,
         deferTileNavigation =
             state.isLoading || mediaLaunchers.isListening || state.isTranscribingVoiceNote,
         onClearDraft = { inputState.replaceComposerDraft("") },
+        onOpenAttention = { attentionJump = it },
     )
 
     val savedSessionId =
@@ -697,10 +780,11 @@ fun ChatScreen(
                     if (headerBot != null) {
                         BotAvatar(
                             name = headerBot.effectiveTitle,
-                            avatar = headerBot.resolvedBotAvatar(botsState.avatarDataUrls),
+                            avatar = headerBot.resolvedBotAvatar(botsState.avatarDataUrls)?.copy(shape = "circle"),
                             mobileIcon = botsState.iconFor(headerBot.name),
                             size = 28.dp,
                             showPresence = false,
+                            animateImage = false,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
@@ -831,7 +915,9 @@ fun ChatScreen(
                 )
 
                 // Session actions overflow menu (issue #1091, #1886)
-                var showSessionMenu by remember { mutableStateOf(false) }
+                var showSessionMenu by remember(dataScope) { mutableStateOf(false) }
+                var showAdvancedSettings by remember(dataScope) { mutableStateOf(false) }
+                val sessionMenuScroll = key(showAdvancedSettings) { rememberScrollState() }
                 Box {
                     HermesIconButton(
                         imageVector = Icons.Filled.MoreVert,
@@ -840,23 +926,47 @@ fun ChatScreen(
                             settingsViewModel.refreshConnectionProfiles()
                             settingsViewModel.refreshKeepScreenAwake()
                             settingsViewModel.refreshKeepConnectedInBackground()
+                            showAdvancedSettings = false
                             showSessionMenu = true
                         },
                         modifier = Modifier.testTag("chat_session_menu_button"),
                     )
                     DropdownMenu(
                         expanded = showSessionMenu,
-                        onDismissRequest = { showSessionMenu = false },
+                        onDismissRequest = {
+                            if (showAdvancedSettings) showAdvancedSettings = false else showSessionMenu = false
+                        },
+                        scrollState = sessionMenuScroll,
                     ) {
-                        val activeConnection =
-                            activeConnectionProfile(settingsState.profiles, settingsState.selectedProfileId)
-                        val activeConnectionName =
-                            connectionDisplayName(activeConnection, settingsState.baseUrl)
+                        if (!showAdvancedSettings) {
+                            val activeConnection =
+                                activeConnectionProfile(settingsState.profiles, settingsState.selectedProfileId)
+                            ChatOverflowMenuContent(
+                                activeConnectionName = connectionDisplayName(activeConnection, settingsState.baseUrl),
+                                profileLocked = profileLocked,
+                                onOpenConnectionSwitcher = {
+                                    showSessionMenu = false
+                                    showConnectionSwitcher = true
+                                },
+                                onOpenBotSettings =
+                                    dataScope?.let { scope ->
+                                        {
+                                            showSessionMenu = false
+                                            if (AuthManager.currentDataScope() == scope) {
+                                                val destination = BotSettingsKey(scope.inMemoryKey())
+                                                NavigationController.navigateTo(destination)
+                                            }
+                                        }
+                                    },
+                                onOpenAdvancedSettings = { showAdvancedSettings = true },
+                            )
+                            return@DropdownMenu
+                        }
+
                         val exportShareTitle = stringResource(R.string.chat_export_share_chooser)
                         val exportFailedMessage = stringResource(R.string.chat_export_failed)
 
-                        ChatOverflowMenuContent(
-                            activeConnectionName = activeConnectionName,
+                        ChatAdvancedSettingsMenuContent(
                             profileLocked = profileLocked,
                             hasCurrentSession = state.currentSessionId != null,
                             isSearchActive = searchState.isActive,
@@ -864,10 +974,7 @@ fun ChatScreen(
                             canManageSession = savedSessionId != null,
                             keepScreenAwake = settingsState.keepScreenAwake,
                             keepConnectedInBackground = settingsState.keepConnectedInBackground,
-                            onOpenConnectionSwitcher = {
-                                showSessionMenu = false
-                                showConnectionSwitcher = true
-                            },
+                            onBack = { showAdvancedSettings = false },
                             onOpenTimeline = {
                                 showSessionMenu = false
                                 viewModel.openTimeline()
@@ -930,21 +1037,13 @@ fun ChatScreen(
                 }
             },
         ) { _ ->
-            val showGrokHome = false
-            var starterFocus by remember { mutableStateOf(0) }
-
             @Composable
-            fun ChatComposerBar(entrance: Boolean) {
+            fun ChatComposerBar() {
                 ChatInputBar(
                     inputState = inputState,
                     receiveContentListener = imagePaste,
                     isReceivingContent = imagePaste.isReceiving,
-                    onSend = {
-                        if (!imagePaste.isReceiving && viewModel.sendMessage(inputState.text.toString())) {
-                            composerDraft.accepted()
-                            scrollController.jumpToBottom(animated = true)
-                        }
-                    },
+                    onSend = ::submitComposer,
                     onMicTap = mediaLaunchers.onMicTap,
                     onMicHoldStart = mediaLaunchers.onMicHoldStart,
                     onMicHoldEnd = mediaLaunchers.onMicHoldEnd,
@@ -992,10 +1091,8 @@ fun ChatScreen(
                     fastSupported = state.currentModelCapabilities?.fast == true,
                     isFastModeChanging = state.isFastModeChanging,
                     onToggleFastMode = { viewModel.toggleFastMode() },
-                    entrance = entrance,
                     grokBar = true,
                     askLabel = stringResource(R.string.grok_ask_bot, agentName),
-                    focusRequest = if (entrance) starterFocus else 0,
                 )
             }
 
@@ -1003,7 +1100,7 @@ fun ChatScreen(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(GrokChatCanvas)
+                        .background(MaterialTheme.colorScheme.background)
                         .imePadding()
                         .wrapContentWidth(Alignment.CenterHorizontally)
                         .widthIn(max = ReadableContentMaxWidth),
@@ -1086,9 +1183,8 @@ fun ChatScreen(
                     )
                 }
 
-                // Pinch-to-zoom steps through the same presets as Settings → Chat,
-                // so whatever the gesture applies is exactly what the settings
-                // slider shows. Opt-in from Settings → Chat.
+                // Pinch-to-zoom uses larger steps. Render the saved scale directly
+                // so finer values set by the slider carry through to the transcript.
                 val pinchZoomEnabled by AuthManager.chatPinchZoomEnabledFlow.collectAsStateWithLifecycle()
                 val savedChatFontScale = LocalChatFontScale.current
                 val savedChatFontIndex = chatFontScaleIndex(savedChatFontScale)
@@ -1106,13 +1202,13 @@ fun ChatScreen(
                 // Release the pinch override only once the persisted scale arrives
                 // through LocalChatFontScale (a recomposition later); clearing it
                 // immediately would flash the old size for a frame.
-                LaunchedEffect(savedChatFontIndex, pinchChatFontIndex) {
+                LaunchedEffect(savedChatFontScale, pinchChatFontIndex) {
                     val pinched = pinchChatFontIndex
-                    if (pinched != null && pinched == savedChatFontIndex) {
+                    if (pinched != null && chatFontScaleForIndex(pinched) == savedChatFontScale) {
                         pinchChatFontIndex = null
                     }
                 }
-                val chatFontScale = chatFontScaleForIndex(chatFontIndex)
+                val chatFontScale = pinchChatFontIndex?.let(::chatFontScaleForIndex) ?: savedChatFontScale
                 Box(
                     modifier =
                         Modifier
@@ -1151,207 +1247,198 @@ fun ChatScreen(
                         }
                     }
 
-                    if (showGrokHome) {
-                        GrokChatEntrance(
-                            onStarter = { prompt ->
-                                inputState.replaceComposerDraft(prompt)
-                                starterFocus += 1
-                            },
-                        ) {
-                            ChatComposerBar(entrance = true)
+                    // Memoized against its real inputs (instead of a fresh .copy() on every
+                    // ChatScreen recomposition) so FullBleedChatList — now that
+                    // TranscriptUiState is @Immutable — can actually skip recomposing while
+                    // unrelated state (todos, subagent indicators, streaming ticks, account
+                    // usage polling, ...) churns during an active chat. That churn is exactly
+                    // what made scrolling feel janky in busy chats but not quiet ones.
+                    val transcriptForList =
+                        remember(transcriptState, pendingSavePath, speakingMessageId, preparingSpeechId) {
+                            transcriptState.copy(
+                                savingAttachmentPath = pendingSavePath ?: transcriptState.savingAttachmentPath,
+                                speakingMessageId = speakingMessageId,
+                                preparingSpeechId = preparingSpeechId,
+                            )
                         }
-                    } else {
-                        // Memoized against its real inputs (instead of a fresh .copy() on every
-                        // ChatScreen recomposition) so FullBleedChatList — now that
-                        // TranscriptUiState is @Immutable — can actually skip recomposing while
-                        // unrelated state (todos, subagent indicators, streaming ticks, account
-                        // usage polling, ...) churns during an active chat. That churn is exactly
-                        // what made scrolling feel janky in busy chats but not quiet ones.
-                        val transcriptForList =
-                            remember(transcriptState, pendingSavePath, speakingMessageId, preparingSpeechId) {
-                                transcriptState.copy(
-                                    savingAttachmentPath = pendingSavePath ?: transcriptState.savingAttachmentPath,
-                                    speakingMessageId = speakingMessageId,
-                                    preparingSpeechId = preparingSpeechId,
-                                )
-                            }
-                        // TranscriptActions is a plain class (identity equals), so it must keep a
-                        // stable instance across recompositions too, or the memoized transcript
-                        // above buys nothing: FullBleedChatList would still see a "changed"
-                        // parameter every time. Captures that legitimately vary while the actions
-                        // object stays put are read through rememberUpdatedState.
-                        val currentOnSaveAttachment = rememberUpdatedState(onSaveAttachment)
-                        val currentDataScope = rememberUpdatedState(dataScope)
-                        val currentActiveSessionId = rememberUpdatedState(activeSessionId)
-                        val transcriptActions =
-                            remember(viewModel, scrollScope, snackbarHostState, speechController) {
-                                TranscriptActions(
-                                    onLoadOlder = viewModel::loadOlderMessages,
-                                    onOpenAttachment = viewModel::openAttachment,
-                                    onSaveAttachment = { attachment -> currentOnSaveAttachment.value(attachment) },
-                                    onImageClick = { viewingImage = it },
-                                    onArtifactClick = { viewingArtifact = it },
-                                    onRespondApproval = { action, requestId, reason ->
-                                        viewModel.respondToApproval(action, requestId, reason)
-                                    },
-                                    onRespondClarify = viewModel::respondToClarify,
-                                    onRespondClarifyBatch = viewModel::respondToClarifyBatch,
-                                    onDismissClarify = viewModel::dismissClarify,
-                                    onShowMessage = { message ->
-                                        scrollScope.launch { snackbarHostState.showSnackbar(message) }
-                                    },
-                                    onRespondVaultUnlock = viewModel::respondToVaultUnlock,
-                                    onDismissVaultUnlock = viewModel::dismissVaultUnlock,
-                                    onRespondVaultSaveLogin = viewModel::respondToVaultSaveLogin,
-                                    onDismissVaultSaveLogin = viewModel::dismissVaultSaveLogin,
-                                    onRespondVaultCode = viewModel::respondToVaultCode,
-                                    onDismissVaultCode = viewModel::dismissVaultCode,
-                                    onToggleSpeak = { message ->
-                                        val owner = currentDataScope.value
-                                        val sessionId = currentActiveSessionId.value ?: "none"
-                                        val scopeKey = "${owner?.inMemoryKey(localKey = sessionId)}"
-                                        speechController.toggle(
-                                            SpeechRequest(
-                                                scopeKey = scopeKey,
-                                                messageId = message.id,
-                                                text = SpeechText.stripMarkdownForSpeech(message.content),
-                                            ),
-                                        )
-                                    },
-                                )
-                            }
-
-                        // Full-bleed chat renderer (issue #866) — the single chat
-                        // surface since the bubble renderer was removed.
-                        FullBleedChatList(
-                            transcript = transcriptForList,
-                            actions = transcriptActions,
-                            searchState = searchState,
-                            listState = listState,
-                            scrollController = scrollController,
-                            // Pinch-to-zoom text scale: live value while pinching,
-                            // persisted value otherwise.
-                            chatFontScale = chatFontScale,
-                            replyErrorContent =
-                                state.replyFailure?.takeUnless { timelineState.isHistorical }?.let { failure ->
-                                    {
-                                        @Suppress("DEPRECATION")
-                                        val clipboard = LocalClipboardManager.current
-                                        val copiedMessage = stringResource(R.string.chat_reply_failed_copied)
-                                        val shareTitle = stringResource(R.string.chat_reply_failed_share)
-                                        val shareUnavailable =
-                                            stringResource(R.string.chat_reply_failed_share_unavailable)
-                                        ReplyErrorCard(
-                                            failure = failure,
-                                            onDismiss = { viewModel.dismissReplyFailure(failure.id) },
-                                            onOpenLogs =
-                                                {
-                                                    NavigationController.navigateTo(
-                                                        LogsScreen,
-                                                    )
-                                                }.takeUnless { profileLocked },
-                                            onCopy = { details ->
-                                                clipboard.setText(AnnotatedString(details))
-                                                scrollScope.launch { snackbarHostState.showSnackbar(copiedMessage) }
-                                            },
-                                            onShare = { details ->
-                                                val report = "Hermes Mobile ${BuildConfig.VERSION_NAME}\n\n$details"
-                                                val intent =
-                                                    Intent(Intent.ACTION_SEND).apply {
-                                                        type = "text/plain"
-                                                        putExtra(Intent.EXTRA_TEXT, report)
-                                                    }
-                                                try {
-                                                    launchExternalActivity {
-                                                        context.startActivity(
-                                                            Intent.createChooser(intent, shareTitle),
-                                                        )
-                                                    }
-                                                } catch (_: ActivityNotFoundException) {
-                                                    scrollScope.launch {
-                                                        snackbarHostState.showSnackbar(
-                                                            shareUnavailable,
-                                                        )
-                                                    }
-                                                }
-                                            },
-                                        )
-                                    }
+                    // TranscriptActions is a plain class (identity equals), so it must keep a
+                    // stable instance across recompositions too, or the memoized transcript
+                    // above buys nothing: FullBleedChatList would still see a "changed"
+                    // parameter every time. Captures that legitimately vary while the actions
+                    // object stays put are read through rememberUpdatedState.
+                    val currentOnSaveAttachment = rememberUpdatedState(onSaveAttachment)
+                    val currentDataScope = rememberUpdatedState(dataScope)
+                    val currentActiveSessionId = rememberUpdatedState(activeSessionId)
+                    val transcriptActions =
+                        remember(viewModel, scrollScope, snackbarHostState, speechController) {
+                            TranscriptActions(
+                                onLoadOlder = viewModel::loadOlderMessages,
+                                onOpenAttachment = viewModel::openAttachment,
+                                onSaveAttachment = { attachment -> currentOnSaveAttachment.value(attachment) },
+                                onImageClick = { viewingImage = it },
+                                onArtifactClick = { viewingArtifact = it },
+                                onRespondApproval = { action, requestId, reason ->
+                                    viewModel.respondToApproval(action, requestId, reason)
                                 },
-                        )
-
-                        // Loading overlay
-                        ChatLoadingOverlay(
-                            isLoading = state.isLoading && state.resumeError == null && !timelineState.isHistorical,
-                        )
-
-                        // Resume-exhausted overlay — explicit error + Retry instead
-                        // of an infinite spinner (desktop parity).
-                        if (!timelineState.isHistorical) {
-                            ChatResumeErrorOverlay(
-                                errorMessage = state.resumeError,
-                                onRetry = viewModel::retryResumeSession,
+                                onRespondClarify = viewModel::respondToClarify,
+                                onRespondClarifyBatch = viewModel::respondToClarifyBatch,
+                                onDismissClarify = viewModel::dismissClarify,
+                                onShowMessage = { message ->
+                                    scrollScope.launch { snackbarHostState.showSnackbar(message) }
+                                },
+                                onRespondVaultUnlock = viewModel::respondToVaultUnlock,
+                                onDismissVaultUnlock = viewModel::dismissVaultUnlock,
+                                onRespondVaultSaveLogin = viewModel::respondToVaultSaveLogin,
+                                onDismissVaultSaveLogin = viewModel::dismissVaultSaveLogin,
+                                onRespondVaultCode = viewModel::respondToVaultCode,
+                                onDismissVaultCode = viewModel::dismissVaultCode,
+                                onToggleSpeak = { message ->
+                                    val owner = currentDataScope.value
+                                    val sessionId = currentActiveSessionId.value ?: "none"
+                                    val scopeKey = "${owner?.inMemoryKey(localKey = sessionId)}"
+                                    speechController.toggle(
+                                        SpeechRequest(
+                                            scopeKey = scopeKey,
+                                            messageId = message.id,
+                                            text = SpeechText.stripMarkdownForSpeech(message.content),
+                                        ),
+                                    )
+                                },
                             )
                         }
 
-                        // Scroll-to-bottom FAB (issue #682): shows while follow is
-                        // paused and renders the unseen-message badge.
-                        ChatScrollToBottomFab(
-                            show = showScrollToBottom,
-                            pendingCount = scrollController.pendingCount,
-                            onScrollToBottom = scrollController::resumeFollowing,
-                        )
-
-                        // Reaction heartsanimation (purely cosmetic — fades out
-                        // automatically after the ViewModel clears the state)
-                        if (!timelineState.isHistorical) {
-                            key(state.reactionTriggerId) {
-                                ReactionHeartsOverlay(
-                                    reactionKind = state.reactionKind,
-                                )
-                            }
-                        }
-
-                        // In-chat Petdex companion (issue #2005).
-                        val petOverlayVisible =
-                            petShowOnDevice &&
-                                !timelineState.isHistorical &&
-                                !searchState.isActive &&
-                                viewingImage == null &&
-                                viewingArtifact == null &&
-                                !state.showSessionPicker &&
-                                !state.showModelPicker
-                        ChatPetCompanion(
-                            info = if (petPendingScale != null) petInfo.copy(scale = petPendingScale!!) else petInfo,
-                            state = petState,
-                            preferences = petViewModel.preferences,
-                            unread = petUnread,
-                            visible = petOverlayVisible,
-                            roamEnabled = petRoamEnabled,
-                            onTap = {
-                                if (petUnread) {
-                                    viewModel.clearPetUnread()
-                                    scrollController.resumeFollowing()
-                                } else {
-                                    petViewModel.toggleBubble()
+                    // Full-bleed chat renderer (issue #866) — the single chat
+                    // surface since the bubble renderer was removed.
+                    FullBleedChatList(
+                        transcript = transcriptForList,
+                        actions = transcriptActions,
+                        searchState = searchState,
+                        listState = listState,
+                        scrollController = scrollController,
+                        attentionKey = attentionKey,
+                        onAttentionShown = { attentionJump = null },
+                        // Pinch-to-zoom text scale: live value while pinching,
+                        // persisted value otherwise.
+                        chatFontScale = chatFontScale,
+                        replyErrorContent =
+                            state.replyFailure?.takeUnless { timelineState.isHistorical }?.let { failure ->
+                                {
+                                    @Suppress("DEPRECATION")
+                                    val clipboard = LocalClipboardManager.current
+                                    val copiedMessage = stringResource(R.string.chat_reply_failed_copied)
+                                    val shareTitle = stringResource(R.string.chat_reply_failed_share)
+                                    val shareUnavailable =
+                                        stringResource(R.string.chat_reply_failed_share_unavailable)
+                                    ReplyErrorCard(
+                                        failure = failure,
+                                        onDismiss = { viewModel.dismissReplyFailure(failure.id) },
+                                        onOpenLogs =
+                                            {
+                                                NavigationController.navigateTo(
+                                                    LogsScreen,
+                                                )
+                                            }.takeUnless { profileLocked },
+                                        onCopy = { details ->
+                                            clipboard.setText(AnnotatedString(details))
+                                            scrollScope.launch { snackbarHostState.showSnackbar(copiedMessage) }
+                                        },
+                                        onShare = { details ->
+                                            val report = "Hermes Mobile ${BuildConfig.VERSION_NAME}\n\n$details"
+                                            val intent =
+                                                Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(Intent.EXTRA_TEXT, report)
+                                                }
+                                            try {
+                                                launchExternalActivity {
+                                                    context.startActivity(
+                                                        Intent.createChooser(intent, shareTitle),
+                                                    )
+                                                }
+                                            } catch (_: ActivityNotFoundException) {
+                                                scrollScope.launch {
+                                                    snackbarHostState.showSnackbar(
+                                                        shareUnavailable,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                    )
                                 }
                             },
-                            onLongPress = {
-                                if (onOpenPetSettings != null) {
-                                    onOpenPetSettings()
-                                } else {
-                                    NavigationController.navigateTo(PetScreen)
-                                }
-                            },
-                            onScaleCommit = petViewModel::onScalePreviewChanged,
-                            bubbleContent =
-                                if (petShowBubble) {
-                                    { PetBubble(state = petState) }
-                                } else {
-                                    null
-                                },
+                    )
+
+                    // Loading overlay
+                    ChatLoadingOverlay(
+                        isLoading = state.isLoading && state.resumeError == null && !timelineState.isHistorical,
+                    )
+
+                    // Resume-exhausted overlay — explicit error + Retry instead
+                    // of an infinite spinner (desktop parity).
+                    if (!timelineState.isHistorical) {
+                        ChatResumeErrorOverlay(
+                            errorMessage = state.resumeError,
+                            onRetry = viewModel::retryResumeSession,
                         )
                     }
+
+                    // Scroll-to-bottom FAB (issue #682): shows while follow is
+                    // paused and renders the unseen-message badge.
+                    ChatScrollToBottomFab(
+                        show = showScrollToBottom,
+                        pendingCount = scrollController.pendingCount,
+                        onScrollToBottom = scrollController::resumeFollowing,
+                    )
+
+                    // Reaction heartsanimation (purely cosmetic — fades out
+                    // automatically after the ViewModel clears the state)
+                    if (!timelineState.isHistorical) {
+                        key(state.reactionTriggerId) {
+                            ReactionHeartsOverlay(
+                                reactionKind = state.reactionKind,
+                            )
+                        }
+                    }
+
+                    // In-chat Petdex companion (issue #2005).
+                    val petOverlayVisible =
+                        petShowOnDevice &&
+                            !timelineState.isHistorical &&
+                            !searchState.isActive &&
+                            viewingImage == null &&
+                            viewingArtifact == null &&
+                            !state.showSessionPicker &&
+                            !state.showModelPicker
+                    ChatPetCompanion(
+                        info = if (petPendingScale != null) petInfo.copy(scale = petPendingScale!!) else petInfo,
+                        state = petState,
+                        preferences = petViewModel.preferences,
+                        unread = petUnread,
+                        visible = petOverlayVisible,
+                        roamEnabled = petRoamEnabled,
+                        onTap = {
+                            if (petUnread) {
+                                viewModel.clearPetUnread()
+                                scrollController.resumeFollowing()
+                            } else {
+                                petViewModel.toggleBubble()
+                            }
+                        },
+                        onLongPress = {
+                            if (onOpenPetSettings != null) {
+                                onOpenPetSettings()
+                            } else {
+                                NavigationController.navigateTo(PetScreen)
+                            }
+                        },
+                        onScaleCommit = petViewModel::onScalePreviewChanged,
+                        bubbleContent =
+                            if (petShowBubble) {
+                                { PetBubble(state = petState) }
+                            } else {
+                                null
+                            },
+                    )
                 }
 
                 // Workspace: pickable until the first message, then a read-only badge (#1527).
@@ -1373,82 +1460,80 @@ fun ChatScreen(
                         viewModel.refreshAccountUsage()
                     }
                 }
-                if (!showGrokHome) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (!state.hasConversation && !timelineState.isHistorical) {
-                                ProjectPickerChip(
-                                    projects = state.startableProjects,
-                                    selected = state.stagedProject,
-                                    onSelect = viewModel::selectStagedProject,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (!state.hasConversation && !timelineState.isHistorical) {
+                            ProjectPickerChip(
+                                projects = state.startableProjects,
+                                selected = state.stagedProject,
+                                onSelect = viewModel::selectStagedProject,
+                            )
+                        } else {
+                            val sessionProject =
+                                remember(state.sessionProjectId, state.stagedProject, state.startableProjects) {
+                                    state.startableProjects.firstOrNull { it.id == state.sessionProjectId }
+                                        ?: state.stagedProject
+                                }
+                            var showMoveSheet by remember { mutableStateOf(false) }
+                            if (state.startableProjects.isNotEmpty() && !timelineState.isHistorical) {
+                                ProjectBadge(
+                                    project = sessionProject,
+                                    onLongClick = { showMoveSheet = true },
                                 )
                             } else {
-                                val sessionProject =
-                                    remember(state.sessionProjectId, state.stagedProject, state.startableProjects) {
-                                        state.startableProjects.firstOrNull { it.id == state.sessionProjectId }
-                                            ?: state.stagedProject
-                                    }
-                                var showMoveSheet by remember { mutableStateOf(false) }
-                                if (state.startableProjects.isNotEmpty() && !timelineState.isHistorical) {
-                                    ProjectBadge(
-                                        project = sessionProject,
-                                        onLongClick = { showMoveSheet = true },
-                                    )
-                                } else {
-                                    sessionProject?.let { ProjectBadge(it) }
-                                }
-                                if (showMoveSheet) {
-                                    ProjectPickerSheet(
-                                        title = stringResource(R.string.chat_project_move_title),
-                                        projects = state.startableProjects,
-                                        selected = sessionProject,
-                                        allowDefault = false,
-                                        onSelect = { it?.let(viewModel::moveSessionToProject) },
-                                        onDismiss = { showMoveSheet = false },
-                                    )
-                                }
+                                sessionProject?.let { ProjectBadge(it) }
+                            }
+                            if (showMoveSheet) {
+                                ProjectPickerSheet(
+                                    title = stringResource(R.string.chat_project_move_title),
+                                    projects = state.startableProjects,
+                                    selected = sessionProject,
+                                    allowDefault = false,
+                                    onSelect = { it?.let(viewModel::moveSessionToProject) },
+                                    onDismiss = { showMoveSheet = false },
+                                )
                             }
                         }
-                        ProviderUsageChip(
-                            accountUsage = state.accountUsage,
-                            sessionUsage = state.sessionUsage,
-                            modifier = Modifier.padding(end = 12.dp),
-                        )
                     }
-
-                    // Context-window meter (used / full) — sits above the composer so it
-                    // stays visible while the session is active, grouped with the model
-                    // it belongs to without crowding the title or the control row.
-                    ContextUsageChip(
-                        usedTokens = state.usedContextTokens,
-                        fullTokens = state.fullContextTokens,
-                        compressionCount = state.compressionCount,
-                        onClick = {
-                            showContextSheet = true
-                            viewModel.fetchSessionDetailBreakdown()
-                        },
+                    ProviderUsageChip(
+                        accountUsage = state.accountUsage,
+                        sessionUsage = state.sessionUsage,
+                        modifier = Modifier.padding(end = 12.dp),
                     )
+                }
 
-                    if (!timelineState.isHistorical) {
-                        PendingSendRecovery(
-                            sends = state.pendingSends,
-                            canSend = state.isConnected && state.isSessionReady,
-                            mainTurnBusy = state.isMainTurnBusy,
-                            onSendAgain = viewModel::sendQueuedNow,
-                            onNewConversation = viewModel::sendPendingInNewConversation,
-                            onDiscard = viewModel::discardPendingSend,
-                            onAcknowledge = viewModel::acknowledgePendingSend,
-                            onRemoveAcknowledged = viewModel::removeAcknowledgedPendingSend,
-                            onOpenAttachment = viewModel::openAttachment,
-                            onImageClick = { viewingImage = it },
-                            queueHeld = state.queueHeld,
-                            onResumeQueue = viewModel::resumeQueue,
-                        )
-                    }
+                // Context-window meter (used / full) — sits above the composer so it
+                // stays visible while the session is active, grouped with the model
+                // it belongs to without crowding the title or the control row.
+                ContextUsageChip(
+                    usedTokens = state.usedContextTokens,
+                    fullTokens = state.fullContextTokens,
+                    compressionCount = state.compressionCount,
+                    onClick = {
+                        showContextSheet = true
+                        viewModel.fetchSessionDetailBreakdown()
+                    },
+                )
+
+                if (!timelineState.isHistorical) {
+                    PendingSendRecovery(
+                        sends = state.pendingSends,
+                        canSend = state.isConnected && state.isSessionReady,
+                        mainTurnBusy = state.isMainTurnBusy,
+                        onSendAgain = viewModel::sendQueuedNow,
+                        onNewConversation = viewModel::sendPendingInNewConversation,
+                        onDiscard = viewModel::discardPendingSend,
+                        onAcknowledge = viewModel::acknowledgePendingSend,
+                        onRemoveAcknowledged = viewModel::removeAcknowledgedPendingSend,
+                        onOpenAttachment = viewModel::openAttachment,
+                        onImageClick = { viewingImage = it },
+                        queueHeld = state.queueHeld,
+                        onResumeQueue = viewModel::resumeQueue,
+                    )
                 }
 
                 if (state.isReadOnlyTranscript) {
@@ -1467,8 +1552,8 @@ fun ChatScreen(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                         )
                     }
-                } else if (!showGrokHome) {
-                    ChatComposerBar(entrance = false)
+                } else {
+                    ChatComposerBar()
                 }
             }
 

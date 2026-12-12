@@ -3,6 +3,7 @@ package com.m57.hermescontrol.data.remote
 import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.local.DataScope
+import com.m57.hermescontrol.profilelock.ProfileLock
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
@@ -40,6 +41,22 @@ object ApiClient {
             return service ?: synchronized(this) {
                 service ?: buildService().also { service = it }
             }
+        }
+
+    /**
+     * Uses the shared REST client and rejects calls if the selected scope changes before dispatch.
+     * Bot Settings keeps this scope for the entire lifetime of its editors.
+     */
+    internal fun hermesApiForScope(scope: DataScope): HermesApiService =
+        synchronized(this) {
+            val shared = buildRetrofit()
+            val calls = shared.callFactory()
+            shared
+                .newBuilder()
+                .callFactory { request ->
+                    calls.newCall(request.newBuilder().tag(DataScope::class.java, scope).build())
+                }.build()
+                .create(HermesApiService::class.java)
         }
 
     /** The current [KanbanApiService] instance. Reuses [hermesApi]. */
@@ -252,6 +269,12 @@ object ApiClient {
                     request.url.port != endpoint.port
                 ) {
                     throw java.io.IOException("Request no longer belongs to the selected connection")
+                }
+            }
+            if (ProfileLock.isLocked && request.method in setOf("POST", "PUT", "PATCH", "DELETE")) {
+                val path = AuthManager.endpointForBuild().relativeRequestPath(request.url)
+                if (path == "/api/profiles" || path.startsWith("/api/profiles/")) {
+                    throw java.io.IOException("Profile changes require the owner PIN")
                 }
             }
             if (AuthManager.isGatedMode()) {

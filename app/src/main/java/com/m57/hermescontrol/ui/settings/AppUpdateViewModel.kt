@@ -2,8 +2,12 @@ package com.m57.hermescontrol.ui.settings
 
 import android.app.Application
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.BuildConfig
@@ -235,7 +239,7 @@ class AppUpdateViewModel(
             val dest = available?.let { updateApkFile(it.latestTag) }
             if (dest != null && dest.exists() && dest.length() > 0L) {
                 _state.value = AppUpdateState.Installing(available.latestTag)
-                launchInstaller(dest)
+                viewModelScope.launch(ioDispatcher) { launchInstaller(dest) }
             } else {
                 startUpdate()
             }
@@ -264,6 +268,11 @@ class AppUpdateViewModel(
     private fun launchInstaller(apkFile: File) {
         try {
             val context = getApplication<Application>()
+            if (!isCompatibleUpdate(context, apkFile)) {
+                apkFile.delete()
+                _state.value = AppUpdateState.Error("APK identity or signing certificate does not match this app")
+                return
+            }
             val uri =
                 FileProvider.getUriForFile(
                     context,
@@ -277,6 +286,35 @@ class AppUpdateViewModel(
             _state.value = AppUpdateState.Error(INSTALLER_ERROR)
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun isCompatibleUpdate(
+        context: Application,
+        file: File,
+    ): Boolean {
+        val flags =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                PackageManager.GET_SIGNATURES
+            }
+        val manager = context.packageManager
+        val archive = manager.getPackageArchiveInfo(file.absolutePath, flags) ?: return false
+        if (archive.packageName != context.packageName) return false
+        val installed = manager.getPackageInfo(context.packageName, flags)
+        val currentSigners = installed.signers()
+        return currentSigners.isNotEmpty() &&
+            archive.signers() == currentSigners &&
+            PackageInfoCompat.getLongVersionCode(archive) > PackageInfoCompat.getLongVersionCode(installed)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun PackageInfo.signers() =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            signingInfo?.apkContentsSigners.orEmpty().toSet()
+        } else {
+            signatures.orEmpty().toSet()
+        }
 
     private companion object {
         val DOWNLOAD_ERROR = "Download failed — tap to retry"

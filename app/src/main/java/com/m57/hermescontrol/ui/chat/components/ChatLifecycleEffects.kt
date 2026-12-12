@@ -26,6 +26,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.m57.hermescontrol.NavigationController
+import com.m57.hermescontrol.PendingChatNavigation
 import com.m57.hermescontrol.PendingNewChatNavigation
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.local.AuthManager
@@ -62,6 +63,7 @@ fun ChatLifecycleEffects(
     hasUnsentWork: Boolean = false,
     deferTileNavigation: Boolean = false,
     onClearDraft: () -> Unit = {},
+    onOpenAttention: (PendingChatNavigation) -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -96,6 +98,9 @@ fun ChatLifecycleEffects(
         val newChatRequest = NavigationController.consumePendingNewChatNavigation()
         val request = NavigationController.consumePendingChatNavigation()
         if (newChatRequest != null) {
+            if (newChatRequest.scope != null && newChatRequest.scope != AuthManager.currentDataScope()) {
+                return@LaunchedEffect
+            }
             if (newChatRequest.fromTile) onClearDraft()
             viewModel.startNewChat(newChatRequest.project)
             return@LaunchedEffect
@@ -106,6 +111,7 @@ fun ChatLifecycleEffects(
         if (!target.isNullOrBlank()) {
             viewModel.switchSession(target, readOnly = request?.readOnly == true)
         }
+        request?.takeIf { it.attention != null }?.let(onOpenAttention)
         if (request?.scrollToBottom == true) {
             scrollController.jumpToBottom(animated = false)
         }

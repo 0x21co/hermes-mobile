@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import androidx.navigation3.runtime.NavKey
 import com.m57.hermescontrol.ChatScreen
-import com.m57.hermescontrol.GrokHomeScreen
 import com.m57.hermescontrol.HistoryScreen
 import com.m57.hermescontrol.LandingScreen
 import com.m57.hermescontrol.PetScreen
@@ -68,7 +67,6 @@ object ProfileLock {
         setOf(
             LandingScreen,
             ChatScreen,
-            GrokHomeScreen,
             HistoryScreen,
             ProjectsScreen,
             SettingsScreen,
@@ -193,7 +191,13 @@ object ProfileLock {
     fun allowsRpc(
         method: String,
         params: Map<String, Any>,
-    ): Boolean = !isLocked || method != WsMethods.CONFIG_SET || params["scope"]?.toString() != "global"
+    ): Boolean =
+        !isLocked ||
+            when (method) {
+                WsMethods.PROFILES_CONFIGURE, WsMethods.PROFILES_SET_ASSET -> false
+                WsMethods.CONFIG_SET -> params["scope"]?.toString() != "global"
+                else -> true
+            }
 
     /**
      * Slash commands that stay available while locked. Everything else (e.g. /config, /tools, /skills,

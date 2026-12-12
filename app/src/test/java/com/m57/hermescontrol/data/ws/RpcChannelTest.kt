@@ -292,6 +292,38 @@ class RpcChannelTest {
         }
 
     @Test
+    fun lateAccountUsageRefusalsStayQuietAfterCancellationAndTimeout() =
+        runTest {
+            val gateway = FakeGateway(this, testJson)
+            val events = mutableListOf<WsEvent>()
+            val replayTracker =
+                ReplayTracker(
+                    scope = this,
+                    fetchEventsSince = { SessionEventsSinceResult() },
+                    emitEvent = { events.add(it) },
+                )
+            val cancelled = gateway.channel.request("session.account_usage", suppressErrorEvent = true)
+            val timedOut = gateway.channel.request("session.account_usage", timeoutMs = 10, suppressErrorEvent = true)
+            val interactive = gateway.channel.request("session.resume")
+            cancelled.cancel()
+            advanceTimeBy(11)
+            runCurrent()
+
+            gateway.sentRequests.forEach { request ->
+                gateway.channel.handleIncomingFrame(
+                    """{"jsonrpc":"2.0","id":"${request.id}","error":{"code":4001,"message":"launch_credentials_unavailable"}}""",
+                    replayTracker,
+                ) { events.add(it) }
+            }
+
+            assertTrue(cancelled.isCancelled)
+            assertTrue(timedOut.isCompleted)
+            assertTrue(interactive.isCompleted)
+            assertFalse(gateway.channel.hasPendingCalls())
+            assertEquals(gateway.sentRequests.last().id, (events.single() as WsEvent.RpcError).id)
+        }
+
+    @Test
     fun suppressionFlagReflectedInIsErrorEventSuppressed() =
         runTest {
             val gateway = FakeGateway(this, testJson)

@@ -104,6 +104,7 @@ fun BotsScreen(
     var modelEditingBot by remember { mutableStateOf<ProfileInfo?>(null) }
     var disbandingGroup by remember { mutableStateOf<GroupInfo?>(null) }
     val scope = rememberCoroutineScope()
+    val openError = stringResource(R.string.bots_open_profile_failed)
 
     LaunchedEffect(pagerState.currentPage) {
         val targetTab = BotsTab.entries.getOrNull(pagerState.currentPage) ?: BotsTab.BOTS
@@ -116,10 +117,6 @@ fun BotsScreen(
         if (pagerState.currentPage != state.selectedTab.ordinal) {
             pagerState.animateScrollToPage(state.selectedTab.ordinal)
         }
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.loadBots()
     }
 
     disbandingGroup?.let { group ->
@@ -478,13 +475,21 @@ fun BotsScreen(
                                                 isActiveNow = profile.name in activeNowNames,
                                                 onClick = {
                                                     scope.launch {
-                                                        viewModel.selectBot(profile)
+                                                        val owner = viewModel.selectBot(profile)
+                                                        if (owner == null) {
+                                                            viewModel.showToast(openError)
+                                                            return@launch
+                                                        }
                                                         val sessionId = profile.resolvedOpenSessionId()
                                                         if (!sessionId.isNullOrBlank()) {
-                                                            NavigationController.openChatSession(sessionId)
+                                                            NavigationController.openChatSession(
+                                                                sessionId,
+                                                                scope = owner,
+                                                            )
                                                         } else {
-                                                            NavigationController.navigateTo(
-                                                                com.m57.hermescontrol.ChatScreen,
+                                                            NavigationController.openNewChat(
+                                                                returnToList = true,
+                                                                scope = owner,
                                                             )
                                                         }
                                                     }
