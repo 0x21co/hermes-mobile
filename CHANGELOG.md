@@ -30,7 +30,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   Indonesian, Italian, Japanese, Korean, Lithuanian, Portuguese (Brazil), Russian and Spanish.
 - Internal: the home screen code was renamed from `ui/grok` to `ui/home`.
 - The model picker stays between *Attach* and *Voice call* in the composer.
-- Dependency updates: Kotlin 2.5.0, Coil 3.7.0.
+- Dependency updates: Coil 3.7.0 (Kotlin stays on 2.4.21, the version upstream uses and CodeQL supports).
 - Debug builds can be installed over the release app (`-PinstallOverRelease=true`), and release candidates build on
   `release/**` branches for quick on-device testing.
 
