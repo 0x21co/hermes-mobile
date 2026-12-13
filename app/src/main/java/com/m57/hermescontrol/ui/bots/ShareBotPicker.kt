@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.ChatScreen
 import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.R
@@ -125,6 +126,9 @@ private fun ShareBotPicker(
                             val alreadyThere =
                                 current?.activeProfileId == bot.name &&
                                     NavigationController.backStack?.lastOrNull() == ChatScreen
+                            if (BuildConfig.DEBUG) {
+                                android.util.Log.i("ShareDbg", "picker alreadyThere=$alreadyThere")
+                            }
                             if (!alreadyThere) openBotChat(target, bot)
                             if (!usable(target) || !ShareInbox.addressTo(target)) openFailed = true
                         } else {
