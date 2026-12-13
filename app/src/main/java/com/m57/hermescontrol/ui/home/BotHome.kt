@@ -75,7 +75,6 @@ import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.model.ProfileInfo
-import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
 import com.m57.hermescontrol.data.ws.CronInboxProfile
 import com.m57.hermescontrol.data.ws.HomeCronInboxStore
@@ -85,7 +84,7 @@ import com.m57.hermescontrol.theme.homeBot
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.CreateBotDialog
 import com.m57.hermescontrol.ui.bots.connectionOwner
-import com.m57.hermescontrol.ui.bots.loadRecentBotChats
+import com.m57.hermescontrol.ui.bots.openBotChat
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.DisableDrawerGestures
 import com.m57.hermescontrol.ui.common.EmptyState
@@ -97,10 +96,8 @@ import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.common.mostRecentBotSession
 import com.m57.hermescontrol.ui.common.rememberHapticClick
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
-import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import com.m57.hermescontrol.ui.cron.rememberInboxAttention
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -649,18 +646,7 @@ private fun openBot(
             viewModel.showToast(openError)
             return@launch
         }
-        val recentChats = withTimeoutOrNull(1_500) { loadRecentBotChats(owner) }
-        if (AuthManager.currentDataScope() != owner) return@launch
-        val sessionId =
-            when (recentChats) {
-                is NetworkResult.Success -> recentChats.data.firstOrNull()?.id
-                else -> profile.resolvedOpenSessionId()
-            }
-        if (!sessionId.isNullOrBlank()) {
-            NavigationController.openChatSession(sessionId, scope = owner)
-        } else {
-            NavigationController.openNewChat(returnToList = true, scope = owner)
-        }
+        openBotChat(owner, profile)
     }
 }
 
