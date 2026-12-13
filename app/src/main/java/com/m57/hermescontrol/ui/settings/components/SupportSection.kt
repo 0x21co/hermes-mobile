@@ -20,7 +20,7 @@ import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
 
-internal const val KO_FI_URL = "https://ko-fi.com/m_5_7"
+internal const val SUPPORT_URL = "https://github.com/0x21co/hermes-mobile"
 
 @Composable
 internal fun SupportSection() {
@@ -48,7 +48,7 @@ internal fun SupportSection() {
             Button(
                 onClick = {
                     runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KO_FI_URL)))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SUPPORT_URL)))
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),

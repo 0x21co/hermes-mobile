@@ -142,7 +142,9 @@ fun ChatInputBar(
     onStopGeneration: () -> Unit = {},
     receiveContentListener: ReceiveContentListener? = null,
     isReceivingContent: Boolean = false,
-    grokBar: Boolean = false,
+    homeBar: Boolean = false,
+    onVoiceCallTap: (() -> Unit)? = null,
+    voiceCallActive: Boolean = false,
     askLabel: String? = null,
 ) {
     val inputText = inputState.text.toString()
@@ -230,7 +232,7 @@ fun ChatInputBar(
     val composerCanInterrupt = if (recording) holdCanInterrupt.value else canInterrupt
 
     val scheme = MaterialTheme.colorScheme
-    val palette = if (grokBar && scheme.background.luminance() < 0.5f) grokChatPalette() else composerPalette(scheme)
+    val palette = if (homeBar && scheme.background.luminance() < 0.5f) homeChatPalette() else composerPalette(scheme)
     BackHandler(enabled = showAttachmentTray) { showAttachmentTray = false }
 
     Box {
@@ -247,13 +249,13 @@ fun ChatInputBar(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 shape =
-                    if (grokBar) {
+                    if (homeBar) {
                         RoundedCornerShape(18.dp)
                     } else {
                         MaterialTheme.shapes.large
                     },
                 color = palette.card,
-                border = if (grokBar) null else BorderStroke(width = 1.dp, color = palette.cardBorder),
+                border = if (homeBar) null else BorderStroke(width = 1.dp, color = palette.cardBorder),
             ) {
                 Column(modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)) {
                     if (isReceivingContent) {
@@ -383,7 +385,7 @@ fun ChatInputBar(
                                     stringResource(R.string.chat_input_placeholder_waiting)
                                 }
 
-                                grokBar && !askLabel.isNullOrBlank() -> {
+                                homeBar && !askLabel.isNullOrBlank() -> {
                                     askLabel
                                 }
 
@@ -532,7 +534,9 @@ fun ChatInputBar(
                         reasoningWireLevel = reasoningWireLevel,
                         pendingReasoningLevel = pendingReasoningLevel,
                         isSessionReady = isSessionReady,
-                        showVoiceCall = grokBar,
+                        showVoiceCall = homeBar,
+                        onVoiceCallTap = onVoiceCallTap,
+                        voiceCallActive = voiceCallActive,
                     )
 
                     AttachmentTray(

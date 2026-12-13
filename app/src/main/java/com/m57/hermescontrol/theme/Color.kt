@@ -95,17 +95,17 @@ fun parseProjectColor(raw: String?): Color? {
 /** Pure white glyph for filled accent controls (composer action button) when it is legible on the preset primary. */
 val GlyphWhite = Color(0xFFFFFFFF)
 
-// Grok Bot shell: black canvas, gray chips, white ink. The home and chat use these directly.
-val GrokCanvas = Color(0xFF101114)
-val GrokChatCanvas = Color(0xFF141416)
-val GrokInk = Color(0xFFFFFFFF)
-val GrokMuted = Color(0xFF8E8E93)
-val GrokBubble = Color(0xFF2C2C2E)
+// Bot shell: black canvas, gray chips, white ink. The home and chat use these directly.
+val HomeCanvas = Color(0xFF101114)
+val HomeChatCanvas = Color(0xFF141416)
+val HomeInk = Color(0xFFFFFFFF)
+val HomeMuted = Color(0xFF8E8E93)
+val HomeBubble = Color(0xFF2C2C2E)
 
 // Outgoing (user) chat bubble: a friendly blue instead of the gray chip tone,
 // which hid the black timestamp/delivery row below the message.
-val GrokBubbleUser = Color(0xFF0067CD)
-val GrokChip = Color(0xFF1C1C1E)
-val GrokInboxUnread = Color(0xFFFF9F0A)
-val GrokField = Color(0xFF2A2A2C)
-val GrokHairline = Color(0xFF3A3A3C)
+val HomeBubbleUser = Color(0xFF0067CD)
+val HomeChip = Color(0xFF1C1C1E)
+val HomeInboxUnread = Color(0xFFFF9F0A)
+val HomeField = Color(0xFF2A2A2C)
+val HomeHairline = Color(0xFF3A3A3C)

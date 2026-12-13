@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object ChatScreen : NavKey
 
-@Serializable data object GrokHomeScreen : NavKey
+@Serializable data object BotHomeScreen : NavKey
 
 @Serializable data object SettingsScreen : NavKey
 

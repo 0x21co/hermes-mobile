@@ -1,4 +1,4 @@
-package com.m57.hermescontrol.ui.grok
+package com.m57.hermescontrol.ui.home
 
 import com.m57.hermescontrol.data.local.DataScope
 import com.m57.hermescontrol.data.ws.CronInboxProfile

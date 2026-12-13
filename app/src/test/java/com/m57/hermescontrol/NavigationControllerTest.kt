@@ -167,7 +167,7 @@ class NavigationControllerTest {
     @Test
     fun `inbox approval opens the exact scoped card in a writable chat and returns to the inbox`() {
         val scope = DataScope("gateway", "https://gateway.example", "research")
-        NavigationController.backStack = NavBackStack<NavKey>(GrokHomeScreen, CronInboxScreen)
+        NavigationController.backStack = NavBackStack<NavKey>(BotHomeScreen, CronInboxScreen)
 
         NavigationController.openChatAttention("stored-session", scope, "request-2")
 
@@ -203,18 +203,18 @@ class NavigationControllerTest {
 
     @Test
     fun `back from a cron inbox message returns through the inbox to home`() {
-        val stack = NavBackStack<NavKey>(GrokHomeScreen)
+        val stack = NavBackStack<NavKey>(BotHomeScreen)
         NavigationController.backStack = stack
         NavigationController.navigateTo(CronInboxScreen)
         NavigationController.navigateTo(CronInboxScreen)
-        assertEquals(listOf(GrokHomeScreen, CronInboxScreen), stack.toList())
+        assertEquals(listOf(BotHomeScreen, CronInboxScreen), stack.toList())
 
         NavigationController.openChatSession("cron-session")
 
         assertEquals(CronInboxScreen, NavigationController.consumeChatReturnScreen())
         NavigationController.navigateTo(CronInboxScreen)
         NavigationController.goBack()
-        assertEquals(listOf(GrokHomeScreen), stack.toList())
+        assertEquals(listOf(BotHomeScreen), stack.toList())
     }
 
     @Test

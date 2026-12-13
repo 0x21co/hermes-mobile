@@ -59,7 +59,7 @@ import com.m57.hermescontrol.ui.chat.label
 import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.languageLabel
-import com.m57.hermescontrol.ui.settings.components.KO_FI_URL
+import com.m57.hermescontrol.ui.settings.components.SUPPORT_URL
 import com.m57.hermescontrol.ui.settings.components.SettingsGroupHeader
 import com.m57.hermescontrol.ui.settings.components.label
 import kotlin.math.roundToInt
@@ -93,7 +93,7 @@ fun SettingsScreen(
             appLockEnabled = appLockEnabled,
             onSupportClick = {
                 runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KO_FI_URL)))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SUPPORT_URL)))
                 }
             },
         )

@@ -1,4 +1,4 @@
-package com.m57.hermescontrol.ui.grok
+package com.m57.hermescontrol.ui.home
 
 import androidx.compose.animation.core.InfiniteTransition
 import androidx.compose.animation.core.LinearEasing
@@ -13,9 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
-import com.m57.hermescontrol.theme.GrokHairline
-import com.m57.hermescontrol.theme.GrokInk
-import com.m57.hermescontrol.theme.GrokMuted
+import com.m57.hermescontrol.theme.HomeHairline
+import com.m57.hermescontrol.theme.HomeInk
+import com.m57.hermescontrol.theme.HomeMuted
 import kotlin.math.abs
 
 private const val DOT_COUNT = 3
@@ -48,9 +48,9 @@ internal fun HomeBotWorkDots(phase: State<Float>?) {
             val brightness = (1f - abs(offset - 1f)).coerceAtLeast(0f)
             val color =
                 if (brightness <= 0.5f) {
-                    lerp(GrokHairline, GrokMuted, brightness * 2f)
+                    lerp(HomeHairline, HomeMuted, brightness * 2f)
                 } else {
-                    lerp(GrokMuted, GrokInk, (brightness - 0.5f) * 2f)
+                    lerp(HomeMuted, HomeInk, (brightness - 0.5f) * 2f)
                 }
             drawCircle(color, radius, center = Offset(radius + index * step, center.y))
         }

@@ -141,6 +141,8 @@ fun ComposerToolbar(
     onSlideProgress: (Float) -> Unit = {},
     onStopGeneration: () -> Unit = {},
     showVoiceCall: Boolean = false,
+    onVoiceCallTap: (() -> Unit)? = null,
+    voiceCallActive: Boolean = false,
 ) {
     var showReasoningMenu by remember { mutableStateOf(false) }
     val palette = composerPalette()
@@ -526,15 +528,15 @@ fun ComposerToolbar(
 
                 if (showVoiceCall) {
                     FilledIconButton(
-                        onClick = onMicTap,
+                        onClick = onVoiceCallTap ?: onMicTap,
                         shapes = IconButtonDefaults.shapes(),
-                        enabled = isConnected,
+                        enabled = isConnected && !voiceCallActive,
                         colors = flatIconButtonColors(palette),
-                        modifier = Modifier.size(ControlSize).testTag("grok_voice_button"),
+                        modifier = Modifier.size(ControlSize).testTag("home_voice_button"),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Call,
-                            contentDescription = stringResource(R.string.grok_voice),
+                            contentDescription = stringResource(R.string.voice_call_start),
                         )
                     }
                 }

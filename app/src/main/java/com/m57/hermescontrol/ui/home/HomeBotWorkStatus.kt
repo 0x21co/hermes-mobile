@@ -1,4 +1,4 @@
-package com.m57.hermescontrol.ui.grok
+package com.m57.hermescontrol.ui.home
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

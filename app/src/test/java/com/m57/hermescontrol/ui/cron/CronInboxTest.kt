@@ -346,7 +346,10 @@ class CronInboxTest {
         settle()
 
         assertTrue(deleted.isEmpty())
-        assertTrue(vm.uiState.value.pendingInboxDeleteIds.isEmpty())
+        assertTrue(
+            vm.uiState.value.pendingInboxDeleteIds
+                .isEmpty(),
+        )
         assertEquals(2, vm.uiState.value.inboxItems.size)
         assertEquals(2, CronInboxBadgeStore.state.value.unreadCountFor(workScope))
     }
@@ -389,7 +392,10 @@ class CronInboxTest {
         settle()
 
         assertTrue(deleted.isEmpty())
-        assertTrue(vm.uiState.value.pendingInboxDeleteIds.isEmpty())
+        assertTrue(
+            vm.uiState.value.pendingInboxDeleteIds
+                .isEmpty(),
+        )
     }
 
     @Test

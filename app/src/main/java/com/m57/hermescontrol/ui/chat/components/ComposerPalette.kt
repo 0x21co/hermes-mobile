@@ -8,12 +8,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.m57.hermescontrol.theme.GlyphWhite
-import com.m57.hermescontrol.theme.GrokBubble
-import com.m57.hermescontrol.theme.GrokChip
-import com.m57.hermescontrol.theme.GrokField
-import com.m57.hermescontrol.theme.GrokHairline
-import com.m57.hermescontrol.theme.GrokInk
-import com.m57.hermescontrol.theme.GrokMuted
+import com.m57.hermescontrol.theme.HomeBubble
+import com.m57.hermescontrol.theme.HomeChip
+import com.m57.hermescontrol.theme.HomeField
+import com.m57.hermescontrol.theme.HomeHairline
+import com.m57.hermescontrol.theme.HomeInk
+import com.m57.hermescontrol.theme.HomeMuted
 
 /**
  * Resolved colors for the chat composer card and its controls.
@@ -80,16 +80,16 @@ internal fun composerPalette(scheme: ColorScheme): ComposerPalette {
 @ReadOnlyComposable
 internal fun composerPalette(): ComposerPalette = composerPalette(MaterialTheme.colorScheme)
 
-/** Dark Grok chat composer: gray pill, white ink, no theme primary. */
-internal fun grokChatPalette(): ComposerPalette =
+/** Dark chat composer: gray pill, white ink, no theme primary. */
+internal fun homeChatPalette(): ComposerPalette =
     ComposerPalette(
-        card = GrokField,
-        cardBorder = GrokHairline,
-        text = GrokInk,
-        placeholder = GrokMuted,
-        control = GrokChip,
-        onControl = GrokInk,
-        onControlVariant = GrokMuted,
-        action = GrokBubble,
-        onAction = GrokInk,
+        card = HomeField,
+        cardBorder = HomeHairline,
+        text = HomeInk,
+        placeholder = HomeMuted,
+        control = HomeChip,
+        onControl = HomeInk,
+        onControlVariant = HomeMuted,
+        action = HomeBubble,
+        onAction = HomeInk,
     )

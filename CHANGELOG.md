@@ -1,38 +1,119 @@
 # Hermes 0x21 – Changelog
 
-## 4.6.1 · 11. Dezember 2026
+Hermes 0x21 is an independently maintained Android fork of
+[Hermes Mobile](https://github.com/Hy4ri/hermes-mobile) by M57 (Hy4ri). This changelog lists everything the fork
+adds or changes compared with upstream Hermes Mobile. Upstream's own history stays in its repository.
 
-Hermes 0x21 rückt auf Android die Agenten und ihre Chats in den Mittelpunkt. Dieser Changelog fasst die Änderungen gegenüber dem in den Fork übernommenen Stand von Hermes Mobile zusammen. [Upstream-Vergleichsstand `7199d2f`](https://github.com/Hy4ri/hermes-mobile/commit/7199d2f147e11003e6b56fd8338a825259a874c0)
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [Semantic Versioning](https://semver.org/).
 
-### Startseite, Agenten und Suche
+## [5.1.0] – 2026-12-13
 
-- **Neue Startseite.** Der Default-Agent steht groß in der Mitte. Darunter erscheinen die anderen Agenten mit einer Vorschau und der Uhrzeit ihrer letzten Aktivität. Ein Tippen öffnet den zuletzt genutzten Chat. Über **+** lässt sich ein Agent anlegen.
-- **Eigene Agenten-Icons.** 18 Motive in drei Sets lassen sich dauerhaft zuweisen. Im Avatar-Editor stehen auch eigene Fotos und Pet-Avatare zur Verfügung. Die kleinen Icons auf der Startseite kippen und blinzeln gelegentlich. Das große Default-Bild und die runden Symbole in der Chat-Kopfzeile bleiben ruhig.
-- **Aktivität auf einen Blick.** Drei nacheinander aufleuchtende Punkte zeigen, wenn ein Agent arbeitet. Bei den kleinen Agenten stehen sie hinter dem Namen, beim Default-Agenten darunter.
-- **Chats durchsuchen.** Die Suchleiste unten findet Inhalte in den Chats aller zugänglichen Agenten. Sie zeigt bis zu fünf Treffer je Agent mit Textausschnitt. Ein Tippen führt zum passenden Chat. Die Suche läuft auf dem Hermes-Server, ohne komplette Verläufe auf das Telefon zu laden.
-- **Cron-Posteingang auf der Startseite.** Ein orangefarbener Punkt zeigt ungelesene Ergebnisse über die Agenten der aktuellen Verbindung hinweg an. Im Posteingang lässt sich über den Agentennamen das Profil wechseln. Die Einträge sind dem jeweiligen Agentenprofil zugeordnet.
+### Added
 
-<img src="docs/screenshots/changelog-4.6.1/startseite.png" width="360" alt="Startseite von Hermes 0x21 mit dem Default-Agenten, dem Cron-Briefkasten und der Schaltfläche zum Anlegen eines Agenten">
+- **Gemini Live voice calls.** Talk to an agent hands-free from the chat. A call pill in the composer starts and ends
+  the call, shows the live transcript, and supports mute and barge-in (speaking interrupts the reply). The call keeps
+  the microphone open with the screen off through a foreground service of type `microphone`. Configure it under
+  **Settings → Voice call**. The app never holds a vendor API key: the Hermes server mints a single-use token per call.
+  Requires a Hermes server that exposes the `api/audio/voice-live/*` routes.
+- **Swipe to delete in the Cron Inbox.** Swipe an item to the left to delete it. Running items show feedback instead of
+  being removed.
+- **Haptic feedback** on taps, menus, home bots and Bot Settings (switchable under Settings → General).
+- **Floating chat header.** The header floats above the conversation, and chat text fades out behind it while you scroll.
 
-### Bot Settings und Chat-Menü
+### Changed
 
-- **Bot Settings** ist im Drei-Punkte-Menü des Chats erreichbar. **Chats** zeigt bis zu 25 kürzlich genutzte Unterhaltungen des Agenten. Unter **Routinen** lassen sich seine Zeitpläne verwalten, unter **Skills** die Skills seines Profils.
-- **Erweiterte Einstellungen** bündelt die Suche im aktuellen Chat, Zeitleiste, Sitzungsintegrationen, Chat-Export, Chat-Verwaltung, **Bildschirm eingeschaltet lassen** und **Im Hintergrund verbunden bleiben**. Der Verbindungswechsel bleibt auf der ersten Menüebene.
+- Merged upstream Hermes Mobile 5.0.1 (widget sizing and session picker fixes, Custom theme integrated into the theme
+  presets, extended gateway contract checks). The gateway contract snapshot now uses upstream's REST route list.
+- The app's own name replaces "Hermes Mobile" in all screens and strings. The support button now opens this project's
+  GitHub page, and the About page, privacy policy, security policy and store text point to this repository.
+- New strings of this fork are translated into Arabic, Chinese (Simplified and Traditional), English, French, German,
+  Indonesian, Italian, Japanese, Korean, Lithuanian, Portuguese (Brazil), Russian and Spanish.
+- Internal: the home screen code was renamed from `ui/grok` to `ui/home`.
+- The model picker stays between *Attach* and *Voice call* in the composer.
+- Dependency updates: Coil 3.7.0 (Kotlin stays on 2.4.21, the version upstream uses and CodeQL supports).
+- Debug builds can be installed over the release app (`-PinstallOverRelease=true`), and release candidates build on
+  `release/**` branches for quick on-device testing.
 
-<img src="docs/screenshots/changelog-4.6.1/bot-settings.png" width="260" alt="Bot Settings mit Chats, Routinen und Skills"> <img src="docs/screenshots/changelog-4.6.1/erweiterte-einstellungen.png" width="260" alt="Drei-Punkte-Menü im Chat mit geöffneten erweiterten Einstellungen">
+### Fixed
 
-### Lesen, Schreiben und Diktieren
+- Creating a group chat sent incomplete member rows.
+- The chat froze after scrolling up during a running answer.
+- The Cron Inbox delete button and the feedback for running items.
+- Gemini Live UI paths now go through the guarded wrappers, and the call engine compiles cleanly on all variants.
 
-- **Neue Chat-Ansicht.** Die dunkle Gestaltung, die blauen eigenen Nachrichten und die kompaktere Eingabeleiste greifen den Stil der Startseite auf. Das Modell lässt sich direkt im Chat auswählen.
-- **Feinere Schriftgröße.** Unter **Einstellungen → Chat → Lesen & Typografie** lässt sich die Textgröße in kleinen Stufen anpassen, etwa von 1,0× über 1,1× auf 1,2× oder 1,3×.
-- **Kompakte Chat-Aktivität.** Der optionale Schalter blendet Denk- und gewöhnliche Werkzeugschritte im Verlauf aus. Rückfragen und Freigaben bleiben sichtbar. Drei Punkte zeigen die Aktivität, bis die Antwort erscheint. Auch in der normalen Ansicht verschwinden erfolgreiche Terminal- und Code-Ausgaben nach Abschluss.
-- **Diktat automatisch senden.** Der optionale Schalter unter **Einstellungen → Chat → Eingabe & Streaming** sendet fertigen Text vom Chat-Mikrofon direkt, wenn noch kein Text oder Anhang vorbereitet ist. Ein vorhandener Entwurf kann ergänzt und anschließend manuell gesendet werden.
+## [5.0.x] – 2026-12-12
 
-<img src="docs/screenshots/changelog-4.6.1/chat-eingabe.png" width="260" alt="Chat-Einstellungen mit dem Schalter Diktat automatisch senden und der fein einstellbaren Schriftgröße"> <img src="docs/screenshots/changelog-4.6.1/chat-aktivitaet.png" width="260" alt="Schalter für kompakte Chat-Aktivität unter Nachrichtendetails und Tools">
+### Added
 
-### Alltag und Installation
+- **Share into Hermes with a bot picker.** Sharing text or files from another app lets you choose the target agent.
+  The picker respects the app lock (#1604).
+- **Chats waiting for a reply** appear in the Cron Inbox.
+- **Group chats** moved to an icon in the bottom bar of the home screen.
+- **Bot Settings** now also consolidates profile and group navigation.
+- Merge of upstream Hermes Mobile 5.0.0.
 
-- Chatwechsel, Nachladen und Scrollen bei laufenden Antworten wurden überarbeitet. Fehlermeldungen für optionale Abfragen bleiben bei älteren Servern im Hintergrund. Fehler beim Speichern von Bots werden angezeigt.
-- Die App heißt auf Android **Hermes 0x21** und hat ein eigenes App-Symbol. Sie kann parallel zu Hermes Mobile installiert werden. Beide Apps verwalten ihre Verbindungen und Einstellungen getrennt. Die Update-Suche ist auf die Veröffentlichungen von Hermes 0x21 ausgerichtet.
+### Changed
 
-*Die Bilder zeigen den installierten Build auf einem Pixel. Der Ausschnitt der Startseite endet oberhalb der Chatvorschauen.*
+- The model picker lives in the composer toolbar. The chat header shows only the bot, and **Bot Settings** is back in
+  the overflow menu.
+- Locked navigation is preserved while the app lock is active, and the bot name takes priority over other header items.
+
+### Fixed
+
+- Launcher shortcuts resolve to the correct app variant (#1602).
+- The share picker is localized for Arabic.
+- The chat list stays available inside Bot Settings.
+
+## [4.6.1] – 2026-12-11
+
+### Home, agents and search
+
+- **New home screen.** The default agent is shown large in the centre. Other agents follow with a message preview and
+  the time of their last activity. Tapping one opens its most recently used chat (not the pinned one). **+** creates an
+  agent.
+- **Agent icons.** 18 motifs in three sets can be assigned permanently. The avatar editor also accepts your own photos
+  and pet avatars. Small icons on the home screen tilt and blink now and then. The large default image and the round
+  header icons stay still.
+- **Activity at a glance.** Three pulsing dots show that an agent is working, replacing the earlier avatar glow.
+- **Chat search.** The bottom search bar searches the chats of all accessible agents on the server, showing up to five
+  matches per agent with a text snippet. Full histories are never loaded onto the phone.
+- **Cron Inbox on home.** An orange dot marks unread results across the agents of the current connection. The agent
+  name in the inbox switches the profile. Entries belong to their agent profile.
+
+### Bot Settings and chat menu
+
+- **Bot Settings** in the chat overflow menu: **Chats** (up to 25 recent conversations), **Routines** (the agent's
+  schedules) and **Skills** (its profile's skills). Failed bot saves are now reported instead of swallowed.
+- **Advanced settings** groups in-chat search, timeline, session integrations, chat export, chat management, *Keep
+  screen on* and *Stay connected in background*. Switching connection stays on the first menu level.
+- Switch between an agent's chats from the overflow menu.
+
+### Reading, writing and dictation
+
+- **New chat look.** Dark styling, solid blue user bubbles and a more compact composer carry the home screen style into
+  the chat. The model can be selected directly in the chat, per bot.
+- **Finer text size.** **Settings → Chat → Reading & typography** adjusts the size in small steps (1.0×, 1.1×, 1.2×,
+  1.3× and between).
+- **Compact chat activity.** An optional switch hides thinking and routine tool steps. Questions and approvals stay
+  visible. Successful terminal and code output collapses after it finishes, in both views.
+- **Send dictation automatically.** An optional switch (Settings → Chat → Input & streaming) sends finished microphone
+  text right away when the composer is empty. It is off by default.
+- Comfort settings are available on the sign-in screen.
+
+### Performance and reliability
+
+- Smoother chat switching, loading and scrolling during streaming; fewer recompositions on unrelated state changes.
+- Optional RPC errors from older servers (`session.usage`, context breakdown) stay quiet instead of surfacing.
+- Fixed: image uploads failing because of an inverted bounds check on image references.
+- Fixed: tapping outside the navigation drawer now closes it.
+- Fixed: the text selection toolbar leaked `MainActivity`.
+- Fixed: bot icons are restored after the gateway starts.
+
+### Distribution
+
+- The app is named **Hermes 0x21**, uses the package `co.hermes0x21.mobile` and its own launcher icon. It installs next
+  to Hermes Mobile; both keep separate connections and settings. The in-app update check follows this repository's
+  releases.
+- Removed the Play testing banner and the previous Grok-style chat entrance.
+
+[5.1.0]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.0

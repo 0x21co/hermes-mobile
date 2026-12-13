@@ -1,5 +1,10 @@
 package com.m57.hermescontrol.data.remote
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,18 +13,28 @@ import retrofit2.http.POST
 
 /**
  * The app's `/api/audio/voice-live/` Retrofit routes against the REST route snapshot vendored with
- * the gateway contract (`scripts/sync-gateway-contract.sh` → `rest-routes.txt`). A route renamed or
+ * the gateway contract (`scripts/sync-gateway-contract.sh` → `rest-routes.json`). A route renamed or
  * dropped upstream fails here when the nightly snapshot refresh lands, not on a user's call.
  */
 class VoiceLiveRouteContractTest {
     private val snapshot: Set<String> by lazy {
         val stream =
-            requireNotNull(javaClass.getResourceAsStream("/gateway-contract/rest-routes.txt")) {
-                "gateway-contract/rest-routes.txt missing from test resources"
+            requireNotNull(javaClass.getResourceAsStream("/gateway-contract/rest-routes.json")) {
+                "gateway-contract/rest-routes.json missing from test resources"
             }
-        val lines = stream.bufferedReader().use { it.readLines() }
-        lines.mapNotNull { line -> line.trim().ifEmpty { null } }.toSet()
+        val text = stream.bufferedReader().use { it.readText() }
+        Json
+            .parseToJsonElement(text)
+            .jsonObject
+            .getValue("routes")
+            .jsonArray
+            .map { it.jsonObject }
+            .filter { it.field("path").startsWith(PREFIX) }
+            .map { "${it.field("method")} ${it.field("path")}" }
+            .toSet()
     }
+
+    private fun JsonObject.field(name: String): String = getValue(name).jsonPrimitive.content
 
     private val appRoutes: Set<String> by lazy {
         HermesApiService::class.java.methods

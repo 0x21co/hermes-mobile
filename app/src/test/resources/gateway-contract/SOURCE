@@ -1,6 +1,8 @@
 repo: NousResearch/hermes-agent
 ref: main
-sha: dac2b3001fa61f55afb38b13b37ee6820794d58a
+sha: ea9b257afd36836e43ea3e4763e01ad586bc5082
 date: 2026-12-13
 path: apps/shared/src/gateway-contract.openrpc.json
-routes: hermes_cli/web_routers/audio.py
+command_parity_path: apps/docs/content/en/developer-guide/gateway-command-parity.md
+rest_routes: rest-routes.json
+authority_ws_methods: authority-ws-methods.json

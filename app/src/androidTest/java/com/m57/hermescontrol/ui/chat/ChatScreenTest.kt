@@ -146,7 +146,7 @@ class ChatScreenTest {
         composeTestRule.onNodeWithTag("send_button").assertIsDisplayed()
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        composeTestRule.onNodeWithContentDescription(context.getString(R.string.grok_play)).assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.home_play)).assertDoesNotExist()
         composeTestRule.onNodeWithTag("chat_bot_settings").assertIsDisplayed()
         composeTestRule.onNodeWithTag("chat_session_menu_button").performClick()
         composeTestRule.onNodeWithTag("chat_menu_bot_settings").assertIsDisplayed()
