@@ -99,12 +99,12 @@ import com.m57.hermescontrol.ui.common.rememberHapticClick
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import com.m57.hermescontrol.ui.cron.rememberInboxAttention
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 
 /**
