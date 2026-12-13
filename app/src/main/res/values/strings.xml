@@ -1560,6 +1560,9 @@
     <string name="cron_inbox_empty_desc">Scheduled jobs that deliver to Inbox will show their run results here.</string>
     <string name="cron_inbox_action_mark_read">Mark read</string>
     <string name="cron_inbox_action_mark_unread">Mark unread</string>
+    <string name="cron_inbox_action_delete">Delete from inbox</string>
+    <string name="cron_inbox_action_undo">Undo</string>
+    <string name="cron_inbox_deleted">Removed from inbox</string>
     <string name="cron_inbox_unread_cd">Unread</string>
     <string name="cron_inbox_running_hint">Running, read-only</string>
     <string name="cron_inbox_no_preview">No response preview</string>

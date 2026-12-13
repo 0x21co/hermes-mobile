@@ -17,6 +17,7 @@ import com.m57.hermescontrol.data.remote.HermesApiService
 import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.remote.safeApiCall
 import com.m57.hermescontrol.data.remote.safeApiRead
+import com.m57.hermescontrol.data.session.fetchSessionMutationFence
 import com.m57.hermescontrol.data.ws.ChangeEventHub
 import com.m57.hermescontrol.data.ws.ChangeEvents
 import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
@@ -33,6 +34,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.util.UUID
 
 enum class CronSection {
     JOBS,
@@ -66,6 +69,8 @@ data class CronJobsUiState(
     val inboxUnreadCount: Int = 0,
     val inboxErrorMessage: String? = null,
     val pendingInboxReadIds: Set<String> = emptySet(),
+    /** Swiped-away items waiting out the undo window before `DELETE /api/sessions/{id}`. */
+    val pendingInboxDeleteIds: Set<String> = emptySet(),
     val inboxUnavailable: Boolean = false,
 )
 
@@ -129,6 +134,9 @@ data class CronJobEditorState(
             }
 }
 
+/** How long a swiped-away inbox item can still be restored before its session is deleted. */
+internal const val INBOX_DELETE_UNDO_MS = 6_000L
+
 class CronJobsViewModel(
     application: Application,
     private val scopedApi: HermesApiService?,
@@ -149,11 +157,31 @@ class CronJobsViewModel(
     internal var inboxSource: CronInboxSource = WsCronInboxSource
     internal var scopeProvider: () -> DataScope? = { runCatching { AuthManager.currentDataScope() }.getOrNull() }
     private val jobsCache = SwrCache<String, List<CronJob>>()
+    private val inboxDeleteJobs = mutableMapOf<String, Job>()
+
+    /**
+     * Removes a stored session. The inbox lists every marked cron session, archived or hidden alike,
+     * so only a delete takes an item out of it.
+     */
+    internal var inboxDeleter: suspend (sessionId: String) -> NetworkResult<Unit> = { sessionId ->
+        val fence = fetchSessionMutationFence(api, sessionId)
+        safeApiCall {
+            api.deleteSession(
+                sessionId = sessionId,
+                requestId = fence?.let { UUID.randomUUID().toString() },
+                expectedRevision = fence?.revision,
+                expectedGeneration = fence?.generation,
+            )
+        }
+    }
 
     fun clearScopeOwnedState() {
         inboxLoadJob?.cancel()
         inboxLoadJob = null
         inboxGeneration += 1
+        // A pending swipe belongs to the old profile: drop it rather than delete under a new scope.
+        inboxDeleteJobs.values.forEach { it.cancel() }
+        inboxDeleteJobs.clear()
         _uiState.update {
             it.copy(
                 isLoading = false,
@@ -169,6 +197,7 @@ class CronJobsViewModel(
                 inboxUnreadCount = 0,
                 inboxErrorMessage = null,
                 pendingInboxReadIds = emptySet(),
+                pendingInboxDeleteIds = emptySet(),
                 inboxUnavailable = false,
             )
         }
@@ -245,7 +274,7 @@ class CronJobsViewModel(
                             editorState = it.editorState.copy(inboxSupported = true),
                         )
                     }
-                    CronInboxBadgeStore.publish(requestScope, supported = true, unreadCount = unreadCount)
+                    publishVisibleUnread(requestScope)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -353,6 +382,82 @@ class CronJobsViewModel(
                 CronInboxBadgeStore.publish(requestScope, supported = true, unreadCount = previousUnread)
             }
         }
+    }
+
+    /**
+     * Hides [item] at once and deletes its session after [INBOX_DELETE_UNDO_MS] unless
+     * [undoInboxDelete] runs first; [commitInboxDelete] skips the rest of the wait.
+     * A running item is refused: the backend will not delete a live session.
+     */
+    fun requestInboxDelete(item: InboxItem) {
+        if (item.running) return
+        val requestScope = scopeProvider() ?: return
+        val sessionId = item.sessionId
+        if (sessionId in _uiState.value.pendingInboxDeleteIds) return
+        _uiState.update { it.copy(pendingInboxDeleteIds = it.pendingInboxDeleteIds + sessionId) }
+        publishVisibleUnread(requestScope)
+        inboxDeleteJobs[sessionId] =
+            viewModelScope.launch {
+                delay(INBOX_DELETE_UNDO_MS)
+                // Out of the map first: from here on the delete is in flight and can no longer be undone.
+                if (inboxDeleteJobs.remove(sessionId) != null) performInboxDelete(sessionId, requestScope)
+            }
+    }
+
+    fun undoInboxDelete(sessionId: String) {
+        inboxDeleteJobs.remove(sessionId)?.cancel() ?: return
+        _uiState.update { it.copy(pendingInboxDeleteIds = it.pendingInboxDeleteIds - sessionId) }
+        scopeProvider()?.let(::publishVisibleUnread)
+    }
+
+    fun commitInboxDelete(sessionId: String) {
+        val requestScope = scopeProvider() ?: return
+        inboxDeleteJobs.remove(sessionId)?.cancel() ?: return
+        viewModelScope.launch { performInboxDelete(sessionId, requestScope) }
+    }
+
+    private suspend fun performInboxDelete(
+        sessionId: String,
+        requestScope: DataScope,
+    ) {
+        if (scopeProvider() != requestScope) return
+        val result = withContext(ioDispatcher) { inboxDeleter(sessionId) }
+        if (scopeProvider() != requestScope) return
+        _uiState.update { state ->
+            when (result) {
+                is NetworkResult.Success -> {
+                    state.copy(
+                        inboxItems = state.inboxItems.filterNot { it.sessionId == sessionId },
+                        inboxUnreadCount =
+                            if (state.inboxItems.any { it.sessionId == sessionId && it.unread }) {
+                                (state.inboxUnreadCount - 1).coerceAtLeast(0)
+                            } else {
+                                state.inboxUnreadCount
+                            },
+                        pendingInboxDeleteIds = state.pendingInboxDeleteIds - sessionId,
+                    )
+                }
+
+                is NetworkResult.Failure -> {
+                    state.copy(
+                        pendingInboxDeleteIds = state.pendingInboxDeleteIds - sessionId,
+                        toastMessage = "Failed to delete inbox item: ${result.error.message}",
+                    )
+                }
+            }
+        }
+        publishVisibleUnread(requestScope)
+    }
+
+    private fun publishVisibleUnread(requestScope: DataScope) {
+        val state = _uiState.value
+        val hiddenUnread =
+            state.inboxItems.count { it.unread && it.sessionId in state.pendingInboxDeleteIds }
+        CronInboxBadgeStore.publish(
+            requestScope,
+            supported = true,
+            unreadCount = (state.inboxUnreadCount - hiddenUnread).coerceAtLeast(0),
+        )
     }
 
     fun openInboxItem(
