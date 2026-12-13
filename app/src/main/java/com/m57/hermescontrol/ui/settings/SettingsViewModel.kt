@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.data.config.ConnectionProfile
 import com.m57.hermescontrol.data.config.resolveBaseUrl
 import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.BotAvatarDiskCache
 import com.m57.hermescontrol.data.local.ComposerDraftStore
 import com.m57.hermescontrol.data.local.SessionListCacheStore
 import com.m57.hermescontrol.data.model.BusySendMode
@@ -491,6 +492,7 @@ class SettingsViewModel(
         AuthManager.setWsAuthParam("token")
         AuthManager.clearLastOpenedSessionId()
         SessionListCacheStore.clear()
+        BotAvatarDiskCache.clear()
         SessionAttentionStore.clearAll()
         HermesWsClient.disconnect(clearPendingMessages = true)
         // The tunnel only carries this dashboard's traffic; drop it with the session.

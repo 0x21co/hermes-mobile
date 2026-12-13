@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.BotAvatarDiskCache
 import com.m57.hermescontrol.data.local.DataScope
 import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
@@ -95,18 +96,32 @@ private object AvatarUrlCache {
     private var urls: Map<String, String> = emptyMap()
     private var resolved: Set<String> = emptySet()
 
+    /** After a process restart memory is empty; fall back to the disk copy for this connection. */
+    private fun hydrate(connection: DataScope?) {
+        if (connection == null || connection == owner) return
+        val stored = BotAvatarDiskCache.load(connection.persistentKey()) ?: return
+        owner = connection
+        installId = stored.installId
+        urls = stored.urls
+        resolved = stored.resolved
+    }
+
     @Synchronized
     fun resolved(
         connection: DataScope?,
         install: String?,
-    ): Set<String> = if (get(connection, install).isNotEmpty() || connection == owner) resolved else emptySet()
+    ): Set<String> {
+        hydrate(connection)
+        return if (get(connection, install).isNotEmpty() || connection == owner) resolved else emptySet()
+    }
 
     @Synchronized
     fun get(
         connection: DataScope?,
         install: String?,
-    ): Map<String, String> =
-        if (connection != null &&
+    ): Map<String, String> {
+        hydrate(connection)
+        return if (connection != null &&
             connection == owner &&
             (install == null || installId == null || install == installId)
         ) {
@@ -114,6 +129,7 @@ private object AvatarUrlCache {
         } else {
             emptyMap()
         }
+    }
 
     @Synchronized
     fun put(
@@ -126,6 +142,16 @@ private object AvatarUrlCache {
         installId = install
         urls = value
         resolved = done
+    }
+
+    /** Writes the current photos to disk; called once a refresh has fetched them all. */
+    fun persist() {
+        val snapshot =
+            synchronized(this) {
+                val connection = owner ?: return
+                BotAvatarDiskCache.Snapshot(connection.persistentKey(), installId, urls, resolved)
+            }
+        BotAvatarDiskCache.save(snapshot)
     }
 }
 
@@ -533,7 +559,10 @@ class BotsViewModel(
                         visibleProfiles
                     }
                 if (loaded != null) {
-                    launch { loadAvatarUrls(loaded, owner) }
+                    launch {
+                        loadAvatarUrls(loaded, owner)
+                        AvatarUrlCache.persist()
+                    }
                     if (gateway != null && _uiState.value.iconRosterReady && !ProfileLock.isLocked) {
                         seedMissingIcons(gateway, loaded)
                     }
