@@ -93,6 +93,13 @@ private object AvatarUrlCache {
     private var owner: DataScope? = null
     private var installId: String? = null
     private var urls: Map<String, String> = emptyMap()
+    private var resolved: Set<String> = emptySet()
+
+    @Synchronized
+    fun resolved(
+        connection: DataScope?,
+        install: String?,
+    ): Set<String> = if (get(connection, install).isNotEmpty() || connection == owner) resolved else emptySet()
 
     @Synchronized
     fun get(
@@ -113,10 +120,12 @@ private object AvatarUrlCache {
         connection: DataScope?,
         install: String?,
         value: Map<String, String>,
+        done: Set<String>,
     ) {
         owner = connection
         installId = install
         urls = value
+        resolved = done
     }
 }
 
@@ -137,6 +146,8 @@ data class BotsUiState(
     val toastMessage: String? = null,
     /** Server avatar data URLs, keyed by profile name. Filled from `profiles.get_asset` and bot meta. */
     val avatarDataUrls: Map<String, String> = emptyMap(),
+    /** Bots whose photo lookup has finished, so the home screen shows no stock icon while it is pending. */
+    val avatarResolved: Set<String> = emptySet(),
     val modelProviders: List<ModelProvider> = emptyList(),
     val isLoadingModelOptions: Boolean = false,
     val modelPickerPinned: List<PinnedModel> = emptyList(),
@@ -390,6 +401,7 @@ class BotsViewModel(
                                 iconInstallId = null,
                                 profiles = emptyList(),
                                 avatarDataUrls = AvatarUrlCache.get(connection, null),
+                                avatarResolved = AvatarUrlCache.resolved(connection, null),
                                 activeProfileName = null,
                                 iconRosterReady = false,
                                 iconRefreshError = null,
@@ -500,6 +512,14 @@ class BotsViewModel(
                                     } else {
                                         it.avatarDataUrls
                                     },
+                                avatarResolved =
+                                    if (connection != it.connectionOwner) {
+                                        AvatarUrlCache.resolved(connection, roster?.install_id)
+                                    } else if (roster != null && roster.install_id != it.iconInstallId) {
+                                        AvatarUrlCache.resolved(connection, roster.install_id)
+                                    } else {
+                                        it.avatarResolved
+                                    },
                                 profiles = visibleProfiles,
                                 activeProfileName = owner?.activeProfileId ?: it.activeProfileName,
                                 hiddenProfiles = AuthManager.getHiddenProfiles().toSet(),
@@ -587,8 +607,9 @@ class BotsViewModel(
                             } else {
                                 state.avatarDataUrls + (profile.name to url)
                             }
-                        AvatarUrlCache.put(state.connectionOwner, state.iconInstallId, urls)
-                        state.copy(avatarDataUrls = urls)
+                        val done = state.avatarResolved + profile.name
+                        AvatarUrlCache.put(state.connectionOwner, state.iconInstallId, urls, done)
+                        state.copy(avatarDataUrls = urls, avatarResolved = done)
                     }
                 }
             }

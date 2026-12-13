@@ -167,7 +167,10 @@ fun BotHome(
         )
     }
 
-    MaterialTheme(colorScheme = MaterialTheme.colorScheme.homeBot()) {
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.homeBot(),
+        shapes = MaterialTheme.shapes.homeBot(),
+    ) {
         Column(
             modifier =
                 modifier
@@ -306,6 +309,9 @@ fun BotHome(
                                     showPresence = false,
                                     animateImage = false,
                                 )
+                            } else if (center.name !in state.avatarResolved) {
+                                // Photo lookup still running: stay empty rather than flash the stock icon.
+                                Spacer(Modifier.size(128.dp))
                             } else if (centerIcon != null) {
                                 // The bot's chosen pack icon wins over the stock hoodie, like in the bot rows.
                                 BotAvatar(
