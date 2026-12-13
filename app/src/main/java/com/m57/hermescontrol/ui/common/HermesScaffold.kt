@@ -168,8 +168,10 @@ fun HermesScaffold(
     val gestureController = LocalDrawerGestureController.current
     SideEffect { gestureController?.reconcile(drawerGesturesEnabled) }
 
+    // The floating bar never collapses: an enterAlways behavior without a measured TopAppBar has
+    // no height limit, so it would swallow every scroll and freeze the content.
     val scrollBehavior =
-        if (pinTopBar) {
+        if (pinTopBar || floatingTopBar) {
             TopAppBarDefaults.pinnedScrollBehavior()
         } else {
             TopAppBarDefaults.enterAlwaysScrollBehavior()
