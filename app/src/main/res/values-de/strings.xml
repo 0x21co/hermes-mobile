@@ -1339,6 +1339,9 @@
     <string name="cron_inbox_title">Cron-Posteingang</string>
     <string name="cron_inbox_attention_title">Braucht deine Antwort</string>
     <string name="cron_inbox_deliveries_title">Routinenergebnisse</string>
+    <string name="cron_inbox_action_delete">Aus dem Posteingang löschen</string>
+    <string name="cron_inbox_action_undo">Rückgängig</string>
+    <string name="cron_inbox_deleted">Aus dem Posteingang gelöscht</string>
     <string name="cron_inbox_attention_approval">%1$s wartet auf eine Freigabe</string>
     <string name="cron_inbox_attention_approval_unavailable">Diese Freigabe konnte nicht geöffnet werden. Sie wurde möglicherweise bereits beantwortet.</string>
     <string name="cron_inbox_attention_waiting">%1$s braucht deine Antwort</string>

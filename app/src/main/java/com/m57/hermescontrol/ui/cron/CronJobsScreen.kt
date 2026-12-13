@@ -37,6 +37,10 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -190,6 +194,9 @@ fun CronJobsScreen(
     val context = LocalContext.current
     val openError = stringResource(R.string.bots_open_profile_failed)
     var openingAttention by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val deletedMessage = stringResource(R.string.cron_inbox_deleted)
+    val undoLabel = stringResource(R.string.cron_inbox_action_undo)
     val title =
         when {
             inboxOnly -> R.string.cron_inbox_title
@@ -206,6 +213,7 @@ fun CronJobsScreen(
                 else -> onOpenDrawer?.let { NavIcon.Menu(it) }
             },
         drawerGesturesEnabled = hasTabs,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         isRefreshing = if (showingInbox) state.inboxLoading else state.isLoading,
         onRefresh = {
             if (showingInbox) {
@@ -256,7 +264,7 @@ fun CronJobsScreen(
                         }
                     }
                 CronInboxContent(
-                    items = state.inboxItems,
+                    items = state.inboxItems.filterNot { it.sessionId in state.pendingInboxDeleteIds },
                     isLoading = error == null && (state.inboxLoading || awaitingInbox),
                     errorMessage = error,
                     pendingReadIds = state.pendingInboxReadIds,
@@ -271,6 +279,25 @@ fun CronJobsScreen(
                     },
                     onToggleRead = { item ->
                         viewModel.markInboxItemRead(item.sessionId, read = item.unread)
+                    },
+                    onDeleteItem = { item ->
+                        viewModel.requestInboxDelete(item)
+                        scope.launch {
+                            // One undo at a time: a newer swipe settles the previous one now.
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            val result =
+                                snackbarHostState.showSnackbar(
+                                    message = deletedMessage,
+                                    actionLabel = undoLabel,
+                                    withDismissAction = true,
+                                    duration = SnackbarDuration.Short,
+                                )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                viewModel.undoInboxDelete(item.sessionId)
+                            } else {
+                                viewModel.commitInboxDelete(item.sessionId)
+                            }
+                        }
                     },
                     attention = attention,
                     openingAttention = openingAttention,
