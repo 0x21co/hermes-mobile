@@ -2140,9 +2140,6 @@
     <string name="cron_inbox_deleted">インボックスから削除しました</string>
     <string name="cron_inbox_delete_running">実行中です。実行が終わると削除できます。</string>
     <string name="content_desc_close_drawer">ナビゲーションメニューを閉じる</string>
-    <string name="auth_login_enable_comfort">快適機能を有効にする</string>
-    <string name="auth_login_comfort_enabled">快適機能を有効にしました</string>
-    <string name="auth_login_comfort_description">チャットの文字を1.2×にし、ツール呼び出しのグループ化、コンパクトなチャット表示、ダイナミックカラーを有効にします。</string>
     <string name="settings_item_auto_send_dictation">音声入力を自動送信</string>
     <string name="settings_desc_auto_send_dictation">メッセージ欄が空のとき、チャットのマイクで入力した完成テキストを送信します。</string>
     <string name="settings_item_compact_chat_activity">コンパクトなチャット表示</string>

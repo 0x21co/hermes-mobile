@@ -2355,9 +2355,6 @@
     <string name="cron_inbox_deleted">Supprimé de la boîte</string>
     <string name="cron_inbox_delete_running">Toujours en cours. Suppression possible une fois l’exécution terminée.</string>
     <string name="content_desc_close_drawer">Fermer le menu de navigation</string>
-    <string name="auth_login_enable_comfort">Activer les fonctions de confort</string>
-    <string name="auth_login_comfort_enabled">Fonctions de confort activées</string>
-    <string name="auth_login_comfort_description">Règle le texte à 1,2× et active les appels d’outils groupés, l’activité compacte et les couleurs dynamiques.</string>
     <string name="settings_item_auto_send_dictation">Envoyer la dictée automatiquement</string>
     <string name="settings_desc_auto_send_dictation">Envoie le texte terminé du micro de la discussion lorsque le champ de message est vide.</string>
     <string name="settings_item_compact_chat_activity">Activité compacte de la discussion</string>

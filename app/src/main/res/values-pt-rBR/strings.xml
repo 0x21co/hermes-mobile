@@ -2355,9 +2355,6 @@
     <string name="cron_inbox_deleted">Removido da caixa de entrada</string>
     <string name="cron_inbox_delete_running">Ainda em execução. Pode ser excluído quando a execução terminar.</string>
     <string name="content_desc_close_drawer">Fechar o menu de navegação</string>
-    <string name="auth_login_enable_comfort">Ativar recursos de conforto</string>
-    <string name="auth_login_comfort_enabled">Recursos de conforto ativados</string>
-    <string name="auth_login_comfort_description">Define o texto do chat para 1,2× e ativa chamadas de ferramentas agrupadas, atividade compacta do chat e cores dinâmicas.</string>
     <string name="settings_item_auto_send_dictation">Enviar o ditado automaticamente</string>
     <string name="settings_desc_auto_send_dictation">Envia o texto finalizado do microfone do chat quando o campo de mensagem está vazio.</string>
     <string name="settings_item_compact_chat_activity">Atividade compacta do chat</string>
