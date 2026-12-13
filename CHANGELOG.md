@@ -12,6 +12,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 - **Sharing into a bot, second part.** The share picker closed itself while it was still opening the bot's chat, which
   cancelled the step and left the app on the home screen. The chat now opens first, then the content is handed over.
+- **Home logo flicker.** Returning to the home screen no longer shows the stock logo before the uploaded bot photo;
+  photos are kept for the session.
 
 ## [5.1.1] – 2026-12-13
 
