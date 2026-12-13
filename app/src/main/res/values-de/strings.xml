@@ -2595,4 +2595,9 @@
     <string name="voice_call_settings_stop_phrase">Stoppsatz</string>
     <string name="voice_call_settings_stop_phrase_desc">Nur diesen Satz zu sagen beendet den Anruf. Immer aktiv: %1$s</string>
     <string name="voice_call_settings_stop_phrase_hint">Eigener Satz (optional)</string>
+    <string name="bots_voice_label">Anruf-Stimme</string>
+    <string name="bots_voice_title">Anruf-Stimme</string>
+    <string name="bots_voice_default">Standard</string>
+    <string name="bots_voice_done">Fertig</string>
+    <string name="bots_voice_preview">Hörprobe von %1$s abspielen</string>
 </resources>

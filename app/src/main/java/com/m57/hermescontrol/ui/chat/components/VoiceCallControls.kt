@@ -4,12 +4,14 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,27 +32,33 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.model.VoiceLiveHistoryTurn
 import com.m57.hermescontrol.data.model.VoiceLiveSessionError
 import com.m57.hermescontrol.data.voice.gemini.GeminiCallError
 import com.m57.hermescontrol.data.voice.gemini.GeminiCloseReason
 import com.m57.hermescontrol.data.voice.gemini.GeminiLiveCallManager
 import com.m57.hermescontrol.data.voice.gemini.VoiceCallChatBridge
+import com.m57.hermescontrol.data.voice.gemini.VoiceCallChatMessage
 import com.m57.hermescontrol.data.voice.gemini.VoiceCallPhase
 import com.m57.hermescontrol.data.voice.gemini.VoiceCallUiState
 import com.m57.hermescontrol.data.voice.gemini.VoiceSpeaker
@@ -65,6 +73,8 @@ import com.m57.hermescontrol.ui.common.HermesTooltip
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlin.math.abs
+import kotlin.math.sin
 import kotlin.math.sqrt
 import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
 
@@ -79,6 +89,14 @@ internal class ChatVoiceCallBridge(
     ): Boolean = viewModel.submitVoiceDelegation(text, extras, steer)
 
     override fun cancel() = viewModel.interruptSession()
+
+    override val sessionId: String?
+        get() = viewModel.uiState.value.currentSessionId
+
+    override fun showCallRecord(
+        sessionId: String,
+        messages: List<VoiceCallChatMessage>,
+    ) = viewModel.showVoiceCallRecord(sessionId, messages)
 
     override val turns: Flow<VoiceTurnSnapshot> =
         viewModel.uiState
@@ -118,7 +136,12 @@ internal fun rememberVoiceCallStarter(
         onDispose { GeminiLiveCallManager.detachBridge(bridge) }
     }
     val start = {
-        GeminiLiveCallManager.start(context, bridge, chatLiveHistory(viewModel.uiState.value.messages))
+        GeminiLiveCallManager.start(
+            context,
+            bridge,
+            chatLiveHistory(viewModel.uiState.value.messages),
+            botId = AuthManager.activeProfileId.value,
+        )
     }
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -241,7 +264,7 @@ internal fun VoiceCallPill(
                     }
                 }
             }
-            if (state.active) LevelMeter(level = if (state.muted) 0f else state.level)
+            if (state.active) LevelMeter(level = state.level, muted = state.muted)
             val lines = state.transcript.takeLast(2)
             if (lines.isNotEmpty()) {
                 Column(
@@ -271,25 +294,60 @@ internal fun VoiceCallPill(
     }
 }
 
+/** Level below this (linear RMS) is treated as room noise: no flicker while nobody speaks. */
+private const val SPEECH_GATE = 0.02f
+private const val METER_STROKES = 21
+
+/**
+ * Horizontal stroke meter: strokes are longest in the centre and follow the input level.
+ * Muted = flat, dim dots; listening without speech = small neutral dots; speech = primary strokes.
+ */
 @Composable
-private fun LevelMeter(level: Float) {
-    // Speech RMS sits low on the linear scale; a square root spreads it across the bar.
-    val shown = sqrt(level.coerceIn(0f, 1f) * 4f).coerceIn(0f, 1f)
-    Box(
+private fun LevelMeter(
+    level: Float,
+    muted: Boolean,
+) {
+    val raw = if (muted || level < SPEECH_GATE) 0f else level
+    // Speech RMS sits low on the linear scale; a square root spreads it across the range.
+    val target = sqrt(raw * 4f).coerceIn(0f, 1f)
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(target) {
+        // Fast attack (< 100 ms), slower decay so the strokes do not twitch.
+        shown.animateTo(target, tween(durationMillis = if (target > shown.value) 50 else 140))
+    }
+    val speaking = !muted && target > 0f
+    val color =
+        when {
+            muted -> MaterialTheme.colorScheme.outlineVariant
+            speaking -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    Canvas(
         modifier =
             Modifier
-                .padding(top = 4.dp, end = 8.dp)
+                .padding(top = 6.dp, end = 8.dp)
                 .fillMaxWidth()
-                .height(4.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+                .height(24.dp)
+                .clearAndSetSemantics { },
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth(shown)
-                    .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
-        )
+        val strokeW = 3.dp.toPx()
+        val dot = strokeW
+        val step = size.width / METER_STROKES
+        val mid = (METER_STROKES - 1) / 2f
+        val level = shown.value
+        for (i in 0 until METER_STROKES) {
+            val envelope = 1f - 0.75f * abs(i - mid) / mid
+            val wobble = 0.8f + 0.2f * sin(i * 1.7f + level * 9f)
+            val h = if (level <= 0f) dot else maxOf(dot, size.height * level * envelope * wobble)
+            val x = step * (i + 0.5f)
+            drawLine(
+                color = color,
+                start = Offset(x, (size.height - h) / 2f),
+                end = Offset(x, (size.height + h) / 2f),
+                strokeWidth = strokeW,
+                cap = StrokeCap.Round,
+            )
+        }
     }
 }
 

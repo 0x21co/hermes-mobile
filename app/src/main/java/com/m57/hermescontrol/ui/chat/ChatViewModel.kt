@@ -41,6 +41,8 @@ import com.m57.hermescontrol.data.repository.VoiceNoteRepository
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.session.DeletedSessionEvents
 import com.m57.hermescontrol.data.session.ProfileSwitchCoordinator
+import com.m57.hermescontrol.data.voice.gemini.VoiceCallChatMessage
+import com.m57.hermescontrol.data.voice.gemini.VoiceSpeaker
 import com.m57.hermescontrol.data.ws.ChangeEvents
 import com.m57.hermescontrol.data.ws.CommandBlocklist
 import com.m57.hermescontrol.data.ws.CommandCatalog
@@ -9258,6 +9260,30 @@ class ChatViewModel(
     /** Consume the /hatch create navigation request (issue #2005). */
     fun consumeOpenPetCreateRequest() {
         _uiState.update { it.copy(openPetCreatePrompt = null) }
+    }
+
+    /**
+     * A finished Gemini Live call's spoken lines, already stored under [sessionId]. Shown only while
+     * this chat is that session, so a call never leaks into whichever chat is open later.
+     */
+    fun showVoiceCallRecord(
+        sessionId: String,
+        messages: List<VoiceCallChatMessage>,
+    ) {
+        _uiState.update { state ->
+            if (state.currentSessionId != sessionId) return@update state
+            val known = state.messages.mapTo(HashSet()) { it.id }
+            val added =
+                messages.filter { it.id !in known }.map {
+                    ChatMessage(
+                        id = it.id,
+                        role = if (it.speaker == VoiceSpeaker.USER) MessageRole.USER else MessageRole.ASSISTANT,
+                        content = it.text,
+                        timestamp = it.timestamp,
+                    )
+                }
+            if (added.isEmpty()) state else state.copy(messages = state.messages + added)
+        }
     }
 
     /** Post a plain local SYSTEM notice (displayKind = null so FullBleedChatList renders it, #1870). */

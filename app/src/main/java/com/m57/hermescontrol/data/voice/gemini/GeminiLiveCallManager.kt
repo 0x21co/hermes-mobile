@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
+import com.m57.hermescontrol.data.local.ChatMessageEntity
+import com.m57.hermescontrol.data.local.HermesDatabase
 import com.m57.hermescontrol.data.model.VoiceLiveHistoryTurn
 import com.m57.hermescontrol.data.voice.BargeInDetector
 import com.m57.hermescontrol.data.voice.LivePcmPlayer
@@ -27,6 +29,15 @@ import java.io.IOException
 
 /** How the call reaches the chat it was started from. */
 interface VoiceCallChatBridge {
+    /** The chat session this bridge's chat is showing now; null while it is still being created. */
+    val sessionId: String?
+
+    /** Shows the finished call's spoken lines in the chat if it is on screen for [sessionId]. */
+    fun showCallRecord(
+        sessionId: String,
+        messages: List<VoiceCallChatMessage>,
+    )
+
     /** Submit a delegated turn; false when the chat cannot take it (no live session yet). */
     fun submit(
         text: String,
@@ -73,9 +84,11 @@ object GeminiLiveCallManager {
         context: Context,
         bridge: VoiceCallChatBridge,
         history: List<VoiceLiveHistoryTurn>,
+        botId: String? = null,
     ) {
         if (call != null) return
         val appContext = context.applicationContext
+        val startSessionId = bridge.sessionId
         if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
         ) {
@@ -85,7 +98,7 @@ object GeminiLiveCallManager {
         _state.value = VoiceCallUiState(phase = VoiceCallPhase.CONNECTING)
         val created =
             try {
-                Call(appContext, scope, bridge, history)
+                Call(appContext, scope, bridge, history, botId, startSessionId)
             } catch (e: Exception) {
                 scope.cancel()
                 _state.value = VoiceCallUiState(phase = VoiceCallPhase.ENDED, startError = e.message ?: "audio")
@@ -144,7 +157,11 @@ object GeminiLiveCallManager {
         private val scope: CoroutineScope,
         initialBridge: VoiceCallChatBridge,
         history: List<VoiceLiveHistoryTurn>,
+        botId: String?,
+        private val startSessionId: String?,
     ) : GeminiLiveListener {
+        private val startedAtMs = System.currentTimeMillis()
+
         private val prefs = GeminiLivePreferences(context)
         private val stopPhrase = StopPhraseMatcher(prefs.stopPhrases())
         private val tracker = DelegationTracker()
@@ -155,7 +172,6 @@ object GeminiLiveCallManager {
 
         @Volatile
         private var ending = false
-        private var levelFrames = 0
 
         val player: LivePcmPlayer =
             LivePcmPlayer(
@@ -175,7 +191,7 @@ object GeminiLiveCallManager {
                 socketFactory = OkHttpLiveSocketFactory(),
                 listener = this,
                 model = prefs.model,
-                voice = prefs.voice,
+                voice = prefs.voiceFor(botId),
                 history = history,
                 isPlaying = { player.isPlaying },
             )
@@ -245,9 +261,7 @@ object GeminiLiveCallManager {
                         player.silence(false)
                     }
             }
-            if (++levelFrames % 2 == 0) {
-                _state.update { it.copy(level = if (it.muted) 0f else level) }
-            }
+            _state.update { it.copy(level = if (it.muted) 0f else level) }
             session.sendAudio(pcm)
         }
 
@@ -333,6 +347,32 @@ object GeminiLiveCallManager {
                 ?.text
                 ?.trim()
 
+        /** Writes the spoken lines into the chat the call was started from, never another one. */
+        private fun saveRecord() {
+            val sessionId = startSessionId ?: bridge?.sessionId ?: return
+            val now = System.currentTimeMillis()
+            val messages = voiceCallChatMessages(session.transcript.snapshot, startedAtMs, now)
+            if (messages.isEmpty()) return
+            val target = bridge
+            persistScope.launch {
+                runCatching {
+                    val dao = HermesDatabase.get(context).chatMessageDao()
+                    messages.forEach { message ->
+                        dao.upsert(
+                            ChatMessageEntity(
+                                id = message.id,
+                                sessionId = sessionId,
+                                role = if (message.speaker == VoiceSpeaker.USER) "USER" else "ASSISTANT",
+                                content = message.text,
+                                timestamp = message.timestamp,
+                            ),
+                        )
+                    }
+                }
+                withContext(Dispatchers.Main) { target?.showCallRecord(sessionId, messages) }
+            }
+        }
+
         override fun onClosed(
             reason: GeminiCloseReason,
             error: GeminiCallError?,
@@ -347,10 +387,14 @@ object GeminiLiveCallManager {
                 player.close()
             }.start()
             VoiceCallService.stop(context)
+            saveRecord()
             ended(this, reason, error)
             scope.cancel()
         }
     }
 
     private const val TRANSCRIPT_LINES = 6
+
+    /** Outlives the call's own scope, which is cancelled right after it closes. */
+    private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 }

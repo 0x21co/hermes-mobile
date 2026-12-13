@@ -62,6 +62,35 @@ class VoiceCallTranscript(
     }
 }
 
+/** One spoken line of a finished call, stored as a regular chat message. */
+data class VoiceCallChatMessage(
+    val id: String,
+    val speaker: VoiceSpeaker,
+    val text: String,
+    val timestamp: Long,
+)
+
+/**
+ * The chat messages written when a call ends: one per spoken line, so the call reads (and can be
+ * selected and copied) like any other conversation. Empty when nobody said anything.
+ */
+fun voiceCallChatMessages(
+    lines: List<VoiceTranscriptLine>,
+    startedAtMs: Long,
+    endedAtMs: Long,
+): List<VoiceCallChatMessage> =
+    lines
+        .map { it.speaker to it.text.replace(Regex("""\s+"""), " ").trim() }
+        .filter { it.second.isNotEmpty() }
+        .mapIndexed { index, (speaker, text) ->
+            VoiceCallChatMessage(
+                id = "voice-call-$startedAtMs-${index.toString().padStart(4, '0')}",
+                speaker = speaker,
+                text = text,
+                timestamp = endedAtMs + index,
+            )
+        }
+
 /**
  * Collects one user utterance from `inputTranscription` fragments. The utterance ends when the
  * model starts answering, calls a tool, or after a quiet gap; only then is it judged as a whole.

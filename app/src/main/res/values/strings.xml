@@ -2949,4 +2949,10 @@
     <string name="voice_call_settings_stop_phrase">Stop phrase</string>
     <string name="voice_call_settings_stop_phrase_desc">Saying only this phrase ends the call. Always active: %1$s</string>
     <string name="voice_call_settings_stop_phrase_hint">Your own phrase (optional)</string>
+    <string name="bots_voice_label">Call voice</string>
+    <string name="bots_voice_title">Call voice</string>
+    <string name="bots_voice_default">Default</string>
+    <string name="bots_voice_done">Done</string>
+    <string name="bots_voice_preview">Play sample of %1$s</string>
+    <string name="bots_voice_sample">Say in one short sentence, in English: Hello, this is how I sound.</string>
 </resources>

@@ -101,4 +101,29 @@ class VoiceCallTranscriptTest {
         tracker.onCancelled()
         assertNull(tracker.onSnapshot(VoiceTurnSnapshot(false, "a1", "partial answer")))
     }
+
+    @Test
+    fun callWithoutSpeechLeavesNoChatMessages() {
+        assertTrue(voiceCallChatMessages(emptyList(), 0L, 5_000L).isEmpty())
+        val blank =
+            listOf(
+                VoiceTranscriptLine(VoiceSpeaker.USER, "  "),
+                VoiceTranscriptLine(VoiceSpeaker.ASSISTANT, ""),
+            )
+        assertTrue(voiceCallChatMessages(blank, 0L, 5_000L).isEmpty())
+    }
+
+    @Test
+    fun spokenLinesBecomeOrderedChatMessagesPerSpeaker() {
+        val lines =
+            listOf(
+                VoiceTranscriptLine(VoiceSpeaker.USER, "what's  the weather"),
+                VoiceTranscriptLine(VoiceSpeaker.ASSISTANT, "Sunny."),
+            )
+        val messages = voiceCallChatMessages(lines, 1_700_000_000_000L, 1_700_000_134_000L)
+        assertEquals(listOf(VoiceSpeaker.USER, VoiceSpeaker.ASSISTANT), messages.map { it.speaker })
+        assertEquals(listOf("what's the weather", "Sunny."), messages.map { it.text })
+        // Ids sort in speaking order even past ten lines (stored messages tie on sort order).
+        assertTrue(messages[0].id < messages[1].id)
+    }
 }

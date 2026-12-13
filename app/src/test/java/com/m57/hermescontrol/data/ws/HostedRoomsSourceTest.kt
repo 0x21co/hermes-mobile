@@ -140,6 +140,34 @@ class HostedRoomsSourceTest {
         }
 
     @Test
+    fun `send names a thread after its event id so the gateway accepts the payload`() =
+        runTest {
+            var sent: Map<String, Any>? = null
+            val source =
+                HermesHostedRoomsSource(
+                    hostedCaller { _, params ->
+                        sent = params
+                        mapOf(
+                            "event" to
+                                mapOf(
+                                    "room_id" to "room-1",
+                                    "seq" to 1,
+                                    "event_id" to "event-1",
+                                    "kind" to "message",
+                                    "payload" to mapOf("text" to "hello"),
+                                    "actor" to mapOf("kind" to "user"),
+                                ),
+                        )
+                    },
+                )
+            source.send("work", "room-1", "client-1", "hello")
+            @Suppress("UNCHECKED_CAST")
+            val payload = sent!!["payload"] as Map<String, Any>
+            assertEquals("hello", payload["text"])
+            assertEquals("client-1", payload["thread_id"])
+        }
+
+    @Test
     fun `capabilities returns supported true when all protocol requirements met`() =
         runTest {
             var recordedMethod: String? = null
