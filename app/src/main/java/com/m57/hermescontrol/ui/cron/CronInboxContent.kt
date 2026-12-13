@@ -205,8 +205,9 @@ internal fun CronInboxContent(
                 }
                 items(items, key = { it.sessionId }) { item ->
                     SwipeToDeleteInboxItem(
-                        // A running result is a live session the backend refuses to delete.
-                        enabled = onDeleteItem != null && !item.running,
+                        enabled = onDeleteItem != null,
+                        // A running result is a live session the backend refuses to delete: it snaps back.
+                        running = item.running,
                         onDelete = { onDeleteItem?.invoke(item) },
                         modifier = Modifier.animateItem(),
                     ) {
@@ -216,6 +217,7 @@ internal fun CronInboxContent(
                             nowEpochSeconds = nowEpochSeconds,
                             onOpen = { onOpenItem(item) },
                             onToggleRead = { onToggleRead(item) },
+                            onDelete = onDeleteItem?.let { delete -> { delete(item) } },
                         )
                     }
                 }
@@ -228,6 +230,7 @@ internal fun CronInboxContent(
 @Composable
 private fun SwipeToDeleteInboxItem(
     enabled: Boolean,
+    running: Boolean,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -240,6 +243,7 @@ private fun SwipeToDeleteInboxItem(
         if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             currentOnDelete()
+            if (running) dismissState.reset()
         }
     }
     SwipeToDismissBox(
@@ -321,6 +325,7 @@ internal fun CronInboxCard(
     nowEpochSeconds: Long,
     onOpen: () -> Unit,
     onToggleRead: () -> Unit,
+    onDelete: (() -> Unit)? = null,
 ) {
     val spacing = LocalSpacing.current
     val unreadCd = stringResource(R.string.cron_inbox_unread_cd)
@@ -421,6 +426,21 @@ internal fun CronInboxCard(
                             contentDescription = toggleLabel,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+                if (onDelete != null) {
+                    val deleteLabel = stringResource(R.string.cron_inbox_action_delete)
+                    HermesTooltip(deleteLabel) {
+                        IconButton(
+                            onClick = onDelete,
+                            modifier = Modifier.testTag("cron_inbox_delete_${item.sessionId}"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = deleteLabel,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
