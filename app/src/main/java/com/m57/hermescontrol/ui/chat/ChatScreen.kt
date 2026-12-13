@@ -78,6 +78,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -945,6 +946,7 @@ fun ChatScreen(
                             if (showAdvancedSettings) showAdvancedSettings = false else showSessionMenu = false
                         },
                         scrollState = sessionMenuScroll,
+                        offset = DpOffset(0.dp, 12.dp),
                     ) {
                         if (!showAdvancedSettings) {
                             ChatOverflowMenuContent(
