@@ -17,7 +17,8 @@ class VoiceLiveRouteContractTest {
             requireNotNull(javaClass.getResourceAsStream("/gateway-contract/rest-routes.txt")) {
                 "gateway-contract/rest-routes.txt missing from test resources"
             }
-        stream.bufferedReader().readLines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        val lines = stream.bufferedReader().use { it.readLines() }
+        lines.mapNotNull { line -> line.trim().ifEmpty { null } }.toSet()
     }
 
     private val appRoutes: Set<String> by lazy {

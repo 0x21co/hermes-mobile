@@ -139,7 +139,8 @@ class GeminiLiveFramesTest {
     fun contextTextIsAClientContentTurnThatDoesNotCompleteTheTurn() {
         val content = Json.parseToJsonElement(GeminiClientFrames.contextText("note")).jsonObject["clientContent"]!!
         assertFalse(content.jsonObject["turnComplete"]!!.jsonPrimitive.boolean)
-        val turn = content.jsonObject["turns"]!!.jsonArray.single().jsonObject
+        val turns = content.jsonObject["turns"]!!.jsonArray
+        val turn = turns.single().jsonObject
         assertEquals("user", turn["role"]!!.jsonPrimitive.content)
         assertEquals(
             "note",

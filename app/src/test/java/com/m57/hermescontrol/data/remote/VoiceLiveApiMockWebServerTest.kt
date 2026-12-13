@@ -25,7 +25,7 @@ import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
-/** `/api/audio/voice-live/*` through the real Retrofit/Json stack and the session minter's error mapping. */
+/** The voice-live REST routes through the real Retrofit/Json stack and the session minter's error mapping. */
 class VoiceLiveApiMockWebServerTest {
     private lateinit var server: MockWebServer
     private lateinit var api: HermesApiService

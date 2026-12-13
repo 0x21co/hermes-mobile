@@ -57,7 +57,14 @@ class PcmRingBufferTest {
 
     @Test
     fun pcmLevelOfFullScaleSquareIsOne() {
-        val square = ByteArray(8) { if (it % 2 == 0) 0x00 else if (it % 4 == 1) 0x80.toByte() else 0x7f }
+        val square =
+            ByteArray(8) {
+                when {
+                    it % 2 == 0 -> 0x00
+                    it % 4 == 1 -> 0x80.toByte()
+                    else -> 0x7f
+                }
+            }
         assertTrue(pcm16Rms(square) > 0.99f)
         assertEquals(0f, pcm16Rms(ByteArray(8)))
     }

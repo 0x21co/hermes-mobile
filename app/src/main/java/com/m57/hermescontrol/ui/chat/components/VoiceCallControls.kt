@@ -56,6 +56,7 @@ import com.m57.hermescontrol.data.voice.gemini.VoiceCallPhase
 import com.m57.hermescontrol.data.voice.gemini.VoiceCallUiState
 import com.m57.hermescontrol.data.voice.gemini.VoiceSpeaker
 import com.m57.hermescontrol.data.voice.gemini.VoiceTurnSnapshot
+import com.m57.hermescontrol.data.voice.gemini.collapseForVoice
 import com.m57.hermescontrol.data.ws.contract.VoicePromptExtras
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.ui.chat.ChatMessage
@@ -94,7 +95,7 @@ internal fun chatLiveHistory(messages: List<ChatMessage>): List<VoiceLiveHistory
         .map {
             VoiceLiveHistoryTurn.of(
                 role = if (it.role == MessageRole.USER) "user" else "assistant",
-                text = it.content.replace(Regex("""\s+"""), " ").trim().take(1_200),
+                text = collapseForVoice(it.content),
             )
         }
 

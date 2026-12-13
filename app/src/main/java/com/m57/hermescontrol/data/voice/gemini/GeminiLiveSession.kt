@@ -535,7 +535,7 @@ class GeminiLiveSession(
                 .map { line ->
                     VoiceLiveHistoryTurn.of(
                         role = if (line.speaker == VoiceSpeaker.USER) "user" else "assistant",
-                        text = line.text.replace(Regex("""\s+"""), " ").trim().take(1_200),
+                        text = collapseForVoice(line.text),
                     )
                 }.filter { it.content.first().text.isNotEmpty() }
                 .takeLast(24)
