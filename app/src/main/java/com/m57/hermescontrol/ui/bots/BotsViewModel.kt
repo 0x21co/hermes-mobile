@@ -84,6 +84,42 @@ data class PetAvatarPickerState(
     val error: String? = null,
 )
 
+/**
+ * Bot photos fetched over the gateway, kept for the process so the home screen shows them at once
+ * when it is entered again. The view model is rebuilt per screen visit and would otherwise show the
+ * stock logo until every photo has been downloaded again. Valid for one connection and install.
+ */
+private object AvatarUrlCache {
+    private var owner: DataScope? = null
+    private var installId: String? = null
+    private var urls: Map<String, String> = emptyMap()
+
+    @Synchronized
+    fun get(
+        connection: DataScope?,
+        install: String?,
+    ): Map<String, String> =
+        if (connection != null &&
+            connection == owner &&
+            (install == null || installId == null || install == installId)
+        ) {
+            urls
+        } else {
+            emptyMap()
+        }
+
+    @Synchronized
+    fun put(
+        connection: DataScope?,
+        install: String?,
+        value: Map<String, String>,
+    ) {
+        owner = connection
+        installId = install
+        urls = value
+    }
+}
+
 data class BotsUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
@@ -353,7 +389,7 @@ class BotsViewModel(
                                 connectionOwner = connection,
                                 iconInstallId = null,
                                 profiles = emptyList(),
-                                avatarDataUrls = emptyMap(),
+                                avatarDataUrls = AvatarUrlCache.get(connection, null),
                                 activeProfileName = null,
                                 iconRosterReady = false,
                                 iconRefreshError = null,
@@ -457,10 +493,10 @@ class BotsViewModel(
                                 isLoading = false,
                                 isRefreshing = false,
                                 avatarDataUrls =
-                                    if (connection != it.connectionOwner ||
-                                        (roster != null && roster.install_id != it.iconInstallId)
-                                    ) {
-                                        emptyMap()
+                                    if (connection != it.connectionOwner) {
+                                        AvatarUrlCache.get(connection, roster?.install_id)
+                                    } else if (roster != null && roster.install_id != it.iconInstallId) {
+                                        AvatarUrlCache.get(connection, roster.install_id)
                                     } else {
                                         it.avatarDataUrls
                                     },
@@ -551,6 +587,7 @@ class BotsViewModel(
                             } else {
                                 state.avatarDataUrls + (profile.name to url)
                             }
+                        AvatarUrlCache.put(state.connectionOwner, state.iconInstallId, urls)
                         state.copy(avatarDataUrls = urls)
                     }
                 }

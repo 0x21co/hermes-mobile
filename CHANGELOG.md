@@ -6,6 +6,15 @@ adds or changes compared with upstream Hermes Mobile. Upstream's own history sta
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [Semantic Versioning](https://semver.org/).
 
+## [5.1.2] – 2026-12-13
+
+### Fixed
+
+- **Sharing into a bot, second part.** The share picker closed itself while it was still opening the bot's chat, which
+  cancelled the step and left the app on the home screen. The chat now opens first, then the content is handed over.
+- **Home logo flicker.** Returning to the home screen no longer shows the stock logo before the uploaded bot photo;
+  photos are kept for the session.
+
 ## [5.1.1] – 2026-12-13
 
 ### Fixed
@@ -123,5 +132,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   releases.
 - Removed the Play testing banner and the previous Grok-style chat entrance.
 
+[5.1.2]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.2
 [5.1.1]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.1
 [5.1.0]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.0
