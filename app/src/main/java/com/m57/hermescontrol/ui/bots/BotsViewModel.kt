@@ -171,7 +171,9 @@ data class BotsUiState(
         iconOwners.entries.associate { (icon, profile) -> profile.name to icon }
     }
 
-    internal fun iconFor(name: String): BotIcon? = iconByBotName[name]
+    /** The bot's pack icon, unless an uploaded photo replaces it: the photo always wins. */
+    internal fun iconFor(name: String): BotIcon? =
+        if (avatarDataUrls[name].isNullOrBlank()) iconByBotName[name] else null
 
     val hasHiddenBots: Boolean
         get() = profiles.any { it.isHidden || it.name in hiddenProfiles }

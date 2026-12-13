@@ -2632,9 +2632,6 @@
     <string name="cron_inbox_deleted">تمت الإزالة من صندوق الوارد</string>
     <string name="cron_inbox_delete_running">لا يزال قيد التشغيل. يمكن حذفه بعد انتهاء التشغيل.</string>
     <string name="content_desc_close_drawer">إغلاق قائمة التنقل</string>
-    <string name="auth_login_enable_comfort">تفعيل ميزات الراحة</string>
-    <string name="auth_login_comfort_enabled">تم تفعيل ميزات الراحة</string>
-    <string name="auth_login_comfort_description">يضبط نص المحادثة على 1.2× ويفعّل تجميع استدعاءات الأدوات ونشاط المحادثة المضغوط والألوان الديناميكية.</string>
     <string name="settings_item_auto_send_dictation">إرسال الإملاء تلقائيًا</string>
     <string name="settings_desc_auto_send_dictation">يرسل النص المكتمل من ميكروفون المحادثة عندما يكون حقل الرسالة فارغًا.</string>
     <string name="settings_item_compact_chat_activity">نشاط المحادثة المضغوط</string>

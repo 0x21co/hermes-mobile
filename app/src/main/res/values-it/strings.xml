@@ -2361,9 +2361,6 @@
     <string name="cron_inbox_deleted">Rimosso dalla posta</string>
     <string name="cron_inbox_delete_running">Ancora in esecuzione. Potrai eliminarlo al termine dell’esecuzione.</string>
     <string name="content_desc_close_drawer">Chiudi il menu di navigazione</string>
-    <string name="auth_login_enable_comfort">Attiva le funzioni di comodità</string>
-    <string name="auth_login_comfort_enabled">Funzioni di comodità attivate</string>
-    <string name="auth_login_comfort_description">Imposta il testo della chat a 1,2× e attiva chiamate agli strumenti raggruppate, attività compatta della chat e colori dinamici.</string>
     <string name="settings_item_auto_send_dictation">Invia automaticamente la dettatura</string>
     <string name="settings_desc_auto_send_dictation">Invia il testo finito del microfono della chat quando il campo del messaggio è vuoto.</string>
     <string name="settings_item_compact_chat_activity">Attività compatta della chat</string>
