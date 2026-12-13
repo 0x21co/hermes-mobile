@@ -1,0 +1,3 @@
+GET /api/audio/voice-live/gemini/models
+GET /api/audio/voice-live/status
+POST /api/audio/voice-live/session

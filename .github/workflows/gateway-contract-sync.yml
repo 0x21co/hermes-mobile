@@ -26,7 +26,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           scripts/sync-gateway-contract.sh main
-          if git diff --quiet -- app/src/test/resources/gateway-contract/openrpc.json; then
+          if git diff --quiet -- app/src/test/resources/gateway-contract/openrpc.json \
+            app/src/test/resources/gateway-contract/rest-routes.txt; then
             git restore -- app/src/test/resources/gateway-contract/SOURCE
           fi
       # A separate token is required: PRs created with GITHUB_TOKEN do not run PR CI.
@@ -46,13 +47,14 @@ jobs:
           delete-branch: true
           add-paths: |
             app/src/test/resources/gateway-contract/openrpc.json
+            app/src/test/resources/gateway-contract/rest-routes.txt
             app/src/test/resources/gateway-contract/SOURCE
           commit-message: 'chore: update gateway contract snapshot'
           title: 'chore: update gateway contract snapshot'
           body: |
             ## Summary
 
-            Refresh the vendored gateway contract from hermes-agent main.
+            Refresh the vendored gateway contract and REST route snapshot from hermes-agent main.
 
             ## Description
 
@@ -64,7 +66,7 @@ jobs:
 
             ## How to test
 
-            CI runs the unit tests, including GatewayRouteContractTest, against the updated contract. Check the PR's CI results; they are not known when this PR is created.
+            CI runs the unit tests, including GatewayRouteContractTest and VoiceLiveRouteContractTest, against the updated snapshot. Check the PR's CI results; they are not known when this PR is created.
 
             ## Screenshots
 

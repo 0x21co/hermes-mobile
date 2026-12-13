@@ -13,6 +13,15 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/gateway-contract-sync.yml"
 DEST = "app/src/test/resources/gateway-contract"
+ROUTER = textwrap.dedent('''\
+    @router.get("/api/audio/voice-config")
+    async def config(): ...
+    @router.post("/api/audio/voice-live/session")
+    async def session(): ...
+    @router.get("/api/audio/voice-live/status")
+    async def status(): ...
+''')
+ROUTES = "GET /api/audio/voice-live/status\nPOST /api/audio/voice-live/session\n"
 
 
 def workflow_block(name, next_step):
@@ -33,6 +42,7 @@ class GatewayContractSyncTest(unittest.TestCase):
         shutil.copy(ROOT / "scripts/sync-gateway-contract.sh", self.repo / "scripts")
         (self.repo / DEST / "openrpc.json").write_text('{"methods":[{"name":"old"}]}\n')
         (self.repo / DEST / "SOURCE").write_text("old provenance\n")
+        (self.repo / DEST / "rest-routes.txt").write_text(ROUTES)
         self.git("init", "-q")
         self.git("add", ".")
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "base")
@@ -44,6 +54,7 @@ class GatewayContractSyncTest(unittest.TestCase):
             set -eu
             if [[ ${FAIL_SYNC:-} == 1 ]]; then exit 1; fi
             case "$*" in
+              *contents/hermes_cli/web_routers/audio.py*) printf '%s\\n' "$ROUTER" ;;
               *contents/*) printf '%s\\n' "$CONTRACT" ;;
               *commits/*--jq*.commit.committer.date*) echo 2026-11-11T00:00:00Z ;;
               *commits/*--jq*.sha*) echo abcdef ;;
@@ -56,8 +67,8 @@ class GatewayContractSyncTest(unittest.TestCase):
     def git(self, *args):
         return subprocess.run(["git", *args], cwd=self.repo, check=True, text=True, capture_output=True).stdout
 
-    def refresh(self, contract, fail=False):
-        env = dict(self.env, CONTRACT=contract, FAIL_SYNC="1" if fail else "0")
+    def refresh(self, contract, fail=False, router=ROUTER):
+        env = dict(self.env, CONTRACT=contract, ROUTER=router, FAIL_SYNC="1" if fail else "0")
         return subprocess.run(
             ["bash", "-eo", "pipefail", "-c", workflow_block("run", "#")],
             cwd=self.repo, env=env, text=True, capture_output=True,
@@ -74,6 +85,27 @@ class GatewayContractSyncTest(unittest.TestCase):
         self.assertIn('"new"', (self.repo / DEST / "openrpc.json").read_text())
         self.assertIn("sha: abcdef", (self.repo / DEST / "SOURCE").read_text())
         self.assertEqual(len(self.git("status", "--porcelain", "--", DEST).splitlines()), 2)
+
+    def test_new_voice_live_route_updates_snapshot_and_provenance(self):
+        router = ROUTER + '@router.get("/api/audio/voice-live/gemini/models")\n'
+        result = self.refresh('{"methods":[{"name":"old"}]}', router=router)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            (self.repo / DEST / "rest-routes.txt").read_text(),
+            "GET /api/audio/voice-live/gemini/models\n" + ROUTES,
+        )
+        self.assertIn("sha: abcdef", (self.repo / DEST / "SOURCE").read_text())
+        self.assertIn("routes: hermes_cli/web_routers/audio.py", (self.repo / DEST / "SOURCE").read_text())
+        self.assertEqual(len(self.git("status", "--porcelain", "--", DEST).splitlines()), 2)
+
+    def test_routes_outside_voice_live_are_not_snapshotted(self):
+        result = self.refresh('{"methods":[{"name":"old"}]}')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("voice-config", (self.repo / DEST / "rest-routes.txt").read_text())
+
+    def test_missing_voice_live_routes_fails_the_refresh(self):
+        result = self.refresh('{"methods":[{"name":"old"}]}', router='@router.get("/api/audio/speak")\n')
+        self.assertNotEqual(result.returncode, 0)
 
     def test_upstream_error_fails_the_refresh(self):
         result = self.refresh('{"methods":[{"name":"new"}]}', fail=True)

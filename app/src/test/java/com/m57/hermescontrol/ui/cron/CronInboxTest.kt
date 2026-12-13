@@ -2,6 +2,8 @@ package com.m57.hermescontrol.ui.cron
 
 import android.app.Application
 import com.m57.hermescontrol.data.local.DataScope
+import com.m57.hermescontrol.data.remote.NetworkError
+import com.m57.hermescontrol.data.remote.NetworkResult
 import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
 import com.m57.hermescontrol.data.ws.CronInboxSource
 import com.m57.hermescontrol.data.ws.HermesWsClient
@@ -282,5 +284,125 @@ class CronInboxTest {
         vm.toggleNoAgent()
         assertEquals("local", vm.uiState.value.editorState.deliver)
         assertFalse("inbox" in vm.uiState.value.editorState.deliveryOptions)
+    }
+
+    private fun listingSource(): CronInboxSource =
+        object : CronInboxSource {
+            override suspend fun list(
+                profile: String?,
+                limit: Int,
+            ): InboxListResult = InboxListResult(items = listOf(finishedUnread, runningUnread), unreadCount = 2)
+
+            override suspend fun markRead(
+                profile: String?,
+                sessionId: String,
+                read: Boolean,
+            ): InboxReadResult = error("unused")
+        }
+
+    private fun loadedVm(
+        deleted: MutableList<String>,
+        result: NetworkResult<Unit> = NetworkResult.Success(Unit),
+        scopeRef: () -> DataScope? = { workScope },
+    ): CronJobsViewModel {
+        val vm = createVm(listingSource(), scopeRef)
+        vm.inboxDeleter = { sessionId ->
+            deleted += sessionId
+            result
+        }
+        vm.loadInbox()
+        settle()
+        return vm
+    }
+
+    @Test
+    fun `swipe delete waits out the undo window, then deletes once and drops the unread badge`() {
+        val deleted = mutableListOf<String>()
+        val vm = loadedVm(deleted)
+
+        vm.requestInboxDelete(finishedUnread)
+        testDispatcher.scheduler.runCurrent()
+        assertTrue(finishedUnread.sessionId in vm.uiState.value.pendingInboxDeleteIds)
+        assertEquals(1, CronInboxBadgeStore.state.value.unreadCountFor(workScope))
+        assertTrue(deleted.isEmpty())
+
+        settle()
+
+        assertEquals(listOf(finishedUnread.sessionId), deleted)
+        val state = vm.uiState.value
+        assertEquals(listOf(runningUnread), state.inboxItems)
+        assertEquals(1, state.inboxUnreadCount)
+        assertTrue(state.pendingInboxDeleteIds.isEmpty())
+    }
+
+    @Test
+    fun `undo inside the window never deletes and restores the item`() {
+        val deleted = mutableListOf<String>()
+        val vm = loadedVm(deleted)
+
+        vm.requestInboxDelete(finishedUnread)
+        testDispatcher.scheduler.advanceTimeBy(INBOX_DELETE_UNDO_MS / 2)
+        vm.undoInboxDelete(finishedUnread.sessionId)
+        settle()
+
+        assertTrue(deleted.isEmpty())
+        assertTrue(vm.uiState.value.pendingInboxDeleteIds.isEmpty())
+        assertEquals(2, vm.uiState.value.inboxItems.size)
+        assertEquals(2, CronInboxBadgeStore.state.value.unreadCountFor(workScope))
+    }
+
+    @Test
+    fun `commit skips the wait and a late undo cannot resurrect the deleted item`() {
+        val deleted = mutableListOf<String>()
+        val vm = loadedVm(deleted)
+
+        vm.requestInboxDelete(finishedUnread)
+        vm.commitInboxDelete(finishedUnread.sessionId)
+        vm.undoInboxDelete(finishedUnread.sessionId)
+        settle()
+
+        assertEquals(listOf(finishedUnread.sessionId), deleted)
+        assertEquals(listOf(runningUnread), vm.uiState.value.inboxItems)
+    }
+
+    @Test
+    fun `failed delete brings the item back with an error`() {
+        val deleted = mutableListOf<String>()
+        val vm = loadedVm(deleted, NetworkResult.Failure(NetworkError.Http(409, "session is live")))
+
+        vm.requestInboxDelete(finishedUnread)
+        settle()
+
+        val state = vm.uiState.value
+        assertEquals(2, state.inboxItems.size)
+        assertTrue(state.pendingInboxDeleteIds.isEmpty())
+        assertNotNull(state.toastMessage)
+        assertEquals(2, CronInboxBadgeStore.state.value.unreadCountFor(workScope))
+    }
+
+    @Test
+    fun `running results cannot be swiped away`() {
+        val deleted = mutableListOf<String>()
+        val vm = loadedVm(deleted)
+
+        vm.requestInboxDelete(runningUnread)
+        settle()
+
+        assertTrue(deleted.isEmpty())
+        assertTrue(vm.uiState.value.pendingInboxDeleteIds.isEmpty())
+    }
+
+    @Test
+    fun `profile switch during the undo window drops the pending delete`() {
+        var activeScope: DataScope = workScope
+        val deleted = mutableListOf<String>()
+        val vm = loadedVm(deleted) { activeScope }
+
+        vm.requestInboxDelete(finishedUnread)
+        activeScope = personalScope
+        vm.clearScopeOwnedState()
+        settle()
+
+        assertTrue(deleted.isEmpty())
     }
 }

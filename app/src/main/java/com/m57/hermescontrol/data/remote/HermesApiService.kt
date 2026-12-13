@@ -45,6 +45,7 @@ import com.m57.hermescontrol.data.model.EnvVarRevealResponse
 import com.m57.hermescontrol.data.model.EnvVarUpdate
 import com.m57.hermescontrol.data.model.GatewayMigrationPlan
 import com.m57.hermescontrol.data.model.GatewayMigrationStartResponse
+import com.m57.hermescontrol.data.model.GeminiLiveModels
 import com.m57.hermescontrol.data.model.HealthStatus
 import com.m57.hermescontrol.data.model.HookCreateRequest
 import com.m57.hermescontrol.data.model.HookDeleteRequest
@@ -169,6 +170,9 @@ import com.m57.hermescontrol.data.model.UpdateProfileModelRequest
 import com.m57.hermescontrol.data.model.UpdateProfileSoulRequest
 import com.m57.hermescontrol.data.model.UpdateRawConfigRequest
 import com.m57.hermescontrol.data.model.UpdateReceiptResponse
+import com.m57.hermescontrol.data.model.VoiceLiveSessionRequest
+import com.m57.hermescontrol.data.model.VoiceLiveSessionResponse
+import com.m57.hermescontrol.data.model.VoiceLiveStatus
 import com.m57.hermescontrol.data.model.WebhookSubscription
 import com.m57.hermescontrol.data.model.WebhookToggleSubscriptionRequest
 import com.m57.hermescontrol.data.model.WebhooksResponse
@@ -1201,4 +1205,19 @@ interface HermesApiService : KanbanApiService {
         @Body request: TtsSpeakRequest,
         @Query("profile") profile: String? = null,
     ): Response<TtsSpeakResponse>
+
+    // ── Audio: live voice engines (Gemini Live) ─────────────────────────
+    // `/api/audio` is profile-scoped by ProfileScopeInterceptor. None of these
+    // responses carries a vendor key: the session route mints a single-use
+    // token with persona, voice, VAD and delegation tools locked server-side.
+    @GET("api/audio/voice-live/status")
+    suspend fun getVoiceLiveStatus(): Response<VoiceLiveStatus>
+
+    @GET("api/audio/voice-live/gemini/models")
+    suspend fun getGeminiLiveModels(): Response<GeminiLiveModels>
+
+    @POST("api/audio/voice-live/session")
+    suspend fun createVoiceLiveSession(
+        @Body body: VoiceLiveSessionRequest,
+    ): Response<VoiceLiveSessionResponse>
 }

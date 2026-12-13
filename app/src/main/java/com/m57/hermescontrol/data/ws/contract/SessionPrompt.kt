@@ -55,7 +55,22 @@ data class PromptSubmitParams(
     @SerialName("clarify_batch") val clarifyBatch: Boolean? = null,
     val attachments: List<PromptImageRef>? = null,
     @SerialName("submission_id") val submissionId: String? = null,
+    // Gemini Live delegations (`surface: "voice-live"`): the recent spoken exchange rides the model
+    // input only (the server keeps its last 6000 chars), `voice_turn` routes it as a spoken turn.
+    @SerialName("surface") val surface: String? = null,
+    @SerialName("voice_context") val voiceContext: String? = null,
+    @SerialName("voice_turn") val voiceTurn: Boolean? = null,
 )
+
+/** The `prompt.submit` fields a live voice call adds to a turn; null on every typed turn. */
+data class VoicePromptExtras(
+    val voiceContext: String,
+    val surface: String = VOICE_LIVE_SURFACE,
+    val voiceTurn: Boolean = true,
+)
+
+/** `tui_gateway.contracts.ClientSurface.voice_live`. */
+const val VOICE_LIVE_SURFACE = "voice-live"
 
 /** A staged gateway image, bound to this turn only on the session-authority route. */
 @Serializable

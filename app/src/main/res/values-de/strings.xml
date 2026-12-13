@@ -1339,6 +1339,9 @@
     <string name="cron_inbox_title">Cron-Posteingang</string>
     <string name="cron_inbox_attention_title">Braucht deine Antwort</string>
     <string name="cron_inbox_deliveries_title">Routinenergebnisse</string>
+    <string name="cron_inbox_action_delete">Aus dem Posteingang löschen</string>
+    <string name="cron_inbox_action_undo">Rückgängig</string>
+    <string name="cron_inbox_deleted">Aus dem Posteingang gelöscht</string>
     <string name="cron_inbox_attention_approval">%1$s wartet auf eine Freigabe</string>
     <string name="cron_inbox_attention_approval_unavailable">Diese Freigabe konnte nicht geöffnet werden. Sie wurde möglicherweise bereits beantwortet.</string>
     <string name="cron_inbox_attention_waiting">%1$s braucht deine Antwort</string>
@@ -2552,4 +2555,44 @@
     <string name="bots_default_logo_description">Hermes-Standardfigur mit Hoodie</string>
     <string name="bots_avatar_upload_photo">Foto hochladen</string>
     <string name="bots_avatar_upload_failed">Foto konnte nicht geladen werden</string>
+
+    <!-- Gemini Live voice calls -->
+    <string name="voice_call_channel">Sprachanrufe</string>
+    <string name="voice_call_notification_title">Sprachanruf mit Hermes</string>
+    <string name="voice_call_notification_text">Gemini Live hört zu</string>
+    <string name="voice_call_hang_up">Auflegen</string>
+    <string name="voice_call_start">Sprachanruf (Gemini Live)</string>
+    <string name="voice_call_mic_denied">Sprachanrufe brauchen Zugriff auf das Mikrofon.</string>
+    <string name="voice_call_connecting">Verbinde …</string>
+    <string name="voice_call_reconnecting">Verbinde neu …</string>
+    <string name="voice_call_muted">Stummgeschaltet</string>
+    <string name="voice_call_hermes_working">Hermes arbeitet daran</string>
+    <string name="voice_call_speaking">Spricht</string>
+    <string name="voice_call_listening">Hört zu</string>
+    <string name="voice_call_mute">Mikrofon stummschalten</string>
+    <string name="voice_call_unmute">Mikrofon einschalten</string>
+    <string name="voice_call_dismiss">Schließen</string>
+    <string name="voice_call_transcript_user">Du: %1$s</string>
+    <string name="voice_call_transcript_voice">Stimme: %1$s</string>
+    <string name="voice_live_no_server_key">Kein Gemini-Schlüssel auf dem Server</string>
+    <string name="voice_call_error_key_rejected">Google hat den Gemini-Schlüssel des Servers abgelehnt</string>
+    <string name="voice_call_error_failed">Anruf konnte nicht gestartet werden: %1$s</string>
+    <string name="voice_call_error_setup_timeout">Gemini hat nicht rechtzeitig geantwortet</string>
+    <string name="voice_call_error_quota">Das Kontingent des Gemini-Schlüssels ist für dieses Modell aufgebraucht</string>
+    <string name="voice_call_error_connection">Verbindung zu Gemini Live verloren</string>
+    <string name="voice_call_error_audio">Mikrofon oder Lautsprecher nicht verfügbar</string>
+    <string name="voice_call_ended_stop_phrase">Anruf beendet (Stoppsatz)</string>
+    <string name="voice_call_ended">Anruf beendet</string>
+    <string name="voice_call_settings_title">Sprachanruf (Gemini Live)</string>
+    <string name="voice_call_settings_server">Serverstatus</string>
+    <string name="voice_call_settings_checking">Wird geprüft …</string>
+    <string name="voice_call_settings_ready">Bereit</string>
+    <string name="voice_call_settings_unreachable">Server nicht erreichbar</string>
+    <string name="voice_call_settings_keys_note">Der Gemini-Schlüssel bleibt auf dem Hermes-Server. Die App fragt nie danach.</string>
+    <string name="voice_call_settings_server_default">Server-Standard (%1$s)</string>
+    <string name="voice_call_settings_model">Modell</string>
+    <string name="voice_call_settings_voice">Stimme</string>
+    <string name="voice_call_settings_stop_phrase">Stoppsatz</string>
+    <string name="voice_call_settings_stop_phrase_desc">Nur diesen Satz zu sagen beendet den Anruf. Immer aktiv: %1$s</string>
+    <string name="voice_call_settings_stop_phrase_hint">Eigener Satz (optional)</string>
 </resources>

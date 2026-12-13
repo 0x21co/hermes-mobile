@@ -149,7 +149,7 @@ class ChatScreenTest {
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.grok_play)).assertDoesNotExist()
         composeTestRule.onNodeWithTag("chat_bot_settings").assertIsDisplayed()
         composeTestRule.onNodeWithTag("chat_session_menu_button").performClick()
-        composeTestRule.onNodeWithTag("chat_menu_bot_settings").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("chat_menu_bot_settings").assertIsDisplayed()
         composeTestRule.onNodeWithTag("chat_menu_connection_switcher").assertDoesNotExist()
         composeTestRule.onNodeWithTag("chat_menu_advanced_settings").performClick()
         composeTestRule.onNodeWithTag("chat_menu_advanced_back").assertIsDisplayed()

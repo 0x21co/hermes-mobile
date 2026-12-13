@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.MarkEmailUnread
@@ -29,14 +30,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -121,6 +133,7 @@ internal fun CronInboxContent(
     onOpenItem: (InboxItem) -> Unit,
     onToggleRead: (InboxItem) -> Unit,
     modifier: Modifier = Modifier,
+    onDeleteItem: ((InboxItem) -> Unit)? = null,
     nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
     attention: InboxAttentionSnapshot? = null,
     openingAttention: Boolean = false,
@@ -191,17 +204,86 @@ internal fun CronInboxContent(
                     }
                 }
                 items(items, key = { it.sessionId }) { item ->
-                    CronInboxCard(
-                        item = item,
-                        isTogglingRead = item.sessionId in pendingReadIds,
-                        nowEpochSeconds = nowEpochSeconds,
-                        onOpen = { onOpenItem(item) },
-                        onToggleRead = { onToggleRead(item) },
-                    )
+                    SwipeToDeleteInboxItem(
+                        // A running result is a live session the backend refuses to delete.
+                        enabled = onDeleteItem != null && !item.running,
+                        onDelete = { onDeleteItem?.invoke(item) },
+                        modifier = Modifier.animateItem(),
+                    ) {
+                        CronInboxCard(
+                            item = item,
+                            isTogglingRead = item.sessionId in pendingReadIds,
+                            nowEpochSeconds = nowEpochSeconds,
+                            onOpen = { onOpenItem(item) },
+                            onToggleRead = { onToggleRead(item) },
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/** Swipe right-to-left (start in RTL) to take an inbox result out of the list. */
+@Composable
+private fun SwipeToDeleteInboxItem(
+    enabled: Boolean,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    val currentOnDelete by rememberUpdatedState(onDelete)
+    val dismissState = rememberSwipeToDismissBoxState()
+    val deleteLabel = stringResource(R.string.cron_inbox_action_delete)
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            currentOnDelete()
+        }
+    }
+    SwipeToDismissBox(
+        state = dismissState,
+        // Screen readers cannot swipe: offer the same delete as a custom action.
+        modifier =
+            if (enabled) {
+                modifier.semantics {
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction(deleteLabel) {
+                                currentOnDelete()
+                                true
+                            },
+                        )
+                }
+            } else {
+                modifier
+            },
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = enabled,
+        gesturesEnabled = enabled,
+        backgroundContent = {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .clip(CardDefaults.shape)
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .padding(horizontal = LocalSpacing.current.lg),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        // Decorative: the custom accessibility action already announces delete.
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+        },
+        content = { content() },
+    )
 }
 
 @Composable
