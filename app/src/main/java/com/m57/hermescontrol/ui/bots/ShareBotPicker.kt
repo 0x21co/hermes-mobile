@@ -119,9 +119,13 @@ private fun ShareBotPicker(
                             ProfileLock.allowsActiveProfile(target.activeProfileId) &&
                             ShareInbox.addressTo(target)
                         ) {
-                            if (NavigationController.backStack?.lastOrNull() != ChatScreen) {
-                                NavigationController.navigateTo(ChatScreen)
-                            }
+                            // A bare ChatScreen after a bot switch has no session to stage into, so open the
+                            // bot's chat like the home screen does. Staying put is right only when the open
+                            // chat already belongs to the picked bot.
+                            val alreadyThere =
+                                current?.activeProfileId == bot.name &&
+                                    NavigationController.backStack?.lastOrNull() == ChatScreen
+                            if (!alreadyThere) openBotChat(target, bot)
                         } else {
                             openFailed = true
                         }
