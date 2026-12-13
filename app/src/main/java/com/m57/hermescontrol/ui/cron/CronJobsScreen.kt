@@ -197,6 +197,7 @@ fun CronJobsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val deletedMessage = stringResource(R.string.cron_inbox_deleted)
     val undoLabel = stringResource(R.string.cron_inbox_action_undo)
+    val runningRefusedMessage = stringResource(R.string.cron_inbox_delete_running)
     val title =
         when {
             inboxOnly -> R.string.cron_inbox_title
@@ -281,21 +282,25 @@ fun CronJobsScreen(
                         viewModel.markInboxItemRead(item.sessionId, read = item.unread)
                     },
                     onDeleteItem = { item ->
-                        viewModel.requestInboxDelete(item)
-                        scope.launch {
-                            // One undo at a time: a newer swipe settles the previous one now.
-                            snackbarHostState.currentSnackbarData?.dismiss()
-                            val result =
-                                snackbarHostState.showSnackbar(
-                                    message = deletedMessage,
-                                    actionLabel = undoLabel,
-                                    withDismissAction = true,
-                                    duration = SnackbarDuration.Short,
-                                )
-                            if (result == SnackbarResult.ActionPerformed) {
-                                viewModel.undoInboxDelete(item.sessionId)
-                            } else {
-                                viewModel.commitInboxDelete(item.sessionId)
+                        if (item.running) {
+                            scope.launch { snackbarHostState.showSnackbar(runningRefusedMessage) }
+                        } else {
+                            viewModel.requestInboxDelete(item)
+                            scope.launch {
+                                // One undo at a time: a newer swipe settles the previous one now.
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                val result =
+                                    snackbarHostState.showSnackbar(
+                                        message = deletedMessage,
+                                        actionLabel = undoLabel,
+                                        withDismissAction = true,
+                                        duration = SnackbarDuration.Short,
+                                    )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.undoInboxDelete(item.sessionId)
+                                } else {
+                                    viewModel.commitInboxDelete(item.sessionId)
+                                }
                             }
                         }
                     },

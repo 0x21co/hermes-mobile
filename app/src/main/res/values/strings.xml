@@ -1563,6 +1563,7 @@
     <string name="cron_inbox_action_delete">Delete from inbox</string>
     <string name="cron_inbox_action_undo">Undo</string>
     <string name="cron_inbox_deleted">Removed from inbox</string>
+    <string name="cron_inbox_delete_running">Still running. It can be deleted once the run has finished.</string>
     <string name="cron_inbox_unread_cd">Unread</string>
     <string name="cron_inbox_running_hint">Running, read-only</string>
     <string name="cron_inbox_no_preview">No response preview</string>
