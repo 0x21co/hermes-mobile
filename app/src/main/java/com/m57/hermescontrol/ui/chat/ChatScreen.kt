@@ -107,6 +107,7 @@ import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.session.SessionAttentionStore
 import com.m57.hermescontrol.data.session.SessionReadMarker
 import com.m57.hermescontrol.data.session.sessionAttentionScopeKey
+import com.m57.hermescontrol.data.voice.gemini.GeminiLiveCallManager
 import com.m57.hermescontrol.data.ws.ConnectionStatus
 import com.m57.hermescontrol.data.ws.HermesWsClient
 import com.m57.hermescontrol.data.ws.contract.RpcMethods
@@ -158,6 +159,7 @@ import com.m57.hermescontrol.ui.chat.components.SpeechRequest
 import com.m57.hermescontrol.ui.chat.components.SpeechText
 import com.m57.hermescontrol.ui.chat.components.SubagentInspectionSheet
 import com.m57.hermescontrol.ui.chat.components.TaskProgressChip
+import com.m57.hermescontrol.ui.chat.components.VoiceCallPill
 import com.m57.hermescontrol.ui.chat.components.activeConnectionProfile
 import com.m57.hermescontrol.ui.chat.components.appendSharedComposerDraft
 import com.m57.hermescontrol.ui.chat.components.appendSpeechComposerDraft
@@ -170,6 +172,7 @@ import com.m57.hermescontrol.ui.chat.components.rememberChatScrollController
 import com.m57.hermescontrol.ui.chat.components.rememberChatSpeech
 import com.m57.hermescontrol.ui.chat.components.rememberChatTimelineListState
 import com.m57.hermescontrol.ui.chat.components.rememberPersistentComposerDraft
+import com.m57.hermescontrol.ui.chat.components.rememberVoiceCallStarter
 import com.m57.hermescontrol.ui.chat.components.replaceComposerDraft
 import com.m57.hermescontrol.ui.chat.components.restoreRejectedComposerDraft
 import com.m57.hermescontrol.ui.chat.components.shouldShowProgressChip
@@ -591,6 +594,11 @@ fun ChatScreen(
     var viewingImage by rememberSaveable { mutableStateOf<ImageViewerModel?>(null) }
     var viewingArtifact by remember { mutableStateOf<ArtifactModel?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val voiceCall by GeminiLiveCallManager.state.collectAsStateWithLifecycle()
+    val startVoiceCall =
+        rememberVoiceCallStarter(viewModel) { message ->
+            scrollScope.launch { snackbarHostState.showSnackbar(message) }
+        }
     val imagePaste =
         rememberChatImagePaste(viewModel) { message ->
             scrollScope.launch { snackbarHostState.showSnackbar(message) }
@@ -945,6 +953,11 @@ fun ChatScreen(
                                         }
                                     },
                                 onOpenAdvancedSettings = { showAdvancedSettings = true },
+                                onStartVoiceCall =
+                                    {
+                                        showSessionMenu = false
+                                        startVoiceCall()
+                                    }.takeIf { state.isConnected && !voiceCall.active },
                             )
                             return@DropdownMenu
                         }
@@ -1455,6 +1468,13 @@ fun ChatScreen(
                         topBanners()
                     }
                 }
+
+                VoiceCallPill(
+                    state = voiceCall,
+                    onToggleMute = { GeminiLiveCallManager.setMuted(!voiceCall.muted) },
+                    onHangUp = GeminiLiveCallManager::hangUp,
+                    onDismiss = GeminiLiveCallManager::dismiss,
+                )
 
                 // Workspace: pickable until the first message, then a read-only badge (#1527).
                 LaunchedEffect(state.isConnected, state.hasConversation) {

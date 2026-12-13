@@ -87,6 +87,7 @@ import com.m57.hermescontrol.data.ws.contract.SlashExecParams
 import com.m57.hermescontrol.data.ws.contract.SubagentInterruptParams
 import com.m57.hermescontrol.data.ws.contract.SubagentSteerParams
 import com.m57.hermescontrol.data.ws.contract.TypedRpcSender
+import com.m57.hermescontrol.data.ws.contract.VoicePromptExtras
 import com.m57.hermescontrol.data.ws.parseApprovalKindFields
 import com.m57.hermescontrol.data.ws.toAny
 import com.m57.hermescontrol.data.ws.toJsonElement
@@ -1005,6 +1006,9 @@ class ChatViewModel(
     }
 
     private val wsClient = HermesWsClient
+
+    /** Voice-call fields for user turns still on their way to `prompt.submit`, by message id. */
+    private val voiceExtras = ConcurrentHashMap<String, VoicePromptExtras>()
     private var accountUsageJob: Job? = null
     private var accountUsageLastFetchKey: String? = null
     private var accountUsageLastFetchMs: Long = 0L
@@ -3992,9 +3996,21 @@ class ChatViewModel(
      * 6. For each file → await `file.attach` (requires session_id), collect @file: refs
      * 7. Send `prompt.submit` with text + @file: refs and any authority image refs
      */
+    /**
+     * A Gemini Live delegation (`ask_hermes` / `steer_hermes`): an ordinary user turn whose
+     * `prompt.submit` carries `surface: "voice-live"`, the call's recent transcript and
+     * `voice_turn`. A steer while a turn runs takes the existing correction path instead.
+     */
+    fun submitVoiceDelegation(
+        text: String,
+        extras: VoicePromptExtras,
+        steer: Boolean,
+    ): Boolean = sendMessage(text, if (steer) BusySendMode.CORRECT else null, extras)
+
     fun sendMessage(
         text: String,
         modeOverride: BusySendMode? = null,
+        voice: VoicePromptExtras? = null,
     ): Boolean {
         if (!canSubmitMessage()) return false
         if (text.isBlank() && _uiState.value.pendingAttachments.isEmpty()) return false
@@ -4062,6 +4078,8 @@ class ChatViewModel(
                 tokenCount = TokenEstimator.estimate(text).takeIf { it > 0 },
                 messageProvenance = MessageProvenance.LOCAL_PENDING,
             )
+        // Read back by dispatchPrompt (also after a local queue); a correction path never reads it.
+        if (voice != null) voiceExtras[userMessage.id] = voice
 
         val storageSessionId = _uiState.value.currentSessionId
         val agentSessionId = runtimeSessionId
@@ -4718,7 +4736,17 @@ class ChatViewModel(
                                     owner.storageSessionId,
                                 )
                             }
-                            if (imageRefs.isEmpty()) {
+                            val voice = voiceExtras.remove(msgToPersist.id)
+                            if (imageRefs.isEmpty() && voice != null) {
+                                wsClient.sendVoiceMessage(
+                                    owner.agentSessionId,
+                                    fullText,
+                                    onSent,
+                                    queued,
+                                    msgToPersist.id.takeIf { wsClient.sessionAuthority },
+                                    voice,
+                                )
+                            } else if (imageRefs.isEmpty()) {
                                 if (wsClient.sessionAuthority) {
                                     wsClient.sendMessage(
                                         owner.agentSessionId,
