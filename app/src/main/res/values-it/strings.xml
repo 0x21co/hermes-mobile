@@ -302,7 +302,7 @@
     <string name="settings_action_test_connection">Testa connessione</string>
     <string name="settings_sec_about">Info</string>
     <string name="settings_sec_language">Lingua</string>
-    <string name="settings_about_app_name">Hermes Mobile</string>
+    <string name="settings_about_app_name">Hermes 0x21</string>
     <string name="settings_about_version">Versione</string>
     <string name="settings_about_build">Build</string>
     <string name="settings_about_debug">Debug</string>
@@ -321,9 +321,6 @@
     <string name="settings_about_update_retry">Riprova</string>
     <string name="settings_about_rc_updates_title">Controlla aggiornamenti Release Candidate</string>
     <string name="settings_about_rc_updates_desc">Installa build di pre-rilascio RC. Potrebbero essere meno stabili.</string>
-    <string name="settings_support_title">Supporta Hermes Mobile</string>
-    <string name="settings_support_message">Se Hermes Mobile ti fa risparmiare tempo, puoi supportarne lo sviluppo.</string>
-    <string name="settings_support_action">Supportami su Ko-fi</string>
     <string name="settings_summary_profiles">%1$d salvati</string>
     <string name="settings_summary_typing_on">Effetto digitazione attivo</string>
     <string name="settings_summary_typing_off">Effetto digitazione disattivato</string>
@@ -1323,7 +1320,7 @@
     <string name="auth_login_error_unreachable">Dashboard irraggiungibile — controlla IP e porta</string>
     <string name="auth_login_existing_profiles_title">Usa un profilo connesso esistente:</string>
     <string name="auth_login_use_profile">Entra come %1$s</string>
-    <string name="landing_title">Hermes Mobile</string>
+    <string name="landing_title">Hermes 0x21</string>
     <string name="landing_subtitle">Pannello di controllo per Hermes Agent</string>
     <string name="landing_action_auth_login">Accesso</string>
     <string name="auth_init_failed">Impossibile inizializzare le impostazioni dell\'app</string>
@@ -1346,7 +1343,7 @@
     <string name="action_done">Fine</string>
     <string name="action_close">Chiudi</string>
     <string name="action_remove">Rimuovi</string>
-    <string name="update_notice_banner_text">È disponibile Hermes Mobile %1$s</string>
+    <string name="update_notice_banner_text">È disponibile Hermes 0x21 %1$s</string>
     <string name="update_notice_banner_action">Aggiorna</string>
     <string name="update_dialog_title">Aggiorna a %1$s</string>
     <string name="update_dialog_changelog_header">Novità</string>
@@ -1759,7 +1756,7 @@
     <!-- Missing strings and plurals for parity -->
     <string name="auth_login_action_browser">Accedi con %1$s</string>
     <string name="auth_login_browser_desc">Questo pannello esegue l\'accesso con %1$s. Si aprirà una scheda del browser per l\'accesso, quindi tornerai qui.</string>
-    <string name="auth_login_browser_waiting">Completa l\'accesso nel browser, quindi torna a Hermes Mobile…</string>
+    <string name="auth_login_browser_waiting">Completa l\'accesso nel browser, quindi torna a Hermes 0x21…</string>
     <string name="auth_login_error_browser_bad_response">Il pannello ha restituito una risposta di accesso imprevista.</string>
     <string name="auth_login_error_browser_denied">Accesso non completato (%1$s).</string>
     <string name="auth_login_error_browser_no_browser">Nessun browser disponibile per aprire la pagina di accesso.</string>
@@ -2022,8 +2019,8 @@
     <string name="settings_notify_cron_completions_title">Notifica al completamento di un\'attività cron</string>
     <string name="settings_notify_cron_completions_desc">Avvisa per l\'ultima esecuzione osservata di ciascuna attività. Le esecuzioni tra un controllo e l\'altro potrebbero andare perse. Mantiene Hermes connesso in background.</string>
     <string name="settings_notify_cron_across_connections_title">Includi altri gateway</string>
-    <string name="settings_notify_cron_across_connections_desc">Controlla l\'agente predefinito sugli altri gateway connessi mentre Hermes Mobile è in background.</string>
-    <string name="settings_notification_android_blocked">Android sta bloccando le notifiche di Hermes Mobile.</string>
+    <string name="settings_notify_cron_across_connections_desc">Controlla l\'agente predefinito sugli altri gateway connessi mentre Hermes 0x21 è in background.</string>
+    <string name="settings_notification_android_blocked">Android sta bloccando le notifiche di Hermes 0x21.</string>
     <string name="settings_notification_channel_blocked">Il canale degli avvisi di Hermes è disattivato in Android.</string>
     <string name="settings_notification_open_android">Apri impostazioni notifiche Android</string>
     <string name="settings_notification_kanban_needs_connection">Gli avvisi Kanban in background richiedono Rimani connesso in background o un altro avviso che mantenga aperta la connessione.</string>
@@ -2173,7 +2170,6 @@
     <string name="settings_summary_notifications_off">Tutte disattivate</string>
     <string name="settings_summary_chat_detail">%1$d%% testo · %2$s</string>
     <string name="settings_summary_behavior_active">%1$s · %2$d attive</string>
-    <string name="settings_summary_support">Sostieni lo sviluppo su Ko-fi</string>
     <string name="settings_chat_group_input">Input e streaming</string>
     <string name="settings_chat_group_reading">Lettura e tipografia</string>
     <string name="settings_chat_group_details">Dettagli messaggi e strumenti</string>

@@ -11,7 +11,7 @@ Flag conflicts between requirements and implementation instead of silently diver
 
 ## Project Overview
 
-**Hermes Mobile** is a Jetpack Compose Android app — a mobile control panel for
+**Hermes 0x21** (a fork of Hermes Mobile) is a Jetpack Compose Android app — a mobile control panel for
 [Hermes Agent](https://hermes-agent.nousresearch.com). It talks to the Hermes
 dashboard's REST API and WebSocket TUI Gateway (JSON-RPC 2.0) over a trusted LAN.
 

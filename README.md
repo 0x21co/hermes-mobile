@@ -2,7 +2,7 @@
 
 Hermes 0x21 is a native Android app for chatting with and managing your self-hosted Hermes agents. Open the latest chat with an agent, search across conversations, check scheduled results, or manage the server from your phone. The app connects to a compatible Hermes Agent gateway and runs alongside upstream Hermes Mobile with its own connections and settings. [Hermes Agent](https://github.com/NousResearch/hermes-agent) · [Upstream Hermes Mobile](https://github.com/Hy4ri/hermes-mobile)
 
-[Features](#features) · [Screenshots](#screenshots) · [Getting started](#getting-started) · [Build from source](#build-from-source) · [4.6.1 changelog](CHANGELOG.md)
+[Features](#features) · [Screenshots](#screenshots) · [Getting started](#getting-started) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/screenshots/changelog-4.6.1/startseite.png" width="360" alt="Hermes 0x21 home with the default agent, Cron Inbox and the add-agent button" />
@@ -23,6 +23,7 @@ Hermes 0x21 is a native Android app for chatting with and managing your self-hos
 - **Streaming chat.** Follow replies as they arrive, attach files or photos, use an in-chat Pet companion, and select the model or reasoning level from the composer where the server supports it. The app keeps local chat history and drafts and supports replies from Android notifications.
 - **Compact chat activity.** Optionally hide reasoning and routine tool rows while keeping progress dots, questions, and approval requests visible. Open **Settings → Chat → Message Details & Tools** to enable it.
 - **Chat text size.** Adjust the transcript in small increments such as 1.0×, 1.1×, and 1.2× under **Settings → Chat → Reading & Typography**. Pinch-to-zoom is also available.
+- **Voice calls.** Start a hands-free Gemini Live call from the chat composer. Your Hermes server issues a single-use token per call, so the app stores no vendor key. This needs a Hermes Agent version that serves the `api/audio/voice-live` routes and a configured Gemini key on the server. Audio goes to Google while a call runs. See the [privacy policy](docs/privacy.html).
 - **Voice input.** Use the app microphone to dictate text or hold it to record a voice note for server transcription. **Settings → Chat → Input & Streaming → Send dictation automatically** can send a finished dictation directly when the composer is empty and has no attachments. The option starts off.
 
 ### Routines and server management
@@ -77,10 +78,12 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Build a
 
 ## Contributing
 
-See the [contribution guide](CONTRIBUTING.md) for pull requests and checks, the [design system](DESIGN.md) for UI changes, and the [changelog](CHANGELOG.md) for the differences from the integrated upstream version.
+See the [contribution guide](CONTRIBUTING.md) for pull requests and checks, the [design system](DESIGN.md) for UI changes, and the [changelog](CHANGELOG.md) for the differences from upstream Hermes Mobile. Security issues go through [SECURITY.md](SECURITY.md).
 
 ## Credits and license
 
 Hermes 0x21 is independently maintained by 0x21co. It builds on Hermes Mobile by M57 (Hy4ri) and connects to Hermes Agent by Nous Research. [Upstream Hermes Mobile](https://github.com/Hy4ri/hermes-mobile) · [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 
-Copyright © 2026 0x21co. Portions copyright © 2026 M57 (Hy4ri). [Apache License 2.0](LICENSE)
+Hermes 0x21 is not affiliated with, endorsed by, or sponsored by Nous Research or Google. "Hermes" and "Gemini" are names of their respective owners and are used only to describe compatibility.
+
+Copyright © 2026 0x21co. Portions copyright © 2026 M57 (Hy4ri). Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and a statement of changes, and [THIRD_PARTY.md](THIRD_PARTY.md) for bundled components.

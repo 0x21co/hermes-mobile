@@ -1,6 +1,6 @@
-# Contributing to Hermes Mobile
+# Contributing to Hermes 0x21
 
-Thank you for your interest in contributing to Hermes Mobile! To maintain high code quality and consistency, we ask all contributors to follow the workflow and guidelines outlined below.
+Thank you for your interest in contributing to Hermes 0x21! To maintain high code quality and consistency, we ask all contributors to follow the workflow and guidelines outlined below.
 
 ---
 
@@ -9,9 +9,9 @@ Thank you for your interest in contributing to Hermes Mobile! To maintain high c
 A quick duplicate check saves your time and keeps the PR queue clean:
 
 ```bash
-gh search prs --repo Hy4ri/hermes-mobile --state open "<your feature>"
-gh search prs --repo Hy4ri/hermes-mobile --state closed "<your feature>"
-gh search issues --repo Hy4ri/hermes-mobile --state open "<your feature>"
+gh search prs --repo 0x21co/hermes-mobile --state open "<your feature>"
+gh search prs --repo 0x21co/hermes-mobile --state closed "<your feature>"
+gh search issues --repo 0x21co/hermes-mobile --state open "<your feature>"
 ```
 
 If an open PR already covers it, review or improve that one instead of opening a competing duplicate. For larger work, comment on the issue to signal you're on it.
@@ -97,7 +97,7 @@ If you use AI coding tools (including agents) to contribute:
 
 ## Translations
 
-Translations for Hermes Mobile are managed through [Hosted Weblate](https://hosted.weblate.org/projects/hermes-mobile/hermes-mobile/).
+Translations live in `app/src/main/res/values-*/strings.xml`. Add new strings to `values/strings.xml` (English) and, where you can, to `values-de/strings.xml`. Strings missing from other locales fall back to English.
 
 - Source strings are located in `app/src/main/res/values/strings.xml`.
 - Localized strings are stored in `app/src/main/res/values-<locale>/strings.xml`.

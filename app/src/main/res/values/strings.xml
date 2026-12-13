@@ -435,11 +435,11 @@
     <string name="settings_notify_cron_completions_title">Notify when a cron job completes</string>
     <string name="settings_notify_cron_completions_desc">Alert for the latest observed run of each job. Runs between checks may be missed. Keeps Hermes connected in the background.</string>
     <string name="settings_notify_cron_across_connections_title">Include other gateways</string>
-    <string name="settings_notify_cron_across_connections_desc">Check the default agent on other signed-in gateways while Hermes Mobile is in the background.</string>
+    <string name="settings_notify_cron_across_connections_desc">Check the default agent on other signed-in gateways while Hermes 0x21 is in the background.</string>
     <string name="settings_sec_behavior">Behavior</string>
     <string name="settings_item_auto_reconnect">Auto-Reconnect</string>
     <string name="settings_desc_auto_reconnect">Automatically reconnect on disconnect</string>
-    <string name="settings_notification_android_blocked">Android is blocking Hermes Mobile notifications.</string>
+    <string name="settings_notification_android_blocked">Android is blocking Hermes 0x21 notifications.</string>
     <string name="settings_notification_channel_blocked">The Hermes alerts channel is turned off in Android.</string>
     <string name="settings_notification_open_android">Open Android notification settings</string>
     <string name="settings_notification_kanban_needs_connection">Background Kanban alerts need Stay connected in background or another alert that keeps the connection open.</string>
@@ -488,7 +488,7 @@
     <string name="settings_sec_about">About</string>
     <string name="settings_sec_language">Language</string>
     <string name="settings_privacy_policy">Privacy policy</string>
-    <string name="settings_about_app_name">Hermes Mobile</string>
+    <string name="settings_about_app_name">Hermes 0x21</string>
     <string name="settings_about_version">Version</string>
     <string name="settings_about_build">Build</string>
     <string name="settings_about_debug">Debug</string>
@@ -507,9 +507,9 @@
     <string name="settings_about_update_retry">Retry</string>
     <string name="settings_about_rc_updates_title">Check release candidate updates</string>
     <string name="settings_about_rc_updates_desc">Install pre-release RC builds. They may be less stable.</string>
-    <string name="settings_support_title">Support Hermes Mobile</string>
-    <string name="settings_support_message">If Hermes Mobile saves you time, you can support its development.</string>
-    <string name="settings_support_action">Support me on Ko-fi</string>
+    <string name="settings_support_title">Support Hermes 0x21</string>
+    <string name="settings_support_message">If Hermes 0x21 saves you time, star the project or share feedback on GitHub.</string>
+    <string name="settings_support_action">Open on GitHub</string>
 
     <!-- Settings list summaries (drill-down) -->
     <string name="settings_summary_profiles">%1$d saved</string>
@@ -1728,10 +1728,10 @@
     <string name="auth_login_error_unreachable">Dashboard unreachable — check IP and port</string>
     <string name="auth_login_action_browser">Sign in with %1$s</string>
     <string name="auth_login_browser_desc">This dashboard signs in with %1$s. A browser tab opens for the sign-in, then returns here.</string>
-    <string name="auth_login_browser_waiting">Finish signing in in the browser, then return to Hermes Mobile…</string>
+    <string name="auth_login_browser_waiting">Finish signing in in the browser, then return to Hermes 0x21…</string>
     <string name="login_keepalive_channel">Sign-in</string>
     <string name="login_keepalive_title">Signing in…</string>
-    <string name="login_keepalive_text">Finish signing in in the browser, then return to Hermes Mobile.</string>
+    <string name="login_keepalive_text">Finish signing in in the browser, then return to Hermes 0x21.</string>
     <string name="auth_login_error_browser_unsupported">This dashboard is too old for browser sign-in. Update Hermes Agent on the server.</string>
     <string name="auth_login_error_browser_no_browser">No browser available to open the sign-in page.</string>
     <string name="auth_login_error_browser_denied">Sign-in was not completed (%1$s).</string>
@@ -1746,7 +1746,7 @@
     <string name="auth_login_setup_full_guide">Full setup guide</string>
 
     <!-- Landing Screen -->
-    <string name="landing_title">Hermes Mobile</string>
+    <string name="landing_title">Hermes 0x21</string>
     <string name="landing_subtitle">Control panel for Hermes Agent</string>
     <string name="landing_action_auth_login">Auth Login</string>
 
@@ -1777,7 +1777,7 @@
     <!-- Google Play closed testing notice (non-Play builds) -->
 
     <!-- Update notice banner (issue #890) -->
-    <string name="update_notice_banner_text">Hermes Mobile %1$s is available</string>
+    <string name="update_notice_banner_text">Hermes 0x21 %1$s is available</string>
     <string name="update_notice_banner_action">Update</string>
     <string name="update_dialog_title">Update to %1$s</string>
     <string name="update_dialog_changelog_header">What\'s New</string>
@@ -2115,7 +2115,7 @@
     <string name="settings_summary_notifications_off">All off</string>
     <string name="settings_summary_chat_detail">%1$d%% text · %2$s</string>
     <string name="settings_summary_behavior_active">%1$s · %2$d active</string>
-    <string name="settings_summary_support">Support development on Ko-fi</string>
+    <string name="settings_summary_support">Star the project on GitHub</string>
     <string name="settings_chat_group_input">Input &amp; Streaming</string>
     <string name="settings_chat_group_reading">Reading &amp; Typography</string>
     <string name="settings_chat_group_details">Message Details &amp; Tools</string>

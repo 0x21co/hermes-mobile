@@ -1,18 +1,20 @@
-Hermes Mobile is a native Android app for Hermes Agent, the open source AI agent by Nous Research. It connects to the Hermes dashboard on your computer or server, so you can talk to your agent and check on it from your phone.
+Hermes 0x21 is a native Android app for Hermes Agent, the open source AI agent by Nous Research. It is an independent fork of Hermes Mobile. It connects to the Hermes server you run, so you can talk to your agents and check on them from your phone.
 
 What you can do:
-• Chat with your agent, send photos, files, and voice notes, and answer approval prompts
+• Start from a home screen with your default agent and the others below it, with chat previews and a sign when an agent is working
+• Search the chats of all your agents and read scheduled results in the Cron Inbox
+• Chat with your agents, send photos, files and voice notes, answer approval prompts, and talk hands-free with Gemini Live voice calls
 • Reply straight from notifications
-• Switch models and providers, and manage profiles, skills, plugins, and toolsets
-• Create and edit cron jobs
-• Stream and filter live logs, check usage analytics, and edit environment keys
-• See the status of the gateway, MCP servers, and messaging channels
-• Track tasks on Kanban boards and browse past sessions
-• Lock the app with your fingerprint or screen lock, or keep a shared phone on one profile
+• Switch models, and manage profiles, skills, plugins and toolsets
+• Create and edit cron jobs, track tasks on Kanban boards and browse past sessions
+• Stream and filter live logs, check usage analytics, and see the status of the gateway, MCP servers and channels
+• Lock the app with your fingerprint or screen lock
 • Pick one of seven themes, or use Material You colors on Android 12+
 
-It works on your home network, and over the internet when the dashboard is behind HTTPS. The app also supports client certificates (mTLS), private certificate authorities, Cloudflare Access, and a built-in SSH tunnel. Chat history and saved credentials are encrypted on the phone.
+It works on your home network, and over the internet when the server is behind HTTPS. The app also supports client certificates (mTLS), private certificate authorities, Cloudflare Access and a built-in SSH tunnel. Chat history and saved credentials are encrypted on the phone.
 
-You need Hermes Agent with its dashboard running (hermes dashboard). Setup guide: https://github.com/Hy4ri/hermes-mobile/wiki/Connecting-to-Hermes
+You need a running Hermes Agent with its dashboard. Voice calls need a server that supports them and a Gemini key configured on the server; audio goes to Google during a call.
 
-If the app is useful to you, you can support it on Ko-fi: https://ko-fi.com/m_5_7
+Source and releases: https://github.com/0x21co/hermes-mobile
+
+Hermes 0x21 is not affiliated with or endorsed by Nous Research or Google.

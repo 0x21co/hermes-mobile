@@ -38,12 +38,12 @@ import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.Dialog
 import com.m57.hermescontrol.data.update.parseReleaseNotes
 import com.m57.hermescontrol.theme.HermesControlTheme
-import com.m57.hermescontrol.ui.settings.components.KO_FI_URL
+import com.m57.hermescontrol.ui.settings.components.SUPPORT_URL
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
 import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
 import com.m57.hermescontrol.ui.common.ExpressiveOutlinedButton as OutlinedButton
 
-/** Post-update "What's new" dialog: grouped release notes plus a Ko-fi support button. */
+/** Post-update "What's new" dialog: grouped release notes plus a project link button. */
 @Composable
 fun WhatsNewDialog(
     tag: String,
@@ -121,7 +121,7 @@ private fun WhatsNewCard(
                 Spacer(modifier = Modifier.height(8.dp))
             }
             Button(
-                onClick = { openUrl(KO_FI_URL) },
+                onClick = { openUrl(SUPPORT_URL) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
             ) {

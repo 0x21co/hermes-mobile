@@ -118,7 +118,7 @@ import com.m57.hermescontrol.ui.settings.SettingsNotificationsPage
 import com.m57.hermescontrol.ui.settings.SettingsSecurityPage
 import com.m57.hermescontrol.ui.settings.SettingsVaultPage
 import com.m57.hermescontrol.ui.settings.SettingsViewModel
-import com.m57.hermescontrol.ui.settings.components.KO_FI_URL
+import com.m57.hermescontrol.ui.settings.components.SUPPORT_URL
 import com.m57.hermescontrol.ui.toolsets.ToolsetDetailScreen
 import com.m57.hermescontrol.widget.NewChatWidgetNavigation
 import kotlinx.coroutines.CancellationException
@@ -776,7 +776,7 @@ private fun NavigationDrawerBody(
             onClick = {
                 onItemClick()
                 runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KO_FI_URL)))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SUPPORT_URL)))
                 }
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

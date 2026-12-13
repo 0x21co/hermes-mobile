@@ -236,10 +236,7 @@
 <string name="settings_action_test_connection">اختبار الاتصال</string>
 <string name="settings_sec_about">حول التطبيق</string>
 <string name="settings_sec_language">اللغة</string>
-<string name="settings_about_app_name">Hermes Mobile</string>
-<string name="settings_support_title">ادعم Hermes Mobile</string>
-<string name="settings_support_message">إذا وفّر لك Hermes Mobile الوقت، يمكنك دعم تطويره.</string>
-<string name="settings_support_action">ادعمني على Ko-fi</string>
+<string name="settings_about_app_name">Hermes 0x21</string>
 <string name="settings_about_version">الإصدار</string>
 <string name="settings_about_build">رقم البنية</string>
     <string name="settings_about_debug">تصحيح الأخطاء (Debug)</string>
@@ -1253,7 +1250,7 @@
 <string name="auth_login_error_unreachable">تعذر الوصول إلى لوحة التحكم — تحقق من عنوان IP والمنفذ</string>
 <string name="auth_login_existing_profiles_title">استخدام ملف تعريف مسجل دخوله مسبقاً:</string>
 <string name="auth_login_use_profile">الدخول باسم %1$s</string>
-<string name="landing_title">Hermes Mobile</string>
+<string name="landing_title">Hermes 0x21</string>
 <string name="landing_subtitle">لوحة التحكم لـ Hermes Agent</string>
 <string name="landing_action_auth_login">تسجيل الدخول والمصادقة</string>
 <string name="auth_init_failed">فشل في تهيئة إعدادات التطبيق</string>
@@ -1276,7 +1273,7 @@
 <string name="action_done">تم</string>
 <string name="action_close">إغلاق</string>
     <string name="action_remove">إزالة</string>
-<string name="update_notice_banner_text">يتوفر إصدار جديد من Hermes Mobile %1$s</string>
+<string name="update_notice_banner_text">يتوفر إصدار جديد من Hermes 0x21 %1$s</string>
 <string name="update_notice_banner_action">تحديث</string>
 <string name="update_dialog_title">التحديث إلى %1$s</string>
 <string name="update_dialog_changelog_header">ما الجديد</string>
@@ -2174,8 +2171,8 @@
     <string name="settings_notify_cron_completions_title">الإشعار عند اكتمال مهمة cron</string>
     <string name="settings_notify_cron_completions_desc">التنبيه لآخر تشغيل مرصود لكل مهمة. قد تفوت التشغيلات بين الفحوصات. يُبقي Hermes متصلًا في الخلفية.</string>
     <string name="settings_notify_cron_across_connections_title">تضمين البوابات الأخرى</string>
-    <string name="settings_notify_cron_across_connections_desc">فحص الوكيل الافتراضي على البوابات الأخرى المسجَّل الدخول إليها أثناء وجود Hermes Mobile في الخلفية.</string>
-    <string name="settings_notification_android_blocked">يحظر Android إشعارات Hermes Mobile.</string>
+    <string name="settings_notify_cron_across_connections_desc">فحص الوكيل الافتراضي على البوابات الأخرى المسجَّل الدخول إليها أثناء وجود Hermes 0x21 في الخلفية.</string>
+    <string name="settings_notification_android_blocked">يحظر Android إشعارات Hermes 0x21.</string>
     <string name="settings_notification_channel_blocked">قناة تنبيهات Hermes متوقفة في Android.</string>
     <string name="settings_notification_open_android">فتح إعدادات إشعارات Android</string>
     <string name="settings_notification_kanban_needs_connection">تتطلب تنبيهات Kanban في الخلفية تفعيل البقاء متصلًا في الخلفية أو تنبيهًا آخر يُبقي الاتصال مفتوحًا.</string>
@@ -2219,7 +2216,7 @@
     <string name="channels_relay_managed_note">يتولى Team Gateway نقل الرسائل في هذا النشر، لذا توقف البوابة الاتصال المباشر بـ %1$s عند كل تشغيل. لتشغيله جنبًا إلى جنب مع المرحّل، عيّن GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true في بيئة البوابة (الاتصال المباشر يمنع المثيل من التقلص إلى الصفر وقد يسلّم الرسائل مرتين).</string>
     <string name="login_keepalive_channel">تسجيل الدخول</string>
     <string name="login_keepalive_title">جارٍ تسجيل الدخول…</string>
-    <string name="login_keepalive_text">أكمل تسجيل الدخول في المتصفح، ثم عد إلى Hermes Mobile.</string>
+    <string name="login_keepalive_text">أكمل تسجيل الدخول في المتصفح، ثم عد إلى Hermes 0x21.</string>
     <string name="auth_login_setup_guide_title">كيفية إعداد لوحة تحكم Hermes</string>
     <string name="auth_login_setup_step_start">على الحاسوب الذي يشغّل Hermes، نفّذ هذا الأمر. في المرة الأولى، اختر اسم المستخدم وكلمة المرور، ثم اختر بياناتك.</string>
     <string name="auth_login_setup_step_connect_play">استخدم HTTPS أو نفق SSH متى أمكن. لاستخدام HTTP على شبكة موثوقة، أدخل عنوان لوحة التحكم الكامل http:// وأكّد قبل الاتصال.</string>
@@ -2300,7 +2297,6 @@
     <string name="settings_summary_notifications_off">الكل متوقف</string>
     <string name="settings_summary_chat_detail">نص %1$d%% · %2$s</string>
     <string name="settings_summary_behavior_active">%1$s · %2$d نشط</string>
-    <string name="settings_summary_support">ادعم التطوير على Ko-fi</string>
     <string name="settings_chat_group_input">الإدخال والبث</string>
     <string name="settings_chat_group_reading">القراءة والطباعة</string>
     <string name="settings_chat_group_details">تفاصيل الرسالة والأدوات</string>

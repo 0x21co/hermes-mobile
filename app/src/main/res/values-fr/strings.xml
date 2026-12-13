@@ -367,11 +367,11 @@
     <string name="settings_notify_cron_completions_title">Notifier lorsqu\'une tâche cron est terminée</string>
     <string name="settings_notify_cron_completions_desc">Alerte pour la dernière exécution observée de chaque tâche. Les passages entre les contrôles peuvent être manqués. Maintient Hermes connecté en arrière-plan.</string>
     <string name="settings_notify_cron_across_connections_title">Inclure d\'autres passerelles</string>
-    <string name="settings_notify_cron_across_connections_desc">Vérifiez l\'agent par défaut sur les autres passerelles connectées pendant que Hermes Mobile est en arrière-plan.</string>
+    <string name="settings_notify_cron_across_connections_desc">Vérifiez l\'agent par défaut sur les autres passerelles connectées pendant que Hermes 0x21 est en arrière-plan.</string>
     <string name="settings_sec_behavior">Comportement de</string>
     <string name="settings_item_auto_reconnect">Reconnexion automatique</string>
     <string name="settings_desc_auto_reconnect">Se reconnecte automatiquement à la déconnexion</string>
-    <string name="settings_notification_android_blocked">Android bloque les notifications Hermes Mobile.</string>
+    <string name="settings_notification_android_blocked">Android bloque les notifications Hermes 0x21.</string>
     <string name="settings_notification_channel_blocked">Le canal d\'alertes Hermes est désactivé sous Android.</string>
     <string name="settings_notification_open_android">Ouvrir les paramètres de notification Android</string>
     <string name="settings_notification_kanban_needs_connection">Les alertes Kanban en arrière-plan doivent rester connectées en arrière-plan ou une autre alerte qui maintient la connexion ouverte.</string>
@@ -418,7 +418,7 @@
     <string name="settings_sec_about">À propos</string>
     <string name="settings_sec_language">Langue</string>
     <string name="settings_privacy_policy">Politique de confidentialité</string>
-    <string name="settings_about_app_name">Hermes Mobile</string>
+    <string name="settings_about_app_name">Hermes 0x21</string>
     <string name="settings_about_version">Version</string>
     <string name="settings_about_build">Construction</string>
     <string name="settings_about_debug">Débogage</string>
@@ -437,9 +437,6 @@
     <string name="settings_about_update_retry">Réessayer</string>
     <string name="settings_about_rc_updates_title">Vérifier les mises à jour des versions candidates</string>
     <string name="settings_about_rc_updates_desc">Installer les versions RC préliminaires. Ils peuvent être moins stables.</string>
-    <string name="settings_support_title">Prise en charge de Hermes Mobile</string>
-    <string name="settings_support_message">Si Hermes Mobile vous fait gagner du temps, vous pouvez accompagner son développement.</string>
-    <string name="settings_support_action">Soutenez-moi sur Ko-fi</string>
     <string name="settings_summary_profiles">%1$d enregistré</string>
     <string name="settings_summary_typing_on">Effet de frappe sur</string>
     <string name="settings_summary_typing_off">Effet de frappe désactivé</string>
@@ -1517,10 +1514,10 @@
     <string name="auth_login_error_unreachable">Tableau de bord inaccessible : vérifiez l’adresse IP et le port</string>
     <string name="auth_login_action_browser">Se connecter avec %1$s</string>
     <string name="auth_login_browser_desc">Ce tableau de bord utilise %1$s pour la connexion. Un onglet de navigateur s’ouvrira, puis vous ramènera ici.</string>
-    <string name="auth_login_browser_waiting">Terminez la connexion dans le navigateur, puis revenez dans Hermes Mobile…</string>
+    <string name="auth_login_browser_waiting">Terminez la connexion dans le navigateur, puis revenez dans Hermes 0x21…</string>
     <string name="login_keepalive_channel">Connexion</string>
     <string name="login_keepalive_title">Connexion…</string>
-    <string name="login_keepalive_text">Terminez la connexion dans le navigateur, puis revenez à Hermes Mobile.</string>
+    <string name="login_keepalive_text">Terminez la connexion dans le navigateur, puis revenez à Hermes 0x21.</string>
     <string name="auth_login_error_browser_unsupported">Ce tableau de bord est trop ancien pour la connexion par navigateur. Mettez à jour Hermes Agent sur le serveur.</string>
     <string name="auth_login_error_browser_no_browser">Aucun navigateur ne permet d’ouvrir la page de connexion.</string>
     <string name="auth_login_error_browser_denied">La connexion n’a pas abouti (%1$s).</string>
@@ -1533,7 +1530,7 @@
     <string name="auth_login_setup_step_connect_play">Utilisez HTTPS ou un tunnel SSH si possible. Pour utiliser HTTP sur un réseau de confiance, saisissez l’URL complète du tableau de bord en http:// et confirmez avant de vous connecter.</string>
     <string name="auth_login_setup_step_connect">De retour dans l’application, saisissez l’adresse IP de l’ordinateur et le port 9119 dans le champ URL du serveur, par exemple %1$s. Saisissez ensuite ici le nom d’utilisateur et le mot de passe de l’étape 1 pour vous connecter.</string>
     <string name="auth_login_setup_full_guide">Guide complet de configuration</string>
-    <string name="landing_title">Hermes Mobile</string>
+    <string name="landing_title">Hermes 0x21</string>
     <string name="landing_subtitle">Panneau de contrôle de Hermes Agent</string>
     <string name="landing_action_auth_login">Connexion</string>
     <string name="auth_init_failed">Échec de l\'initialisation des paramètres de l\'application</string>
@@ -1556,7 +1553,7 @@
     <string name="action_done">Terminé</string>
     <string name="action_close">Fermer</string>
     <string name="action_remove">Supprimer</string>
-    <string name="update_notice_banner_text">Hermes Mobile %1$s est disponible</string>
+    <string name="update_notice_banner_text">Hermes 0x21 %1$s est disponible</string>
     <string name="update_notice_banner_action">Mise à jour</string>
     <string name="update_dialog_title">Mise à jour vers %1$s</string>
     <string name="update_dialog_changelog_header">Quoi de neuf</string>
@@ -1880,7 +1877,6 @@
     <string name="settings_summary_notifications_off">Tout éteint</string>
     <string name="settings_summary_chat_detail">%1$d%% texte · %2$s</string>
     <string name="settings_summary_behavior_active">%1$s · %2$d actif</string>
-    <string name="settings_summary_support">Prise en charge du développement sur Ko-fi</string>
     <string name="settings_chat_group_input">Entrée et diffusion</string>
     <string name="settings_chat_group_reading">Lecture et typographie</string>
     <string name="settings_chat_group_details">Détails et outils du message</string>

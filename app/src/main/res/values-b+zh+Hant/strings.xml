@@ -363,11 +363,11 @@
     <string name="settings_notify_cron_completions_title">cron 作業完成時發出通知</string>
     <string name="settings_notify_cron_completions_desc">針對每個作業的最新觀察到的運行的警報。檢查之間的運行可能會被錯過。在背景保持 Hermes 連線。</string>
     <string name="settings_notify_cron_across_connections_title">包括其他網關</string>
-    <string name="settings_notify_cron_across_connections_desc">當 Hermes Mobile 在背景時檢查其他登入閘道器上的預設代理程式。</string>
+    <string name="settings_notify_cron_across_connections_desc">當 Hermes 0x21 在背景時檢查其他登入閘道器上的預設代理程式。</string>
     <string name="settings_sec_behavior">行為</string>
     <string name="settings_item_auto_reconnect">自動重新連線</string>
     <string name="settings_desc_auto_reconnect">中斷連線時自動重新連線</string>
-    <string name="settings_notification_android_blocked">Android 正在封鎖 Hermes Mobile 通知。</string>
+    <string name="settings_notification_android_blocked">Android 正在封鎖 Hermes 0x21 通知。</string>
     <string name="settings_notification_channel_blocked">Android 中的 Hermes 警報頻道已關閉。</string>
     <string name="settings_notification_open_android">開啟Android通知設置</string>
     <string name="settings_notification_kanban_needs_connection">後台 Kanban 警報需要在背景保持連線或其他保持連線開啟的警報。</string>
@@ -414,7 +414,7 @@
     <string name="settings_sec_about">關於</string>
     <string name="settings_sec_language">語言</string>
     <string name="settings_privacy_policy">隱私權政策</string>
-    <string name="settings_about_app_name">Hermes Mobile</string>
+    <string name="settings_about_app_name">Hermes 0x21</string>
     <string name="settings_about_version">版</string>
     <string name="settings_about_build">構建</string>
     <string name="settings_about_debug">調試</string>
@@ -433,9 +433,6 @@
     <string name="settings_about_update_retry">重試</string>
     <string name="settings_about_rc_updates_title">檢查候選版本更新</string>
     <string name="settings_about_rc_updates_desc">安裝預發布 RC 版本。它們可能不太穩定。</string>
-    <string name="settings_support_title">支援Hermes Mobile</string>
-    <string name="settings_support_message">如果Hermes Mobile節省了您的時間，您可以支援它的開發。</string>
-    <string name="settings_support_action">在 Ko-fi 上支持我</string>
     <string name="settings_summary_profiles">%1$d 已儲存</string>
     <string name="settings_summary_typing_on">打字效果</string>
     <string name="settings_summary_typing_off">打字效果關閉</string>
@@ -1506,10 +1503,10 @@
     <string name="auth_login_error_unreachable">無法連線至儀表板，請檢查 IP 和連接埠</string>
     <string name="auth_login_action_browser">使用 %1$s 登入</string>
     <string name="auth_login_browser_desc">此儀表板使用 %1$s 登入。將開啟一個瀏覽器標籤以供登錄，然後返回此處。</string>
-    <string name="auth_login_browser_waiting">請在瀏覽器完成登入，然後返回 Hermes Mobile…</string>
+    <string name="auth_login_browser_waiting">請在瀏覽器完成登入，然後返回 Hermes 0x21…</string>
     <string name="login_keepalive_channel">登入</string>
     <string name="login_keepalive_title">正在登入...</string>
-    <string name="login_keepalive_text">在瀏覽器中完成登錄，然後返回 Hermes Mobile。</string>
+    <string name="login_keepalive_text">在瀏覽器中完成登錄，然後返回 Hermes 0x21。</string>
     <string name="auth_login_error_browser_unsupported">此儀表板對於瀏覽器登入而言太舊。在伺服器上更新 Hermes Agent。</string>
     <string name="auth_login_error_browser_no_browser">沒有可用於開啟登入頁面的瀏覽器。</string>
     <string name="auth_login_error_browser_denied">登入未完成(%1$s)。</string>
@@ -1522,7 +1519,7 @@
     <string name="auth_login_setup_step_connect_play">盡可能使用 HTTPS 或 SSH 隧道。若要在可信任網路上使用 HTTP，請輸入完整的 http:// 儀表板 URL 並在連線前確認。</string>
     <string name="auth_login_setup_step_connect">回到此 App，在「伺服器 URL」欄位輸入電腦的 IP 位址和連接埠 9119，例如 %1$s。接著輸入步驟 1 設定的使用者名稱和密碼，即可登入。</string>
     <string name="auth_login_setup_full_guide">完整設定指南</string>
-    <string name="landing_title">Hermes Mobile</string>
+    <string name="landing_title">Hermes 0x21</string>
     <string name="landing_subtitle">Hermes Agent 控制面板</string>
     <string name="landing_action_auth_login">登入驗證</string>
     <string name="auth_init_failed">無法初始化應用程式設定</string>
@@ -1545,7 +1542,7 @@
     <string name="action_done">完成</string>
     <string name="action_close">關閉</string>
     <string name="action_remove">刪除</string>
-    <string name="update_notice_banner_text">Hermes Mobile %1$s 可用</string>
+    <string name="update_notice_banner_text">Hermes 0x21 %1$s 可用</string>
     <string name="update_notice_banner_action">更新</string>
     <string name="update_dialog_title">更新為 %1$s</string>
     <string name="update_dialog_changelog_header">最新消息</string>
@@ -1866,7 +1863,6 @@
     <string name="settings_summary_notifications_off">全部關閉</string>
     <string name="settings_summary_chat_detail">%1$d%% 文字·%2$s</string>
     <string name="settings_summary_behavior_active">%1$s · %2$d 主動</string>
-    <string name="settings_summary_support">支援Ko-fi上的開發</string>
     <string name="settings_chat_group_input">輸入與串流媒體</string>
     <string name="settings_chat_group_reading">閱讀與排版</string>
     <string name="settings_chat_group_details">訊息詳情和工具</string>

@@ -367,11 +367,11 @@
     <string name="settings_notify_cron_completions_title">Notificar quando uma tarefa cron for concluída</string>
     <string name="settings_notify_cron_completions_desc">Alerta para a última execução observada de cada tarefa. As execuções entre as verificações podem ser perdidas. Mantém o Hermes conectado em segundo plano.</string>
     <string name="settings_notify_cron_across_connections_title">Incluir outros gateways</string>
-    <string name="settings_notify_cron_across_connections_desc">Verifique o agente padrão em outros gateways conectados enquanto Hermes Mobile está em segundo plano.</string>
+    <string name="settings_notify_cron_across_connections_desc">Verifique o agente padrão em outros gateways conectados enquanto Hermes 0x21 está em segundo plano.</string>
     <string name="settings_sec_behavior">Comportamento</string>
     <string name="settings_item_auto_reconnect">Reconexão automática</string>
     <string name="settings_desc_auto_reconnect">Reconectar automaticamente quando houver desconexão</string>
-    <string name="settings_notification_android_blocked">O Android está bloqueando as notificações Hermes Mobile.</string>
+    <string name="settings_notification_android_blocked">O Android está bloqueando as notificações Hermes 0x21.</string>
     <string name="settings_notification_channel_blocked">O canal de alertas Hermes está desativado no Android.</string>
     <string name="settings_notification_open_android">Abra as configurações de notificação do Android</string>
     <string name="settings_notification_kanban_needs_connection">Os alertas Kanban em segundo plano precisam de Permanecer conectado em segundo plano ou outro alerta que mantenha a conexão aberta.</string>
@@ -418,7 +418,7 @@
     <string name="settings_sec_about">Sobre</string>
     <string name="settings_sec_language">Idioma</string>
     <string name="settings_privacy_policy">Política de privacidade</string>
-    <string name="settings_about_app_name">Hermes Mobile</string>
+    <string name="settings_about_app_name">Hermes 0x21</string>
     <string name="settings_about_version">Versão</string>
     <string name="settings_about_build">Construção</string>
     <string name="settings_about_debug">Depuração</string>
@@ -437,9 +437,6 @@
     <string name="settings_about_update_retry">Tentar novamente</string>
     <string name="settings_about_rc_updates_title">Verifique as atualizações do release candidate</string>
     <string name="settings_about_rc_updates_desc">Instale compilações RC de pré-lançamento. Eles podem ser menos estáveis.</string>
-    <string name="settings_support_title">Suporte  Hermes Mobile</string>
-    <string name="settings_support_message">Se Hermes Mobile economizar seu tempo, você poderá apoiar seu desenvolvimento.</string>
-    <string name="settings_support_action">Apoie-me no Ko-fi</string>
     <string name="settings_summary_profiles">%1$d salvo</string>
     <string name="settings_summary_typing_on">Efeito de digitação em</string>
     <string name="settings_summary_typing_off">Efeito de digitação desativado</string>
@@ -1517,10 +1514,10 @@
     <string name="auth_login_error_unreachable">Painel inacessível. Verifique o IP e a porta</string>
     <string name="auth_login_action_browser">Entrar com %1$s</string>
     <string name="auth_login_browser_desc">Este painel faz login com %1$s. Uma guia do navegador é aberta para login e retorna aqui.</string>
-    <string name="auth_login_browser_waiting">Conclua o login no navegador e retorne para Hermes Mobile…</string>
+    <string name="auth_login_browser_waiting">Conclua o login no navegador e retorne para Hermes 0x21…</string>
     <string name="login_keepalive_channel">Login</string>
     <string name="login_keepalive_title">Fazendo login…</string>
-    <string name="login_keepalive_text">Conclua o login no navegador e retorne para Hermes Mobile.</string>
+    <string name="login_keepalive_text">Conclua o login no navegador e retorne para Hermes 0x21.</string>
     <string name="auth_login_error_browser_unsupported">Este painel é muito antigo para login no navegador. Atualize Hermes Agent no servidor.</string>
     <string name="auth_login_error_browser_no_browser">Nenhum navegador disponível para abrir a página de login.</string>
     <string name="auth_login_error_browser_denied">O login não foi concluído (%1$s).</string>
@@ -1533,7 +1530,7 @@
     <string name="auth_login_setup_step_connect_play">Use HTTPS ou um túnel SSH quando possível. Para usar HTTP em uma rede confiável, insira o URL completo do painel http:// e confirme antes de conectar.</string>
     <string name="auth_login_setup_step_connect">De volta ao app, digite o endereço IP do computador e a porta 9119 no campo URL do servidor, por exemplo, %1$s. Depois, informe o nome de usuário e a senha da etapa 1 para entrar.</string>
     <string name="auth_login_setup_full_guide">Guia de configuração completo</string>
-    <string name="landing_title">Hermes Mobile</string>
+    <string name="landing_title">Hermes 0x21</string>
     <string name="landing_subtitle">Painel de controle do Hermes Agent</string>
     <string name="landing_action_auth_login">Entrar</string>
     <string name="auth_init_failed">Falha ao inicializar as configurações do aplicativo</string>
@@ -1556,7 +1553,7 @@
     <string name="action_done">Concluído</string>
     <string name="action_close">Fechar</string>
     <string name="action_remove">Remover</string>
-    <string name="update_notice_banner_text">Hermes Mobile %1$s está disponível</string>
+    <string name="update_notice_banner_text">Hermes 0x21 %1$s está disponível</string>
     <string name="update_notice_banner_action">Atualização</string>
     <string name="update_dialog_title">Atualização  para %1$s</string>
     <string name="update_dialog_changelog_header">O que há de novo</string>
@@ -1880,7 +1877,6 @@
     <string name="settings_summary_notifications_off">Tudo desligado</string>
     <string name="settings_summary_chat_detail">Texto  %1$d%% · %2$s</string>
     <string name="settings_summary_behavior_active">%1$s · %2$d ativo</string>
-    <string name="settings_summary_support">Suporte ao desenvolvimento em Ko-fi</string>
     <string name="settings_chat_group_input">Entrada e streaming</string>
     <string name="settings_chat_group_reading">Leitura e tipografia</string>
     <string name="settings_chat_group_details">Detalhes e ferramentas da mensagem</string>

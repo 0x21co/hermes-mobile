@@ -391,7 +391,7 @@
     <string name="settings_action_test_connection">Verbindung testen</string>
     <string name="settings_sec_about">Über</string>
     <string name="settings_sec_language">Sprache</string>
-    <string name="settings_about_app_name">Hermes Mobile</string>
+    <string name="settings_about_app_name">Hermes 0x21</string>
     <string name="settings_about_version">Version</string>
     <string name="settings_about_build">Build</string>
     <string name="settings_about_debug">Debug</string>
@@ -410,9 +410,9 @@
     <string name="settings_about_update_retry">Erneut versuchen</string>
     <string name="settings_about_rc_updates_title">Nach Release-Candidate-Updates suchen</string>
     <string name="settings_about_rc_updates_desc">Pre-Release-RC-Builds installieren. Sie können weniger stabil sein.</string>
-    <string name="settings_support_title">Hermes Mobile unterstützen</string>
-    <string name="settings_support_message">Wenn dir Hermes Mobile Zeit spart, kannst du die Entwicklung gerne unterstützen.</string>
-    <string name="settings_support_action">Unterstütze mich auf Ko-fi</string>
+    <string name="settings_support_title">Hermes 0x21 unterstützen</string>
+    <string name="settings_support_message">Wenn Hermes 0x21 dir Zeit spart, gib dem Projekt auf GitHub einen Stern oder schreib uns Feedback.</string>
+    <string name="settings_support_action">Auf GitHub öffnen</string>
 
     <!-- Settings list summaries (drill-down) -->
     <string name="settings_summary_profiles">%1$d gespeichert</string>
@@ -1543,7 +1543,7 @@
     <string name="auth_login_error_unreachable">Dashboard nicht erreichbar — prüfe IP und Port</string>
     <string name="auth_login_action_browser">Mit %1$s anmelden</string>
     <string name="auth_login_browser_desc">Dieses Dashboard meldet sich mit %1$s an. Für die Anmeldung öffnet sich ein Browser-Tab, danach geht es hier weiter.</string>
-    <string name="auth_login_browser_waiting">Schließe die Anmeldung im Browser ab und kehre dann zu Hermes Mobile zurück…</string>
+    <string name="auth_login_browser_waiting">Schließe die Anmeldung im Browser ab und kehre dann zu Hermes 0x21 zurück…</string>
     <string name="auth_login_error_browser_unsupported">Dieses Dashboard ist zu alt für die Browser-Anmeldung. Aktualisiere Hermes Agent auf dem Server.</string>
     <string name="auth_login_error_browser_no_browser">Kein Browser zum Öffnen der Anmeldeseite verfügbar.</string>
     <string name="auth_login_error_browser_denied">Die Anmeldung wurde nicht abgeschlossen (%1$s).</string>
@@ -1553,7 +1553,7 @@
     <string name="auth_login_use_profile">Als %1$s fortfahren</string>
 
     <!-- Landing Screen -->
-    <string name="landing_title">Hermes Mobile</string>
+    <string name="landing_title">Hermes 0x21</string>
     <string name="landing_subtitle">Bedienfeld für Hermes Agent</string>
     <string name="landing_action_auth_login">Auth-Login</string>
 
@@ -2219,8 +2219,8 @@
     <string name="settings_notify_cron_completions_title">Bei Abschluss eines Cron-Jobs benachrichtigen</string>
     <string name="settings_notify_cron_completions_desc">Benachrichtigt über die zuletzt beobachtete Ausführung jedes Jobs. Läufe zwischen Prüfungen können verpasst werden. Hält Hermes im Hintergrund verbunden.</string>
     <string name="settings_notify_cron_across_connections_title">Andere Gateways einbeziehen</string>
-    <string name="settings_notify_cron_across_connections_desc">Standard-Agenten auf anderen angemeldeten Gateways prüfen, während Hermes Mobile im Hintergrund läuft.</string>
-    <string name="settings_notification_android_blocked">Android blockiert Benachrichtigungen von Hermes Mobile.</string>
+    <string name="settings_notify_cron_across_connections_desc">Standard-Agenten auf anderen angemeldeten Gateways prüfen, während Hermes 0x21 im Hintergrund läuft.</string>
+    <string name="settings_notification_android_blocked">Android blockiert Benachrichtigungen von Hermes 0x21.</string>
     <string name="settings_notification_channel_blocked">Der Benachrichtigungskanal für Hermes-Hinweise ist in Android deaktiviert.</string>
     <string name="settings_notification_open_android">Android-Benachrichtigungseinstellungen öffnen</string>
     <string name="settings_notification_kanban_needs_connection">Kanban-Benachrichtigungen im Hintergrund erfordern „Im Hintergrund verbunden bleiben“ oder einen anderen Hinweis, der die Verbindung offen hält.</string>
@@ -2284,7 +2284,7 @@
     <string name="add_gateway_transport_in_use">Diese Verbindungsoptionen werden mit dem aktiven Gateway geteilt. Ändere sie unter Verbindungen.</string>
     <string name="login_keepalive_channel">Anmeldung</string>
     <string name="login_keepalive_title">Anmeldung läuft…</string>
-    <string name="login_keepalive_text">Schließe die Anmeldung im Browser ab und kehre dann zu Hermes Mobile zurück.</string>
+    <string name="login_keepalive_text">Schließe die Anmeldung im Browser ab und kehre dann zu Hermes 0x21 zurück.</string>
     <string name="auth_login_setup_guide_title">So richtest du das Hermes-Dashboard ein</string>
     <string name="auth_login_setup_step_start">Führe diesen Befehl auf dem Computer aus, auf dem Hermes läuft. Wähle beim ersten Mal „Username &amp; password“ und lege deine Zugangsdaten fest.</string>
     <string name="auth_login_setup_step_connect_play">Verwende nach Möglichkeit HTTPS oder einen SSH-Tunnel. Um HTTP in einem vertrauenswürdigen Netzwerk zu nutzen, gib die vollständige http://-Dashboard-URL ein und bestätige vor dem Verbinden.</string>
@@ -2370,7 +2370,7 @@
     <string name="settings_summary_notifications_off">Alle aus</string>
     <string name="settings_summary_chat_detail">%1$d%% Text · %2$s</string>
     <string name="settings_summary_behavior_active">%1$s · %2$d aktiv</string>
-    <string name="settings_summary_support">Entwicklung auf Ko-fi unterstützen</string>
+    <string name="settings_summary_support">Projekt auf GitHub unterstützen</string>
     <string name="settings_chat_group_input">Eingabe &amp; Streaming</string>
     <string name="settings_chat_group_reading">Lesen &amp; Typografie</string>
     <string name="settings_chat_group_details">Nachrichtendetails &amp; Tools</string>
