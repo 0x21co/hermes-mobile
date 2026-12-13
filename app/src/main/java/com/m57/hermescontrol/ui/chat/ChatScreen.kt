@@ -115,12 +115,12 @@ import com.m57.hermescontrol.data.ws.contract.SessionExportParams
 import com.m57.hermescontrol.launchExternalActivityWithLease
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.share.ShareInbox
-import com.m57.hermescontrol.theme.GrokChatCanvas
+import com.m57.hermescontrol.theme.HomeChatCanvas
 import com.m57.hermescontrol.theme.LocalChatFontScale
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.chatFontScaleForIndex
 import com.m57.hermescontrol.theme.chatFontScaleIndex
-import com.m57.hermescontrol.theme.grokBot
+import com.m57.hermescontrol.theme.homeBot
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.connectionOwner
 import com.m57.hermescontrol.ui.chat.artifacts.ArtifactModel
@@ -798,11 +798,11 @@ fun ChatScreen(
                 }
             }
         }
-    MaterialTheme(colorScheme = MaterialTheme.colorScheme.grokBot(GrokChatCanvas)) {
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme.homeBot(HomeChatCanvas)) {
         HermesScaffold(
             showConnectionBanner = false,
             modifier = modifier,
-            // Floating controls like the Grok bot chat: content scrolls beneath them.
+            // Floating controls over the chat: content scrolls beneath them.
             floatingTopBar = true,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -890,7 +890,7 @@ fun ChatScreen(
                         NavigationController.consumeChatReturnScreen()
                         NavigationController.navigateTo(pending)
                     } else {
-                        NavigationController.navigateTo(com.m57.hermescontrol.GrokHomeScreen)
+                        NavigationController.navigateTo(com.m57.hermescontrol.BotHomeScreen)
                     }
                 },
             snackbarHost = {
@@ -1101,8 +1101,8 @@ fun ChatScreen(
                     fastSupported = state.currentModelCapabilities?.fast == true,
                     isFastModeChanging = state.isFastModeChanging,
                     onToggleFastMode = { viewModel.toggleFastMode() },
-                    grokBar = true,
-                    askLabel = stringResource(R.string.grok_ask_bot, agentName),
+                    homeBar = true,
+                    askLabel = stringResource(R.string.home_ask_bot, agentName),
                 )
             }
 

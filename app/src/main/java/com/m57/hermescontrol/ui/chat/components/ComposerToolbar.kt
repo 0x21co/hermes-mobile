@@ -530,11 +530,11 @@ fun ComposerToolbar(
                         shapes = IconButtonDefaults.shapes(),
                         enabled = isConnected,
                         colors = flatIconButtonColors(palette),
-                        modifier = Modifier.size(ControlSize).testTag("grok_voice_button"),
+                        modifier = Modifier.size(ControlSize).testTag("home_voice_button"),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Call,
-                            contentDescription = stringResource(R.string.grok_voice),
+                            contentDescription = stringResource(R.string.home_voice),
                         )
                     }
                 }

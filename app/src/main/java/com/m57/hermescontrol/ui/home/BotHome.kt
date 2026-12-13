@@ -1,4 +1,4 @@
-package com.m57.hermescontrol.ui.grok
+package com.m57.hermescontrol.ui.home
 
 import androidx.compose.animation.core.InfiniteTransition
 import androidx.compose.foundation.background
@@ -80,8 +80,8 @@ import com.m57.hermescontrol.data.ws.CronInboxBadgeStore
 import com.m57.hermescontrol.data.ws.CronInboxProfile
 import com.m57.hermescontrol.data.ws.HomeCronInboxStore
 import com.m57.hermescontrol.profilelock.ProfileLock
-import com.m57.hermescontrol.theme.GrokInboxUnread
-import com.m57.hermescontrol.theme.grokBot
+import com.m57.hermescontrol.theme.HomeInboxUnread
+import com.m57.hermescontrol.theme.homeBot
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.CreateBotDialog
 import com.m57.hermescontrol.ui.bots.connectionOwner
@@ -99,20 +99,20 @@ import com.m57.hermescontrol.ui.common.rememberHapticClick
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import com.m57.hermescontrol.ui.cron.rememberInboxAttention
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 
 /**
- * Grok Bot home: the default bot in the center, the other bots underneath,
+ * Bot home: the default bot in the center, the other bots underneath,
  * each painted with its assigned icon or its server avatar.
  */
 @Composable
-fun GrokHome(
+fun BotHome(
     onOpenDrawer: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BotsViewModel = viewModel { BotsViewModel() },
@@ -170,7 +170,7 @@ fun GrokHome(
         )
     }
 
-    MaterialTheme(colorScheme = MaterialTheme.colorScheme.grokBot()) {
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme.homeBot()) {
         Column(
             modifier =
                 modifier
@@ -423,7 +423,7 @@ fun GrokHome(
                     shape = RoundedCornerShape(24.dp),
                     placeholder = {
                         Text(
-                            text = stringResource(R.string.grok_search),
+                            text = stringResource(R.string.home_search),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
@@ -530,7 +530,7 @@ private fun CronInboxButton() {
         if (unreadCount > 0 || attentionCount > 0) {
             Badge(
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp).size(8.dp),
-                containerColor = GrokInboxUnread,
+                containerColor = HomeInboxUnread,
             )
         }
     }

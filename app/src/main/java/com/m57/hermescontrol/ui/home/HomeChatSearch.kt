@@ -1,4 +1,4 @@
-package com.m57.hermescontrol.ui.grok
+package com.m57.hermescontrol.ui.home
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -131,7 +131,7 @@ internal fun HomeChatSearch(
     val failed = scope == null || results.values.any { it.matches == null }
     when {
         query.length < 2 -> {
-            EmptyState(stringResource(R.string.grok_search_minimum), icon = Icons.Filled.Search, modifier = modifier)
+            EmptyState(stringResource(R.string.home_search_minimum), icon = Icons.Filled.Search, modifier = modifier)
         }
 
         matches.isEmpty() && isSearching -> {
@@ -139,7 +139,7 @@ internal fun HomeChatSearch(
         }
 
         matches.isEmpty() && failed -> {
-            ErrorState(stringResource(R.string.grok_search_unavailable), onRetry = { retry++ }, modifier = modifier)
+            ErrorState(stringResource(R.string.home_search_unavailable), onRetry = { retry++ }, modifier = modifier)
         }
 
         matches.isEmpty() -> {
@@ -166,7 +166,7 @@ internal fun HomeChatSearch(
                 } else if (failed) {
                     item {
                         TextButton(onClick = { retry++ }) {
-                            Text(stringResource(R.string.grok_search_partial))
+                            Text(stringResource(R.string.home_search_partial))
                         }
                     }
                 }
@@ -189,7 +189,7 @@ private fun HomeChatSearchRow(
         onClick = onClick,
         content = {
             Text(
-                text = hit.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.grok_search_untitled),
+                text = hit.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.home_search_untitled),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

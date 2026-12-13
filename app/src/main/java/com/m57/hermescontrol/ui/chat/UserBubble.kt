@@ -142,17 +142,17 @@ fun UserBubble(
             contentAlignment = Alignment.CenterEnd,
         ) {
             val colors = MaterialTheme.colorScheme
-            // The fork's dark Grok canvas keeps its own bubble colors; other themes use the shared style.
-            val grokDark =
-                colors.background == com.m57.hermescontrol.theme.GrokChatCanvas &&
+            // The fork's dark home canvas keeps its own bubble colors; other themes use the shared style.
+            val homeDark =
+                colors.background == com.m57.hermescontrol.theme.HomeChatCanvas &&
                     colors.background.luminance() < 0.5f
             val bubbleColors = userBubbleColors(colors, LocalChatBubbleStyle.current)
-            val bubbleColor = if (grokDark) com.m57.hermescontrol.theme.GrokBubbleUser else bubbleColors.container
-            val userBubbleTextColor = if (grokDark) com.m57.hermescontrol.theme.GrokInk else bubbleColors.content
+            val bubbleColor = if (homeDark) com.m57.hermescontrol.theme.HomeBubbleUser else bubbleColors.container
+            val userBubbleTextColor = if (homeDark) com.m57.hermescontrol.theme.HomeInk else bubbleColors.content
             Box {
                 Surface(
                     modifier = Modifier.widthIn(max = maxBubbleWidth).testTag("chat_bubble_user"),
-                    shape = if (grokDark) RoundedCornerShape(22.dp) else UserMessageBubbleShape,
+                    shape = if (homeDark) RoundedCornerShape(22.dp) else UserMessageBubbleShape,
                     color = bubbleColor,
                     tonalElevation = 0.dp,
                 ) {

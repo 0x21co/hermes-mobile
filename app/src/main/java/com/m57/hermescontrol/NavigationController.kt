@@ -113,9 +113,9 @@ object NavigationController {
             return
         }
 
-        if (key == GrokHomeScreen) {
+        if (key == BotHomeScreen) {
             stack.clear()
-            stack.add(GrokHomeScreen)
+            stack.add(BotHomeScreen)
             return
         }
 
@@ -130,7 +130,7 @@ object NavigationController {
             val root =
                 when {
                     stack.firstOrNull() == LandingScreen -> LandingScreen
-                    key == CronInboxScreen || stack.firstOrNull() == GrokHomeScreen -> GrokHomeScreen
+                    key == CronInboxScreen || stack.firstOrNull() == BotHomeScreen -> BotHomeScreen
                     else -> ChatScreen
                 }
             stack.clear()
@@ -256,7 +256,7 @@ object NavigationController {
             if (returnToList) {
                 backStack
                     ?.lastOrNull()
-                    ?.takeIf { it != ChatScreen && (isPrimaryScreen(it) || it == GrokHomeScreen) }
+                    ?.takeIf { it != ChatScreen && (isPrimaryScreen(it) || it == BotHomeScreen) }
             } else {
                 null
             }
@@ -305,7 +305,7 @@ object NavigationController {
                     ?.takeIf { entry ->
                         when (entry) {
                             ChatScreen -> false
-                            GrokHomeScreen, is BotSettingsKey -> true
+                            BotHomeScreen, is BotSettingsKey -> true
                             else -> isPrimaryScreen(entry)
                         }
                     }

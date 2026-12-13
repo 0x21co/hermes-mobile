@@ -157,7 +157,7 @@ private fun appEntryProvider(
     entry<AuthLoginScreen> {
         AuthLoginScreenContent(
             onConnected = {
-                NavigationController.resetTo(GrokHomeScreen)
+                NavigationController.resetTo(BotHomeScreen)
             },
             onBack = {
                 NavigationController.goBack()
@@ -166,9 +166,9 @@ private fun appEntryProvider(
         DisableDrawerGestures()
     }
 
-    entry<GrokHomeScreen> {
-        com.m57.hermescontrol.ui.grok
-            .GrokHome(onOpenDrawer = openDrawer)
+    entry<BotHomeScreen> {
+        com.m57.hermescontrol.ui.home
+            .BotHome(onOpenDrawer = openDrawer)
     }
 
     entry<BotSettingsKey> { key ->
@@ -178,7 +178,7 @@ private fun appEntryProvider(
 
     entry<AddGatewayScreen> {
         AuthLoginScreenContent(
-            onConnected = { NavigationController.resetTo(GrokHomeScreen) },
+            onConnected = { NavigationController.resetTo(BotHomeScreen) },
             onBack = { NavigationController.goBack() },
             addGateway = true,
         )
@@ -326,7 +326,7 @@ fun MainNavigation(sessionId: String? = null) {
             when {
                 !hasToken -> LandingScreen
                 ProfileLock.isLocked -> ChatScreen
-                else -> GrokHomeScreen
+                else -> BotHomeScreen
             }
         }
 
@@ -422,7 +422,7 @@ fun MainNavigation(sessionId: String? = null) {
     // Double-back to exit on root ChatScreen — unless the chat was opened from
     // a list (History, Bots): then the first back returns to that list (Telegram
     // chat-list parity) and only a further double-back exits.
-    BackHandler(enabled = (currentScreen == ChatScreen || currentScreen == GrokHomeScreen) && backStack.size == 1) {
+    BackHandler(enabled = (currentScreen == ChatScreen || currentScreen == BotHomeScreen) && backStack.size == 1) {
         val pendingReturn = NavigationController.chatReturnScreen
         if (pendingReturn != null) {
             NavigationController.consumeChatReturnScreen()
@@ -443,7 +443,7 @@ fun MainNavigation(sessionId: String? = null) {
         enabled =
             currentScreen != ChatScreen &&
                 currentScreen != LandingScreen &&
-                currentScreen != GrokHomeScreen &&
+                currentScreen != BotHomeScreen &&
                 backStack.size == 1,
     ) {
         NavigationController.goBack()
@@ -704,14 +704,14 @@ private fun NavigationDrawerBody(
     val inboxBadgeState by CronInboxBadgeStore.state.collectAsState()
     val cronInboxUnread = inboxBadgeState.unreadCountFor(dataScope)
 
-    if (hasToken && (!lockState.locked || ProfileLock.allows(GrokHomeScreen))) {
+    if (hasToken && (!lockState.locked || ProfileLock.allows(BotHomeScreen))) {
         NavigationDrawerItem(
             icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-            label = { Text(stringResource(R.string.grok_home)) },
-            selected = currentScreen == GrokHomeScreen,
+            label = { Text(stringResource(R.string.home_title)) },
+            selected = currentScreen == BotHomeScreen,
             onClick = {
                 onItemClick()
-                NavigationController.navigateTo(GrokHomeScreen)
+                NavigationController.navigateTo(BotHomeScreen)
             },
         )
     }
