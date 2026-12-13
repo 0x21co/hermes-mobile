@@ -9,11 +9,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +29,8 @@ import com.m57.hermescontrol.applock.AlertDialog
 import com.m57.hermescontrol.data.voice.gemini.GEMINI_LIVE_VOICES
 import com.m57.hermescontrol.data.voice.gemini.GeminiLivePreferences
 import com.m57.hermescontrol.data.voice.gemini.GeminiVoicePreview
+import com.m57.hermescontrol.ui.common.ExpressiveTextButton
+import com.m57.hermescontrol.ui.common.HermesIconButton
 
 /**
  * Picks the Gemini Live voice a bot speaks with in calls, with a spoken sample per voice.
@@ -73,20 +72,19 @@ internal fun BotVoiceDialog(
                         )
                         if (voice != null) {
                             val active = playing == voice
-                            IconButton(
+                            HermesIconButton(
+                                imageVector = if (active) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                label = stringResource(R.string.bots_voice_preview, voice),
                                 onClick = { if (active) preview.stop() else preview.play(voice, sample) },
                                 modifier = Modifier.testTag("bot_voice_play_$voice"),
-                            ) {
-                                Icon(
-                                    imageVector = if (active) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                                    contentDescription = stringResource(R.string.bots_voice_preview, voice),
-                                )
-                            }
+                            )
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.bots_voice_done)) } },
+        confirmButton = {
+            ExpressiveTextButton(onClick = onDismiss) { Text(stringResource(R.string.bots_voice_done)) }
+        },
     )
 }
