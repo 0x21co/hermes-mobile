@@ -812,7 +812,11 @@ fun ChatScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // #1747: an untitled chat shows the active profile's agent name.
                     // The header shows the bot icon and name only, never the chat title or summary.
-                    if (headerBot != null) {
+                    if (headerBot != null && headerBot.name !in botsState.avatarResolved) {
+                        // Photo lookup pending: leave the spot empty so no stock icon shows during the transition.
+                        Spacer(modifier = Modifier.size(40.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                    } else if (headerBot != null) {
                         BotAvatar(
                             name = headerBot.effectiveTitle,
                             avatar = headerBot.resolvedBotAvatar(botsState.avatarDataUrls)?.copy(shape = "circle"),

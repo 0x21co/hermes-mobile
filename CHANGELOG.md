@@ -6,6 +6,18 @@ adds or changes compared with upstream Hermes Mobile. Upstream's own history sta
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [Semantic Versioning](https://semver.org/).
 
+## [5.1.4] – 2026-12-13
+
+### Fixed
+
+- **Photo replaces the icon.** An uploaded bot photo now wins over the pack icon everywhere, and the chat header no
+  longer flashes the stock icon while the photo loads during the home/chat transition.
+
+### Changed
+
+- **Haptic click on the call button.** The voice call button in the chat composer gives the same short click as the
+  other buttons.
+
 ## [5.1.3] – 2026-12-13
 
 ### Fixed
@@ -151,6 +163,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   releases.
 - Removed the Play testing banner and the previous Grok-style chat entrance.
 
+[5.1.4]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.4
 [5.1.3]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.3
 [5.1.2]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.2
 [5.1.1]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.1
