@@ -13,6 +13,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - **Voice call banner.** After a normal hang-up or stop phrase the "Call ended" window closes at once. Failures still
   keep it up to explain what went wrong. The conversation still lands in the chat.
 
+### Changed
+
+- **Comfort settings are the default.** Chat text at 1.2x, grouped tool calls, compact chat activity and dynamic colors
+  are on for new installs, and the login button that enabled them is gone. Existing installs keep their settings.
+
 ## [5.1.2] – 2026-12-13
 
 ### Fixed
