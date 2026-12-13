@@ -392,6 +392,7 @@ fun BotHome(
                                     profile = profile,
                                     avatar = profile.resolvedBotAvatar(state.avatarDataUrls),
                                     mobileIcon = state.iconFor(profile.name),
+                                    photoPending = profile.name !in state.avatarResolved,
                                     avatarMotion = avatarMotion,
                                     isWorking = profile.name in workingBots,
                                     workPhase = workPhase,
@@ -560,6 +561,7 @@ private fun BotRow(
     profile: ProfileInfo,
     avatar: BotAvatarMeta?,
     mobileIcon: BotIcon?,
+    photoPending: Boolean,
     avatarMotion: InfiniteTransition?,
     isWorking: Boolean,
     workPhase: State<Float>?,
@@ -583,12 +585,17 @@ private fun BotRow(
                 .padding(horizontal = 16.dp, vertical = 3.5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HomeBotAvatar(
-            profile = profile,
-            avatar = avatar,
-            mobileIcon = mobileIcon,
-            motion = avatarMotion,
-        )
+        if (photoPending) {
+            // Photo lookup running: keep the slot empty instead of flashing the pack icon.
+            Spacer(Modifier.size(88.dp))
+        } else {
+            HomeBotAvatar(
+                profile = profile,
+                avatar = avatar,
+                mobileIcon = mobileIcon,
+                motion = avatarMotion,
+            )
+        }
         Column(
             modifier =
                 Modifier
