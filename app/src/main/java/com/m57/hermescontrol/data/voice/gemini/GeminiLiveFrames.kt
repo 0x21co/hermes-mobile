@@ -259,3 +259,11 @@ fun chunkForGemini(
 
 private val WHITESPACE = Regex("""\s+""")
 private val SENTENCE_END = Regex("""(?<=[.!?])\s+""")
+
+private val VOICE_WHITESPACE = Regex("""\s+""")
+
+/** Collapses whitespace and clips [text] for Gemini history/context. */
+fun collapseForVoice(
+    text: String,
+    limit: Int = 1_200,
+): String = text.replace(VOICE_WHITESPACE, " ").trim().take(limit)

@@ -3982,6 +3982,17 @@ class ChatViewModel(
     }
 
     /**
+     * A Gemini Live delegation (`ask_hermes` / `steer_hermes`): an ordinary user turn whose
+     * `prompt.submit` carries `surface: "voice-live"`, the call's recent transcript and
+     * `voice_turn`. A steer while a turn runs takes the existing correction path instead.
+     */
+    fun submitVoiceDelegation(
+        text: String,
+        extras: VoicePromptExtras,
+        steer: Boolean,
+    ): Boolean = sendMessage(text, if (steer) BusySendMode.CORRECT else null, extras)
+
+    /**
      * Send a user prompt, uploading any pending attachments to the backend
      * first via their dedicated RPC methods.
      *
@@ -3996,17 +4007,6 @@ class ChatViewModel(
      * 6. For each file → await `file.attach` (requires session_id), collect @file: refs
      * 7. Send `prompt.submit` with text + @file: refs and any authority image refs
      */
-    /**
-     * A Gemini Live delegation (`ask_hermes` / `steer_hermes`): an ordinary user turn whose
-     * `prompt.submit` carries `surface: "voice-live"`, the call's recent transcript and
-     * `voice_turn`. A steer while a turn runs takes the existing correction path instead.
-     */
-    fun submitVoiceDelegation(
-        text: String,
-        extras: VoicePromptExtras,
-        steer: Boolean,
-    ): Boolean = sendMessage(text, if (steer) BusySendMode.CORRECT else null, extras)
-
     fun sendMessage(
         text: String,
         modeOverride: BusySendMode? = null,
