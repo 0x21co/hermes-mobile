@@ -6,6 +6,18 @@ adds or changes compared with upstream Hermes Mobile. Upstream's own history sta
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [Semantic Versioning](https://semver.org/).
 
+## [5.1.3] – 2026-12-13
+
+### Fixed
+
+- **Voice call banner.** After a normal hang-up or stop phrase the "Call ended" window closes at once. Failures still
+  keep it up to explain what went wrong. The conversation still lands in the chat.
+
+### Changed
+
+- **Comfort settings are the default.** Chat text at 1.2x, grouped tool calls, compact chat activity and dynamic colors
+  are on for new installs, and the login button that enabled them is gone. Existing installs keep their settings.
+
 ## [5.1.2] – 2026-12-13
 
 ### Fixed
@@ -139,6 +151,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   releases.
 - Removed the Play testing banner and the previous Grok-style chat entrance.
 
+[5.1.3]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.3
 [5.1.2]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.2
 [5.1.1]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.1
 [5.1.0]: https://github.com/0x21co/hermes-mobile/releases/tag/v5.1.0

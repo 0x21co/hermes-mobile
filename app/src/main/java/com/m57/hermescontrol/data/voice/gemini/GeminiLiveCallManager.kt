@@ -144,6 +144,11 @@ object GeminiLiveCallManager {
         if (call !== finished) return
         call = null
         BackgroundConnectionController.default.releasePetHatchLease()
+        // A call the user ended closes the banner at once; only failures stay up to explain themselves.
+        if (error == null && (reason == GeminiCloseReason.HANGUP || reason == GeminiCloseReason.STOP_PHRASE)) {
+            _state.value = VoiceCallUiState()
+            return
+        }
         _state.update {
             it.copy(
                 phase = VoiceCallPhase.ENDED,
