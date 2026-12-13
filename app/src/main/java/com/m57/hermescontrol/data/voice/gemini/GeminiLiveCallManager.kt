@@ -157,7 +157,7 @@ object GeminiLiveCallManager {
         private var ending = false
         private var levelFrames = 0
 
-        val player =
+        val player: LivePcmPlayer =
             LivePcmPlayer(
                 context,
                 GeminiLiveAudio.OUTPUT_SAMPLE_RATE,
@@ -168,7 +168,7 @@ object GeminiLiveCallManager {
                 },
             )
 
-        val session =
+        val session: GeminiLiveSession =
             GeminiLiveSession(
                 scope = scope,
                 minter = RestGeminiSessionMinter(),
@@ -180,7 +180,7 @@ object GeminiLiveCallManager {
                 isPlaying = { player.isPlaying },
             )
 
-        private val mic =
+        private val mic: PcmMicCapture =
             PcmMicCapture(
                 sampleRate = GeminiLiveAudio.INPUT_SAMPLE_RATE,
                 frameSamples = GeminiLiveAudio.MIC_FRAME_SAMPLES,
