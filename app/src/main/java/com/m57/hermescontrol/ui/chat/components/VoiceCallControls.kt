@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -56,15 +55,18 @@ import com.m57.hermescontrol.data.voice.gemini.VoiceCallPhase
 import com.m57.hermescontrol.data.voice.gemini.VoiceCallUiState
 import com.m57.hermescontrol.data.voice.gemini.VoiceSpeaker
 import com.m57.hermescontrol.data.voice.gemini.VoiceTurnSnapshot
+import com.m57.hermescontrol.data.voice.gemini.collapseForVoice
 import com.m57.hermescontrol.data.ws.contract.VoicePromptExtras
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.ChatViewModel
 import com.m57.hermescontrol.ui.chat.MessageRole
+import com.m57.hermescontrol.ui.common.HermesTooltip
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlin.math.sqrt
+import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
 
 /** The chat side of a Gemini Live call: delegations become this chat's turns. */
 internal class ChatVoiceCallBridge(
@@ -94,7 +96,7 @@ internal fun chatLiveHistory(messages: List<ChatMessage>): List<VoiceLiveHistory
         .map {
             VoiceLiveHistoryTurn.of(
                 role = if (it.role == MessageRole.USER) "user" else "assistant",
-                text = it.content.replace(Regex("""\s+"""), " ").trim().take(1_200),
+                text = collapseForVoice(it.content),
             )
         }
 
@@ -216,20 +218,26 @@ internal fun VoiceCallPill(
                                 ),
                         )
                     }
-                    FilledIconButton(
-                        onClick = onHangUp,
-                        colors =
-                            IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                            ),
-                        modifier = Modifier.testTag("voice_call_hang_up"),
-                    ) {
-                        Icon(Icons.Filled.CallEnd, contentDescription = stringResource(R.string.voice_call_hang_up))
+                    val hangUpLabel = stringResource(R.string.voice_call_hang_up)
+                    HermesTooltip(hangUpLabel) {
+                        FilledIconButton(
+                            onClick = onHangUp,
+                            colors =
+                                IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                ),
+                            modifier = Modifier.testTag("voice_call_hang_up"),
+                        ) {
+                            Icon(Icons.Filled.CallEnd, contentDescription = hangUpLabel)
+                        }
                     }
                 } else {
-                    IconButton(onClick = onDismiss, modifier = Modifier.testTag("voice_call_dismiss")) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.voice_call_dismiss))
+                    val dismissLabel = stringResource(R.string.voice_call_dismiss)
+                    HermesTooltip(dismissLabel) {
+                        IconButton(onClick = onDismiss, modifier = Modifier.testTag("voice_call_dismiss")) {
+                            Icon(Icons.Filled.Close, contentDescription = dismissLabel)
+                        }
                     }
                 }
             }

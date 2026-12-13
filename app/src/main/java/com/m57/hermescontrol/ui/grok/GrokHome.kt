@@ -295,8 +295,7 @@ fun GrokHome(
                                     .clickable {
                                         haptic()
                                         openBot(scope, viewModel, center, openError)
-                                    }
-                                    .semantics { workDescription?.let { stateDescription = it } },
+                                    }.semantics { workDescription?.let { stateDescription = it } },
                         ) {
                             if (centerAvatar != null && centerImageUrl != null) {
                                 BotAvatar(

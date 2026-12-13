@@ -50,6 +50,12 @@ class GeminiLiveSessionTest {
 
     private class FakeFactory : LiveSocketFactory {
         val sockets = mutableListOf<FakeSocket>()
+        val lastSocket: FakeSocket
+            get() = sockets.last()
+        val lastListener: LiveSocketListener
+            get() = sockets.last().listener
+        val onlyListener: LiveSocketListener
+            get() = sockets.single().listener
 
         override fun open(
             url: String,
@@ -146,7 +152,7 @@ class GeminiLiveSessionTest {
     }
 
     private fun TestScope.server(frame: String) {
-        factory.sockets.last().listener.onText(frame)
+        factory.lastListener.onText(frame)
         runCurrent()
     }
 
@@ -185,7 +191,7 @@ class GeminiLiveSessionTest {
             val session = session()
             session.start()
             runCurrent()
-            factory.sockets.single().listener.onOpen()
+            factory.onlyListener.onOpen()
             advanceTimeBy(GeminiLiveSession.SETUP_TIMEOUT_MS - 1)
             runCurrent()
             assertNull(recorder.closed)
@@ -240,7 +246,7 @@ class GeminiLiveSessionTest {
             assertEquals("handle-2", minter.requests.last().resumeHandle)
             assertNull("a resume sends no history", minter.requests.last().history)
             assertEquals("each connect spends a new single-use token", 2, factory.sockets.size)
-            assertTrue(factory.sockets.last().url.endsWith("access_token=token-2"))
+            assertTrue(factory.lastSocket.url.endsWith("access_token=token-2"))
             handshake()
             assertEquals(GeminiPhase.LIVE, session.phase)
             assertEquals(1000, first.closedWith)
@@ -286,7 +292,7 @@ class GeminiLiveSessionTest {
             server("""{"goAway":{}}""")
             runCurrent()
             assertEquals("stale-handle", minter.requests[1].resumeHandle)
-            factory.sockets.last().listener.onClosed(1011, "session not found")
+            factory.lastListener.onClosed(1011, "session not found")
             runCurrent()
             advanceTimeBy(GeminiLiveSession.RECONNECT_BACKOFF_MS)
             runCurrent()
@@ -305,10 +311,10 @@ class GeminiLiveSessionTest {
     fun reconnectGivesUpAfterFourAttempts() =
         runTest {
             val session = liveSession()
-            factory.sockets.last().listener.onClosed(1011, "internal")
+            factory.lastListener.onClosed(1011, "internal")
             runCurrent()
             repeat(GeminiLiveSession.RECONNECT_ATTEMPTS) { attempt ->
-                factory.sockets.last().listener.onClosed(1011, "still down")
+                factory.lastListener.onClosed(1011, "still down")
                 runCurrent()
                 advanceTimeBy(GeminiLiveSession.RECONNECT_BACKOFF_MS * (attempt + 1))
                 runCurrent()
@@ -337,7 +343,7 @@ class GeminiLiveSessionTest {
     fun quotaCloseIsFinalNotRetried() =
         runTest {
             liveSession()
-            factory.sockets.last().listener.onClosed(1011, "RESOURCE_EXHAUSTED: quota exceeded")
+            factory.lastListener.onClosed(1011, "RESOURCE_EXHAUSTED: quota exceeded")
             runCurrent()
             assertEquals(1, minter.requests.size)
             val error = recorder.closed!!.second as GeminiCallError.Closed
@@ -384,7 +390,7 @@ class GeminiLiveSessionTest {
             server("""{"toolCallCancellation":{"ids":["a"]}}""")
             server("""{"toolCall":{"functionCalls":[{"id":"a","name":"ask_hermes","args":{"request":"x"}}]}}""")
             assertTrue(recorder.delegations.isEmpty())
-            assertEquals(1, factory.sockets.last().sent.size) // setup only
+            assertEquals(1, factory.lastSocket.sent.size) // setup only
         }
 
     @Test
@@ -448,7 +454,8 @@ class GeminiLiveSessionTest {
                 assertTrue(text.length <= GEMINI_APPEND_CHAR_LIMIT)
                 assertTrue(text.startsWith(GeminiLiveSession.RESULT_PREFIX))
             }
-            val instruction = frames.last()["realtimeInput"]!!.jsonObject["text"]!!.jsonPrimitive.content
+            val input = frames.last()["realtimeInput"]!!.jsonObject
+            val instruction = input["text"]!!.jsonPrimitive.content
             assertEquals(GeminiLiveSession.RESULT_INSTRUCTION, instruction)
         }
 
@@ -460,7 +467,7 @@ class GeminiLiveSessionTest {
             runCurrent()
             assertEquals(GeminiCloseReason.HANGUP to null, recorder.closed)
             assertEquals(1000, factory.sockets.single().closedWith)
-            factory.sockets.single().listener.onClosed(1000, "closed")
+            factory.onlyListener.onClosed(1000, "closed")
             advanceTimeBy(10_000)
             runCurrent()
             assertEquals(1, minter.requests.size)
