@@ -58,6 +58,7 @@ import com.m57.hermescontrol.data.voice.gemini.GeminiCallError
 import com.m57.hermescontrol.data.voice.gemini.GeminiCloseReason
 import com.m57.hermescontrol.data.voice.gemini.GeminiLiveCallManager
 import com.m57.hermescontrol.data.voice.gemini.VoiceCallChatBridge
+import com.m57.hermescontrol.data.voice.gemini.VoiceCallChatMessage
 import com.m57.hermescontrol.data.voice.gemini.VoiceCallPhase
 import com.m57.hermescontrol.data.voice.gemini.VoiceCallUiState
 import com.m57.hermescontrol.data.voice.gemini.VoiceSpeaker
@@ -94,10 +95,8 @@ internal class ChatVoiceCallBridge(
 
     override fun showCallRecord(
         sessionId: String,
-        messageId: String,
-        text: String,
-        timestamp: Long,
-    ) = viewModel.showVoiceCallRecord(sessionId, messageId, text, timestamp)
+        messages: List<VoiceCallChatMessage>,
+    ) = viewModel.showVoiceCallRecord(sessionId, messages)
 
     override val turns: Flow<VoiceTurnSnapshot> =
         viewModel.uiState

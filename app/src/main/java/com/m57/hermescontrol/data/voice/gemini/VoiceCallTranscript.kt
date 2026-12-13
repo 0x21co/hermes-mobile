@@ -62,30 +62,34 @@ class VoiceCallTranscript(
     }
 }
 
+/** One spoken line of a finished call, stored as a regular chat message. */
+data class VoiceCallChatMessage(
+    val id: String,
+    val speaker: VoiceSpeaker,
+    val text: String,
+    val timestamp: Long,
+)
+
 /**
- * The chat note written when a call ends: start time, duration and the spoken lines. Null when
- * nobody said anything (an aborted call leaves no empty message).
+ * The chat messages written when a call ends: one per spoken line, so the call reads (and can be
+ * selected and copied) like any other conversation. Empty when nobody said anything.
  */
-fun formatVoiceCallRecord(
+fun voiceCallChatMessages(
     lines: List<VoiceTranscriptLine>,
     startedAtMs: Long,
-    durationMs: Long,
-): String? {
-    val spoken =
-        lines
-            .map { it.speaker to it.text.replace(Regex("""\s+"""), " ").trim() }
-            .filter { it.second.isNotEmpty() }
-    if (spoken.isEmpty()) return null
-    val seconds = (durationMs / 1000).coerceAtLeast(0)
-    val duration = if (seconds >= 60) "${seconds / 60}m ${seconds % 60}s" else "${seconds}s"
-    val started = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
-    return buildString {
-        append("Voice call · ").append(started.format(java.util.Date(startedAtMs))).append(" · ").append(duration)
-        spoken.forEach { (speaker, text) ->
-            append('\n').append(if (speaker == VoiceSpeaker.USER) "You: " else "Hermes: ").append(text)
+    endedAtMs: Long,
+): List<VoiceCallChatMessage> =
+    lines
+        .map { it.speaker to it.text.replace(Regex("""\s+"""), " ").trim() }
+        .filter { it.second.isNotEmpty() }
+        .mapIndexed { index, (speaker, text) ->
+            VoiceCallChatMessage(
+                id = "voice-call-$startedAtMs-${index.toString().padStart(4, '0')}",
+                speaker = speaker,
+                text = text,
+                timestamp = endedAtMs + index,
+            )
         }
-    }
-}
 
 /**
  * Collects one user utterance from `inputTranscription` fragments. The utterance ends when the

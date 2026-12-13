@@ -103,25 +103,27 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun callWithoutSpeechLeavesNoChatNote() {
-        assertNull(formatVoiceCallRecord(emptyList(), 0L, 5_000L))
+    fun callWithoutSpeechLeavesNoChatMessages() {
+        assertTrue(voiceCallChatMessages(emptyList(), 0L, 5_000L).isEmpty())
         val blank =
             listOf(
                 VoiceTranscriptLine(VoiceSpeaker.USER, "  "),
                 VoiceTranscriptLine(VoiceSpeaker.ASSISTANT, ""),
             )
-        assertNull(formatVoiceCallRecord(blank, 0L, 5_000L))
+        assertTrue(voiceCallChatMessages(blank, 0L, 5_000L).isEmpty())
     }
 
     @Test
-    fun callNoteCarriesDurationAndSpokenLines() {
+    fun spokenLinesBecomeOrderedChatMessagesPerSpeaker() {
         val lines =
             listOf(
                 VoiceTranscriptLine(VoiceSpeaker.USER, "what's  the weather"),
                 VoiceTranscriptLine(VoiceSpeaker.ASSISTANT, "Sunny."),
             )
-        val note = formatVoiceCallRecord(lines, 1_700_000_000_000L, 134_000L)!!
-        assertTrue(note.contains("2m 14s"))
-        assertTrue(note.endsWith("You: what's the weather\nHermes: Sunny."))
+        val messages = voiceCallChatMessages(lines, 1_700_000_000_000L, 1_700_000_134_000L)
+        assertEquals(listOf(VoiceSpeaker.USER, VoiceSpeaker.ASSISTANT), messages.map { it.speaker })
+        assertEquals(listOf("what's the weather", "Sunny."), messages.map { it.text })
+        // Ids sort in speaking order even past ten lines (stored messages tie on sort order).
+        assertTrue(messages[0].id < messages[1].id)
     }
 }

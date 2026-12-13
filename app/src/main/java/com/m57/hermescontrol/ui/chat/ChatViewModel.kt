@@ -41,6 +41,8 @@ import com.m57.hermescontrol.data.repository.VoiceNoteRepository
 import com.m57.hermescontrol.data.session.ActiveSessionHolder
 import com.m57.hermescontrol.data.session.DeletedSessionEvents
 import com.m57.hermescontrol.data.session.ProfileSwitchCoordinator
+import com.m57.hermescontrol.data.voice.gemini.VoiceCallChatMessage
+import com.m57.hermescontrol.data.voice.gemini.VoiceSpeaker
 import com.m57.hermescontrol.data.ws.ChangeEvents
 import com.m57.hermescontrol.data.ws.CommandBlocklist
 import com.m57.hermescontrol.data.ws.CommandCatalog
@@ -9261,22 +9263,26 @@ class ChatViewModel(
     }
 
     /**
-     * A finished Gemini Live call's note, already stored under [sessionId]. Shown only while this
-     * chat is that session, so a call never leaks into whichever chat is open later.
+     * A finished Gemini Live call's spoken lines, already stored under [sessionId]. Shown only while
+     * this chat is that session, so a call never leaks into whichever chat is open later.
      */
     fun showVoiceCallRecord(
         sessionId: String,
-        messageId: String,
-        text: String,
-        timestamp: Long,
+        messages: List<VoiceCallChatMessage>,
     ) {
         _uiState.update { state ->
-            if (state.currentSessionId != sessionId || state.messages.any { it.id == messageId }) {
-                state
-            } else {
-                val note = ChatMessage(id = messageId, role = MessageRole.SYSTEM, content = text, timestamp = timestamp)
-                state.copy(messages = state.messages + note)
-            }
+            if (state.currentSessionId != sessionId) return@update state
+            val known = state.messages.mapTo(HashSet()) { it.id }
+            val added =
+                messages.filter { it.id !in known }.map {
+                    ChatMessage(
+                        id = it.id,
+                        role = if (it.speaker == VoiceSpeaker.USER) MessageRole.USER else MessageRole.ASSISTANT,
+                        content = it.text,
+                        timestamp = it.timestamp,
+                    )
+                }
+            if (added.isEmpty()) state else state.copy(messages = state.messages + added)
         }
     }
 

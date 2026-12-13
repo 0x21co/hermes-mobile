@@ -32,12 +32,10 @@ interface VoiceCallChatBridge {
     /** The chat session this bridge's chat is showing now; null while it is still being created. */
     val sessionId: String?
 
-    /** Shows the finished call's note in the chat if it is on screen for [sessionId]. */
+    /** Shows the finished call's spoken lines in the chat if it is on screen for [sessionId]. */
     fun showCallRecord(
         sessionId: String,
-        messageId: String,
-        text: String,
-        timestamp: Long,
+        messages: List<VoiceCallChatMessage>,
     )
 
     /** Submit a delegated turn; false when the chat cannot take it (no live session yet). */
@@ -349,29 +347,29 @@ object GeminiLiveCallManager {
                 ?.text
                 ?.trim()
 
-        /** Writes the transcript into the chat the call was started from, never another one. */
+        /** Writes the spoken lines into the chat the call was started from, never another one. */
         private fun saveRecord() {
             val sessionId = startSessionId ?: bridge?.sessionId ?: return
             val now = System.currentTimeMillis()
-            val text = formatVoiceCallRecord(session.transcript.snapshot, startedAtMs, now - startedAtMs) ?: return
-            val messageId = "voice-call-$startedAtMs"
+            val messages = voiceCallChatMessages(session.transcript.snapshot, startedAtMs, now)
+            if (messages.isEmpty()) return
             val target = bridge
             persistScope.launch {
                 runCatching {
-                    HermesDatabase
-                        .get(context)
-                        .chatMessageDao()
-                        .upsert(
+                    val dao = HermesDatabase.get(context).chatMessageDao()
+                    messages.forEach { message ->
+                        dao.upsert(
                             ChatMessageEntity(
-                                id = messageId,
+                                id = message.id,
                                 sessionId = sessionId,
-                                role = "SYSTEM",
-                                content = text,
-                                timestamp = now,
+                                role = if (message.speaker == VoiceSpeaker.USER) "USER" else "ASSISTANT",
+                                content = message.text,
+                                timestamp = message.timestamp,
                             ),
                         )
+                    }
                 }
-                withContext(Dispatchers.Main) { target?.showCallRecord(sessionId, messageId, text, now) }
+                withContext(Dispatchers.Main) { target?.showCallRecord(sessionId, messages) }
             }
         }
 
