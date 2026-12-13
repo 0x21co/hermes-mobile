@@ -493,14 +493,12 @@ class BotsViewModel(
                                 isLoading = false,
                                 isRefreshing = false,
                                 avatarDataUrls =
-                                    when {
-                                        connection != it.connectionOwner ->
-                                            AvatarUrlCache.get(connection, roster?.install_id)
-
-                                        roster != null && roster.install_id != it.iconInstallId ->
-                                            AvatarUrlCache.get(connection, roster.install_id)
-
-                                        else -> it.avatarDataUrls
+                                    if (connection != it.connectionOwner) {
+                                        AvatarUrlCache.get(connection, roster?.install_id)
+                                    } else if (roster != null && roster.install_id != it.iconInstallId) {
+                                        AvatarUrlCache.get(connection, roster.install_id)
+                                    } else {
+                                        it.avatarDataUrls
                                     },
                                 profiles = visibleProfiles,
                                 activeProfileName = owner?.activeProfileId ?: it.activeProfileName,

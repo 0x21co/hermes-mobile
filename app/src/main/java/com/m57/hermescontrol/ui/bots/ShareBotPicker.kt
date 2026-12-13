@@ -113,6 +113,7 @@ private fun ShareBotPicker(
                                 current.activeProfileId == bot.name -> current
                                 else -> botsViewModel?.selectBot(bot)
                             }
+
                         fun usable(candidate: DataScope?): Boolean =
                             candidate != null &&
                                 candidate == AuthManager.currentDataScope() &&
