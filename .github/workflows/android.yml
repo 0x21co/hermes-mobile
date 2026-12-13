@@ -27,7 +27,7 @@ jobs:
   pr-template:
     name: PR Template
     # Repo owner's PRs skip the template gate (skipped counts as pass downstream).
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'Hy4ri'
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -453,7 +453,7 @@ jobs:
       - name: Check job results
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
-          CI_TEMPLATE_REQUIRED: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'Hy4ri' && 'true' || 'false' }}
+          CI_TEMPLATE_REQUIRED: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != github.repository_owner && 'true' || 'false' }}
         run: python3 .github/scripts/check_ci_summary.py
 
   label-ci:
