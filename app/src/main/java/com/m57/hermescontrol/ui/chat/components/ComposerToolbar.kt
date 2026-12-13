@@ -78,6 +78,7 @@ import androidx.core.text.BidiFormatter
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.DropdownMenu
 import com.m57.hermescontrol.data.model.normalizeAdvertisedReasoningEfforts
+import com.m57.hermescontrol.ui.common.rememberHapticClick
 import kotlinx.coroutines.withTimeoutOrNull
 import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
 import com.m57.hermescontrol.ui.common.ExpressiveSwitch as Switch
@@ -527,8 +528,12 @@ fun ComposerToolbar(
                 Box(Modifier.weight(1f)) { modelControl() }
 
                 if (showVoiceCall) {
+                    val haptic = rememberHapticClick()
                     FilledIconButton(
-                        onClick = onVoiceCallTap ?: onMicTap,
+                        onClick = {
+                            haptic()
+                            (onVoiceCallTap ?: onMicTap)()
+                        },
                         shapes = IconButtonDefaults.shapes(),
                         enabled = isConnected && !voiceCallActive,
                         colors = flatIconButtonColors(palette),
