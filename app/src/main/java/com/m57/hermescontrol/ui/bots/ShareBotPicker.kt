@@ -113,19 +113,20 @@ private fun ShareBotPicker(
                                 current.activeProfileId == bot.name -> current
                                 else -> botsViewModel?.selectBot(bot)
                             }
-                        if (target != null &&
-                            target == AuthManager.currentDataScope() &&
-                            ProfileLock.allowsConnection(target.connectionProfileId) &&
-                            ProfileLock.allowsActiveProfile(target.activeProfileId) &&
-                            ShareInbox.addressTo(target)
-                        ) {
-                            // A bare ChatScreen after a bot switch has no session to stage into, so open the
-                            // bot's chat like the home screen does. Staying put is right only when the open
-                            // chat already belongs to the picked bot.
+                        fun usable(candidate: DataScope?): Boolean =
+                            candidate != null &&
+                                candidate == AuthManager.currentDataScope() &&
+                                ProfileLock.allowsConnection(candidate.connectionProfileId) &&
+                                ProfileLock.allowsActiveProfile(candidate.activeProfileId)
+                        if (target != null && usable(target)) {
+                            // Open the chat first: addressTo hides this dialog, which cancels this coroutine, so
+                            // anything suspending after it never runs. A bare ChatScreen after a bot switch has
+                            // no session to stage into, so open the bot's chat like the home screen does.
                             val alreadyThere =
                                 current?.activeProfileId == bot.name &&
                                     NavigationController.backStack?.lastOrNull() == ChatScreen
                             if (!alreadyThere) openBotChat(target, bot)
+                            if (!usable(target) || !ShareInbox.addressTo(target)) openFailed = true
                         } else {
                             openFailed = true
                         }
