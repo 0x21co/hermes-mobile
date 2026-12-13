@@ -1401,10 +1401,14 @@ private fun CronJobsListCardPreview() {
                         horizontalArrangement = Arrangement.End,
                     ) {
                         IconButton(onClick = {}) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Edit")
+                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.cron_action_edit))
                         }
                         IconButton(onClick = {}) {
-                            Icon(Icons.Filled.Stop, contentDescription = "Stop", tint = MaterialTheme.colorScheme.error)
+                            Icon(
+                                Icons.Filled.Stop,
+                                contentDescription = stringResource(R.string.cron_action_stop),
+                                tint = MaterialTheme.colorScheme.error,
+                            )
                         }
                     }
                 }
