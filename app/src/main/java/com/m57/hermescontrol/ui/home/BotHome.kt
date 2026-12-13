@@ -281,6 +281,7 @@ fun BotHome(
                     if (center != null) {
                         val centerAvatar = center.resolvedBotAvatar(state.avatarDataUrls)
                         val centerImageUrl = centerAvatar?.image_url?.takeIf { it.isNotBlank() }
+                        val centerIcon = state.iconFor(center.name)
                         val workDescription =
                             if (centerIsWorking) {
                                 stringResource(
@@ -307,6 +308,19 @@ fun BotHome(
                                     size = 128.dp,
                                     showPresence = false,
                                     animateImage = false,
+                                )
+                            } else if (centerIcon != null) {
+                                // The bot's chosen pack icon wins over the stock hoodie, like in the bot rows.
+                                BotAvatar(
+                                    name = center.effectiveTitle,
+                                    avatar = centerAvatar?.copy(shape = "circle"),
+                                    size = 128.dp,
+                                    showPresence = false,
+                                    mobileIcon = centerIcon,
+                                    mobileIconDescription = center.effectiveTitle,
+                                    animateImage = false,
+                                    // Pack icons carry transparent padding, so they draw larger than photos.
+                                    packIconSize = 200.dp,
                                 )
                             } else {
                                 HoodieBotLogo(
