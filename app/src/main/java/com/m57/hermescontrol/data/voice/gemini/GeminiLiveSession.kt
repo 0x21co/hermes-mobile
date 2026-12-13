@@ -537,7 +537,7 @@ class GeminiLiveSession(
                         role = if (line.speaker == VoiceSpeaker.USER) "user" else "assistant",
                         text = collapseForVoice(line.text),
                     )
-                }.filter { it.content.first().text.isNotEmpty() }
+                }.filter { turn -> turn.content.any { part -> part.text.isNotEmpty() } }
                 .takeLast(24)
         return turns.ifEmpty { history }
     }
