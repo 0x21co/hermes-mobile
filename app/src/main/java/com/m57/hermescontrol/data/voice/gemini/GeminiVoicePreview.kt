@@ -37,7 +37,8 @@ class GeminiVoicePreview(
         sentence: String,
     ) {
         stop()
-        if (GeminiLiveCallManager.state.value.phase.let { it != VoiceCallPhase.IDLE && it != VoiceCallPhase.ENDED }) {
+        val phase = GeminiLiveCallManager.state.value.phase
+        if (phase != VoiceCallPhase.IDLE && phase != VoiceCallPhase.ENDED) {
             return
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
