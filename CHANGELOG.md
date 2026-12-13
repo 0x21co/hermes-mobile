@@ -26,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   presets, extended gateway contract checks). The gateway contract snapshot now uses upstream's REST route list.
 - The app's own name replaces "Hermes Mobile" in all screens and strings. The support button now opens this project's
   GitHub page, and the About page, privacy policy, security policy and store text point to this repository.
+- New strings of this fork are translated into Arabic, Chinese (Simplified and Traditional), English, French, German,
+  Indonesian, Italian, Japanese, Korean, Lithuanian, Portuguese (Brazil), Russian and Spanish.
 - Internal: the home screen code was renamed from `ui/grok` to `ui/home`.
 - The model picker stays between *Attach* and *Voice call* in the composer.
 - Dependency updates: Kotlin 2.5.0, Coil 3.7.0.
