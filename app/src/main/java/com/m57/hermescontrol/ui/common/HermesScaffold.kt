@@ -1,5 +1,6 @@
 package com.m57.hermescontrol.ui.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -295,6 +298,21 @@ fun HermesScaffold(
             }
 
             if (floatingTopBar) {
+                // Content scrolling up fades into the background behind the floating controls.
+                val fadeColor = MaterialTheme.colorScheme.background
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(floatingBarHeight + FloatingFadeExtra)
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to fadeColor.copy(alpha = 0.95f),
+                                    0.6f to fadeColor.copy(alpha = 0.7f),
+                                    1f to fadeColor.copy(alpha = 0f),
+                                ),
+                            ),
+                )
                 FloatingTopBar(
                     title = title,
                     navigationIcon = navigationIcon,
@@ -331,3 +349,6 @@ private fun Modifier.dynamicTopBarPadding(
             placeable.placeRelative(0, activeTopPadding)
         }
     }
+
+/** How far the fade behind the floating top bar reaches below the bar itself. */
+private val FloatingFadeExtra = 28.dp

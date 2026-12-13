@@ -13,10 +13,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m57.hermescontrol.data.local.AuthManager
 
 /** One-shot length for devices without predefined effects (API 26–28). */
-private const val FALLBACK_CLICK_MS = 18L
+private const val FALLBACK_CLICK_MS = 12L
 
 /**
- * Returns a function that plays a short, firm click, the feel of a hardware key.
+ * Returns a function that plays a short, crisp click (the standard click, lighter than heavy).
  *
  * Used on navigation taps (back, the chat menu, the bot pill). It does nothing while
  * the user has turned haptic feedback off in Settings → General.
@@ -31,7 +31,7 @@ fun rememberHapticClick(): () -> Unit {
             if (enabled && vibrator?.hasVibrator() == true) {
                 val effect =
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
+                        VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
                     } else {
                         VibrationEffect.createOneShot(FALLBACK_CLICK_MS, VibrationEffect.DEFAULT_AMPLITUDE)
                     }
