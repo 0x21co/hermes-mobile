@@ -2905,4 +2905,44 @@
     <string name="bots_default_logo_description">Hermes default hoodie character</string>
     <string name="agent_switcher_label">Switch agent</string>
     <string name="agent_switcher_no_profiles">No agents available</string>
+
+    <!-- Gemini Live voice calls -->
+    <string name="voice_call_channel">Voice calls</string>
+    <string name="voice_call_notification_title">Voice call with Hermes</string>
+    <string name="voice_call_notification_text">Gemini Live is listening</string>
+    <string name="voice_call_hang_up">Hang up</string>
+    <string name="voice_call_start">Voice call (Gemini Live)</string>
+    <string name="voice_call_mic_denied">Voice calls need microphone access.</string>
+    <string name="voice_call_connecting">Connecting…</string>
+    <string name="voice_call_reconnecting">Reconnecting…</string>
+    <string name="voice_call_muted">Muted</string>
+    <string name="voice_call_hermes_working">Hermes is working on it</string>
+    <string name="voice_call_speaking">Speaking</string>
+    <string name="voice_call_listening">Listening</string>
+    <string name="voice_call_mute">Mute microphone</string>
+    <string name="voice_call_unmute">Unmute microphone</string>
+    <string name="voice_call_dismiss">Dismiss</string>
+    <string name="voice_call_transcript_user">You: %1$s</string>
+    <string name="voice_call_transcript_voice">Voice: %1$s</string>
+    <string name="voice_live_no_server_key">No Gemini key on the server</string>
+    <string name="voice_call_error_key_rejected">Google rejected the server\'s Gemini key</string>
+    <string name="voice_call_error_failed">Could not start the call: %1$s</string>
+    <string name="voice_call_error_setup_timeout">Gemini did not answer in time</string>
+    <string name="voice_call_error_quota">The server\'s Gemini key is out of quota for this model</string>
+    <string name="voice_call_error_connection">Lost the connection to Gemini Live</string>
+    <string name="voice_call_error_audio">Microphone or speaker unavailable</string>
+    <string name="voice_call_ended_stop_phrase">Call ended (stop phrase)</string>
+    <string name="voice_call_ended">Call ended</string>
+    <string name="voice_call_settings_title">Voice call (Gemini Live)</string>
+    <string name="voice_call_settings_server">Server status</string>
+    <string name="voice_call_settings_checking">Checking…</string>
+    <string name="voice_call_settings_ready">Ready</string>
+    <string name="voice_call_settings_unreachable">Could not reach the server</string>
+    <string name="voice_call_settings_keys_note">The Gemini key stays on the Hermes server. The app never asks for it.</string>
+    <string name="voice_call_settings_server_default">Server default (%1$s)</string>
+    <string name="voice_call_settings_model">Model</string>
+    <string name="voice_call_settings_voice">Voice</string>
+    <string name="voice_call_settings_stop_phrase">Stop phrase</string>
+    <string name="voice_call_settings_stop_phrase_desc">Saying only this phrase ends the call. Always active: %1$s</string>
+    <string name="voice_call_settings_stop_phrase_hint">Your own phrase (optional)</string>
 </resources>
