@@ -11,6 +11,7 @@ import com.m57.hermescontrol.data.voice.BargeInDetector
 import com.m57.hermescontrol.data.voice.LivePcmPlayer
 import com.m57.hermescontrol.data.voice.PcmMicCapture
 import com.m57.hermescontrol.data.ws.contract.VoicePromptExtras
+import com.m57.hermescontrol.notification.BackgroundConnectionController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -105,6 +106,8 @@ object GeminiLiveCallManager {
                 return
             }
         call = created
+        // The call hands work to the chat over the gateway socket; keep it up while the screen is off.
+        BackgroundConnectionController.default.acquirePetHatchLease()
         VoiceCallService.start(appContext)
         created.start()
     }
@@ -140,6 +143,7 @@ object GeminiLiveCallManager {
     ) {
         if (call !== finished) return
         call = null
+        BackgroundConnectionController.default.releasePetHatchLease()
         _state.update {
             it.copy(
                 phase = VoiceCallPhase.ENDED,
