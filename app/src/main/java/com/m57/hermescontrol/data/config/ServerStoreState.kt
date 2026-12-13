@@ -18,7 +18,7 @@ data class ServerStoreState(
     val restoreLastSession: Boolean = false,
     val lastOpenedSessionIds: Map<String, String> = emptyMap(),
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
-    val useDynamicColors: Boolean = false,
+    val useDynamicColors: Boolean = true,
     val themePreset: ThemePreset = ThemePreset.DEFAULT,
     val connectionProfiles: List<ConnectionProfile> = emptyList(),
     val selectedProfileId: String? = null,
@@ -29,7 +29,8 @@ data class ServerStoreState(
     val typingEffectEnabled: Boolean = true,
     val busySendMode: BusySendMode = BusySendMode.CORRECT,
     val typingEffectDelayMs: Int = 30,
-    val chatFontScale: Float = 1.0f,
+    // Comfort defaults: larger chat text, grouped tool calls, compact activity, dynamic colors.
+    val chatFontScale: Float = 1.2f,
     // Two-finger pinch on the transcript steps through the same text-size
     // presets as Settings → Chat. Opt-in: off by default.
     val chatPinchZoomEnabled: Boolean = false,
@@ -40,8 +41,8 @@ data class ServerStoreState(
     val showAssistantMessageTokens: Boolean = true,
     val showTokensPerSecond: Boolean = true,
     val showModelProvider: Boolean = false,
-    val groupConsecutiveTools: Boolean = false,
-    val compactChatActivity: Boolean = false,
+    val groupConsecutiveTools: Boolean = true,
+    val compactChatActivity: Boolean = true,
     val autoSendDictation: Boolean = false,
     val keepScreenAwake: Boolean = false,
     val keepConnectedInBackground: Boolean = false,
@@ -87,18 +88,4 @@ data class ServerStoreState(
             chatBubbleStyle,
             customBackgroundRgb,
         )
-
-    internal val comfortFeaturesEnabled: Boolean
-        get() =
-            chatFontScale == COMFORT_CHAT_FONT_SCALE && groupConsecutiveTools && compactChatActivity && useDynamicColors
-
-    internal fun withComfortFeatures(): ServerStoreState =
-        copy(
-            chatFontScale = COMFORT_CHAT_FONT_SCALE,
-            groupConsecutiveTools = true,
-            compactChatActivity = true,
-            useDynamicColors = true,
-        )
 }
-
-private const val COMFORT_CHAT_FONT_SCALE = 1.2f

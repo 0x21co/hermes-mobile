@@ -2440,9 +2440,6 @@
     <string name="cron_inbox_deleted">받은편지함에서 삭제됨</string>
     <string name="cron_inbox_delete_running">아직 실행 중입니다. 실행이 끝나면 삭제할 수 있습니다.</string>
     <string name="content_desc_close_drawer">탐색 메뉴 닫기</string>
-    <string name="auth_login_enable_comfort">편의 기능 켜기</string>
-    <string name="auth_login_comfort_enabled">편의 기능이 켜졌습니다</string>
-    <string name="auth_login_comfort_description">채팅 글자를 1.2×로 설정하고 도구 호출 묶기, 간결한 채팅 활동, 다이내믹 컬러를 켭니다.</string>
     <string name="settings_item_auto_send_dictation">받아쓰기 자동 전송</string>
     <string name="settings_desc_auto_send_dictation">메시지 입력란이 비어 있을 때 채팅 마이크로 완성한 텍스트를 보냅니다.</string>
     <string name="settings_item_compact_chat_activity">간결한 채팅 활동</string>

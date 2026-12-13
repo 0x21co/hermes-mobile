@@ -2543,9 +2543,6 @@
     <string name="cron_inbox_deleted">Удалено из входящих</string>
     <string name="cron_inbox_delete_running">Ещё выполняется. Удалить можно после завершения запуска.</string>
     <string name="content_desc_close_drawer">Закрыть меню навигации</string>
-    <string name="auth_login_enable_comfort">Включить функции комфорта</string>
-    <string name="auth_login_comfort_enabled">Функции комфорта включены</string>
-    <string name="auth_login_comfort_description">Устанавливает размер текста чата 1,2× и включает группировку вызовов инструментов, компактную активность чата и динамические цвета.</string>
     <string name="settings_item_auto_send_dictation">Отправлять диктовку автоматически</string>
     <string name="settings_desc_auto_send_dictation">Отправляет готовый текст с микрофона чата, когда поле сообщения пусто.</string>
     <string name="settings_item_compact_chat_activity">Компактная активность чата</string>

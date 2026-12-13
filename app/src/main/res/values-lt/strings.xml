@@ -2405,9 +2405,6 @@
     <string name="cron_inbox_deleted">Pašalinta iš gautųjų</string>
     <string name="cron_inbox_delete_running">Dar vykdoma. Ištrinti galėsite, kai vykdymas baigsis.</string>
     <string name="content_desc_close_drawer">Uždaryti naršymo meniu</string>
-    <string name="auth_login_enable_comfort">Įjungti patogumo funkcijas</string>
-    <string name="auth_login_comfort_enabled">Patogumo funkcijos įjungtos</string>
-    <string name="auth_login_comfort_description">Nustato pokalbio tekstą 1,2× ir įjungia sugrupuotus įrankių iškvietimus, kompaktišką pokalbio veiklą ir dinamines spalvas.</string>
     <string name="settings_item_auto_send_dictation">Diktavimą siųsti automatiškai</string>
     <string name="settings_desc_auto_send_dictation">Išsiunčia baigtą tekstą iš pokalbio mikrofono, kai žinutės laukas tuščias.</string>
     <string name="settings_item_compact_chat_activity">Kompaktiška pokalbio veikla</string>

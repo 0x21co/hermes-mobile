@@ -2330,9 +2330,6 @@
     <string name="cron_inbox_deleted">Dihapus dari kotak masuk</string>
     <string name="cron_inbox_delete_running">Masih berjalan. Dapat dihapus setelah proses selesai.</string>
     <string name="content_desc_close_drawer">Tutup menu navigasi</string>
-    <string name="auth_login_enable_comfort">Aktifkan fitur kenyamanan</string>
-    <string name="auth_login_comfort_enabled">Fitur kenyamanan diaktifkan</string>
-    <string name="auth_login_comfort_description">Mengatur teks obrolan ke 1,2× dan mengaktifkan panggilan alat yang dikelompokkan, aktivitas obrolan ringkas, dan warna dinamis.</string>
     <string name="settings_item_auto_send_dictation">Kirim dikte secara otomatis</string>
     <string name="settings_desc_auto_send_dictation">Kirim teks hasil mikrofon obrolan saat kolom pesan kosong.</string>
     <string name="settings_item_compact_chat_activity">Aktivitas obrolan ringkas</string>

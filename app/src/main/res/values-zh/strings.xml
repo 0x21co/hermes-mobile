@@ -2347,9 +2347,6 @@
     <string name="cron_inbox_deleted">已从收件箱移除</string>
     <string name="cron_inbox_delete_running">仍在运行。运行结束后即可删除。</string>
     <string name="content_desc_close_drawer">关闭导航菜单</string>
-    <string name="auth_login_enable_comfort">启用舒适功能</string>
-    <string name="auth_login_comfort_enabled">已启用舒适功能</string>
-    <string name="auth_login_comfort_description">将聊天文字设为 1.2×，并启用合并工具调用、精简聊天活动和动态颜色。</string>
     <string name="settings_item_auto_send_dictation">自动发送听写内容</string>
     <string name="settings_desc_auto_send_dictation">消息栏为空时，发送聊天麦克风听写完成的文字。</string>
     <string name="settings_item_compact_chat_activity">精简聊天活动</string>
