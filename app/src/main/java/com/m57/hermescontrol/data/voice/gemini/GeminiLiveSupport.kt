@@ -16,6 +16,8 @@ class GeminiLivePreferences(
 ) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    private val botPrefs = context.applicationContext.getSharedPreferences(BOT_PREFS, Context.MODE_PRIVATE)
+
     var model: String?
         get() = prefs.getString(KEY_MODEL, null)?.takeIf { it.isNotBlank() }
         set(value) = prefs.edit().putString(KEY_MODEL, value?.trim()).apply()
@@ -29,10 +31,29 @@ class GeminiLivePreferences(
         get() = prefs.getString(KEY_STOP_PHRASE, null)?.takeIf { it.isNotBlank() }
         set(value) = prefs.edit().putString(KEY_STOP_PHRASE, value?.trim()).apply()
 
+    /**
+     * The voice chosen for one bot (server profile name), else the global choice, else null for
+     * the server default. Stored locally per bot.
+     */
+    fun voiceFor(botId: String?): String? =
+        botId?.let { botPrefs.getString(it, null)?.takeIf { v -> v.isNotBlank() } } ?: voice
+
+    /** The bot's own choice only (no global fallback). */
+    fun botVoice(botId: String): String? = botPrefs.getString(botId, null)?.takeIf { it.isNotBlank() }
+
+    /** Null clears the choice, so the bot goes back to the previous default. */
+    fun setBotVoice(
+        botId: String,
+        voice: String?,
+    ) {
+        botPrefs.edit().apply { if (voice.isNullOrBlank()) remove(botId) else putString(botId, voice.trim()) }.apply()
+    }
+
     fun stopPhrases(): List<String> = listOfNotNull(stopPhrase) + StopPhraseMatcher.DEFAULT_PHRASES
 
     private companion object {
         const val PREFS = "gemini_live"
+        const val BOT_PREFS = "gemini_live_bot_voice"
         const val KEY_MODEL = "model"
         const val KEY_VOICE = "voice"
         const val KEY_STOP_PHRASE = "stop_phrase"

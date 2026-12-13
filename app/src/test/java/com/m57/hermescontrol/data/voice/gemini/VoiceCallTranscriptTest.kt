@@ -101,4 +101,27 @@ class VoiceCallTranscriptTest {
         tracker.onCancelled()
         assertNull(tracker.onSnapshot(VoiceTurnSnapshot(false, "a1", "partial answer")))
     }
+
+    @Test
+    fun callWithoutSpeechLeavesNoChatNote() {
+        assertNull(formatVoiceCallRecord(emptyList(), 0L, 5_000L))
+        val blank =
+            listOf(
+                VoiceTranscriptLine(VoiceSpeaker.USER, "  "),
+                VoiceTranscriptLine(VoiceSpeaker.ASSISTANT, ""),
+            )
+        assertNull(formatVoiceCallRecord(blank, 0L, 5_000L))
+    }
+
+    @Test
+    fun callNoteCarriesDurationAndSpokenLines() {
+        val lines =
+            listOf(
+                VoiceTranscriptLine(VoiceSpeaker.USER, "what's  the weather"),
+                VoiceTranscriptLine(VoiceSpeaker.ASSISTANT, "Sunny."),
+            )
+        val note = formatVoiceCallRecord(lines, 1_700_000_000_000L, 134_000L)!!
+        assertTrue(note.contains("2m 14s"))
+        assertTrue(note.endsWith("You: what's the weather\nHermes: Sunny."))
+    }
 }

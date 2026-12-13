@@ -292,6 +292,8 @@ fun BotHome(
                         Box(
                             modifier =
                                 Modifier
+                                    // Round like the avatar, so the tap ripple is not a square.
+                                    .clip(CircleShape)
                                     .clickable {
                                         haptic()
                                         openBot(scope, viewModel, center, openError)

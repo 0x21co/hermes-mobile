@@ -195,6 +195,11 @@ class GeminiLiveSession(
         if (value) socket?.send(GeminiClientFrames.audioStreamEnd())
     }
 
+    /** Asks the voice to say [text] (one short realtime text turn). Used for voice samples. */
+    fun say(text: String) {
+        scope.launch { if (phase == GeminiPhase.LIVE) socket?.send(GeminiClientFrames.realtimeText(text)) }
+    }
+
     /** Hang up: the call ends here; a Hermes turn it started keeps running in the chat. */
     fun hangUp(reason: GeminiCloseReason = GeminiCloseReason.HANGUP) {
         scope.launch { finish(reason, null) }

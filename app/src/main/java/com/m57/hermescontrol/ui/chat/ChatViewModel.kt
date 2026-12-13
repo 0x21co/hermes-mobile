@@ -9260,6 +9260,26 @@ class ChatViewModel(
         _uiState.update { it.copy(openPetCreatePrompt = null) }
     }
 
+    /**
+     * A finished Gemini Live call's note, already stored under [sessionId]. Shown only while this
+     * chat is that session, so a call never leaks into whichever chat is open later.
+     */
+    fun showVoiceCallRecord(
+        sessionId: String,
+        messageId: String,
+        text: String,
+        timestamp: Long,
+    ) {
+        _uiState.update { state ->
+            if (state.currentSessionId != sessionId || state.messages.any { it.id == messageId }) {
+                state
+            } else {
+                val note = ChatMessage(id = messageId, role = MessageRole.SYSTEM, content = text, timestamp = timestamp)
+                state.copy(messages = state.messages + note)
+            }
+        }
+    }
+
     /** Post a plain local SYSTEM notice (displayKind = null so FullBleedChatList renders it, #1870). */
     fun postLocalNotice(text: String) {
         addSystemMessage(text)

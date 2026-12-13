@@ -273,6 +273,9 @@ class HermesHostedRoomsSource(
         val payload =
             buildJsonObject {
                 put("text", text)
+                // The gateway requires a thread id; like the desktop client, a new message opens
+                // its own thread named after its event id, so a retry keeps the same thread.
+                put("thread_id", eventId)
                 if (attachments.isNotEmpty()) {
                     put(
                         "attachments",
