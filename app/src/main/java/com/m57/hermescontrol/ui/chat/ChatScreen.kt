@@ -540,14 +540,6 @@ fun ChatScreen(
         state.connectionStatus,
         chatNavigationPending,
     ) {
-        if (BuildConfig.DEBUG && shareDestination != null) {
-            android.util.Log.i(
-                "ShareDbg",
-                "stage? pending=$chatNavigationPending dest=${shareDestination == state.composerScope} " +
-                    "cur=${shareDestination == AuthManager.currentDataScope()} ready=$shareTargetReady " +
-                    "conn=${state.connectionStatus}",
-            )
-        }
         if (shareDestination != null &&
             !chatNavigationPending &&
             shareDestination == state.composerScope &&

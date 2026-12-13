@@ -98,17 +98,6 @@ object NavigationController {
 
     fun navigateTo(key: NavKey) {
         val stack = backStack ?: return
-        if (BuildConfig.DEBUG) {
-            android.util.Log.i(
-                "ShareDbg",
-                "navigateTo $key from ${stack.lastOrNull()} via " +
-                    Throwable()
-                        .stackTrace
-                        .drop(1)
-                        .take(5)
-                        .joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}" },
-            )
-        }
         // #1643: protected destinations are unreachable while a profile lock is on, from any entry point.
         if (!ProfileLock.allows(key)) return
 
