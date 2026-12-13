@@ -920,7 +920,6 @@ fun ChatScreen(
                         imageVector = Icons.Filled.MoreHoriz,
                         label = stringResource(R.string.content_desc_session_options),
                         onClick = {
-                            haptic()
                             settingsViewModel.refreshConnectionProfiles()
                             settingsViewModel.refreshKeepScreenAwake()
                             settingsViewModel.refreshKeepConnectedInBackground()

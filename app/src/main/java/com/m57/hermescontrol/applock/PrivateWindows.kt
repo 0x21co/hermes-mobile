@@ -17,6 +17,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.m57.hermescontrol.ui.common.rememberHapticClick
 
 /** Native sub-windows sit above an Activity overlay. Every app-owned window must respect this gate (#1604). */
 internal val LocalPrivateWindowsBlocked = compositionLocalOf { false }
@@ -105,6 +107,7 @@ internal fun ModalBottomSheet(
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    VibrateWhenOpened(true)
     PrivateWindow { visibility ->
         androidx.compose.material3.ModalBottomSheet(
             { visibility.dismiss(onDismissRequest) },
@@ -142,6 +145,7 @@ internal fun DropdownMenu(
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    VibrateWhenOpened(expanded)
     PrivateWindow { visibility ->
         androidx.compose.material3.DropdownMenu(
             expanded,
@@ -177,6 +181,7 @@ internal fun ExposedDropdownMenuBoxScope.PrivateExposedDropdownMenu(
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    VibrateWhenOpened(expanded)
     PrivateWindow { visibility ->
         ExposedDropdownMenu(
             expanded,
@@ -224,5 +229,14 @@ internal fun Popup(
             CapturePrivateWindow(visibility)
             content()
         }
+    }
+}
+
+/** Menus and sheets vibrate briefly when they open (respects the haptic feedback setting). */
+@Composable
+private fun VibrateWhenOpened(open: Boolean) {
+    val haptic = rememberHapticClick()
+    LaunchedEffect(open) {
+        if (open) haptic()
     }
 }

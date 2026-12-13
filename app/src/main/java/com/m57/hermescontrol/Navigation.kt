@@ -102,6 +102,7 @@ import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator
 import com.m57.hermescontrol.ui.common.LocalDrawerGestureController
 import com.m57.hermescontrol.ui.common.SidebarWidth
 import com.m57.hermescontrol.ui.common.WhatsNewDialog
+import com.m57.hermescontrol.ui.common.rememberHapticClick
 import com.m57.hermescontrol.ui.plugins.MemoryProviderDetailScreen
 import com.m57.hermescontrol.ui.profiles.AgentNameDialog
 import com.m57.hermescontrol.ui.profiles.AgentSwitcherMenu
@@ -466,9 +467,13 @@ fun MainNavigation(sessionId: String? = null) {
             Scaffold(
                 contentWindowInsets = WindowInsets.navigationBars,
             ) { paddingValues ->
+                val backHaptic = rememberHapticClick()
                 NavDisplay(
                     backStack = backStack,
-                    onBack = { NavigationController.goBack() },
+                    onBack = {
+                        backHaptic()
+                        NavigationController.goBack()
+                    },
                     entryProvider =
                         appEntryProvider(sessionId, openDrawer),
                     modifier =

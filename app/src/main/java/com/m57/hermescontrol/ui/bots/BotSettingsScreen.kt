@@ -73,6 +73,7 @@ import com.m57.hermescontrol.ui.common.HermesScaffold
 import com.m57.hermescontrol.ui.common.LoadingState
 import com.m57.hermescontrol.ui.common.NavIcon
 import com.m57.hermescontrol.ui.common.ToastEffect
+import com.m57.hermescontrol.ui.common.rememberHapticClick
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.cron.CronJobsScreen
 import com.m57.hermescontrol.ui.cron.CronJobsViewModel
@@ -257,6 +258,7 @@ private fun BotSettingsOverview(
             )
             Text(text = name, style = MaterialTheme.typography.headlineSmall)
             if (onEdit != null) {
+                // The editor is a bottom sheet, which vibrates itself when it opens.
                 TextButton(onClick = onEdit) { Text(stringResource(R.string.bots_edit_title)) }
             }
         }
@@ -372,8 +374,12 @@ private fun BotSettingsRow(
     icon: ImageVector,
     onClick: () -> Unit,
 ) {
+    val haptic = rememberHapticClick()
     ListItem(
-        onClick = onClick,
+        onClick = {
+            haptic()
+            onClick()
+        },
         content = { Text(title) },
         leadingContent = { Icon(icon, contentDescription = null) },
         trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
@@ -440,8 +446,12 @@ private fun BotRecentChatRow(
 ) {
     val preview = session.preview?.takeIf { it.isNotBlank() }
     val title = session.botChatTitle
+    val haptic = rememberHapticClick()
     ListItem(
-        onClick = onClick,
+        onClick = {
+            haptic()
+            onClick()
+        },
         content = {
             Text(
                 session.botChatLabel(),

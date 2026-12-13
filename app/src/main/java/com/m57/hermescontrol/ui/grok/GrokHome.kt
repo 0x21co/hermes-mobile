@@ -95,6 +95,7 @@ import com.m57.hermescontrol.ui.common.HoodieBotLogo
 import com.m57.hermescontrol.ui.common.LoadingState
 import com.m57.hermescontrol.ui.common.ToastEffect
 import com.m57.hermescontrol.ui.common.mostRecentBotSession
+import com.m57.hermescontrol.ui.common.rememberHapticClick
 import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.common.resolvedOpenSessionId
 import com.m57.hermescontrol.ui.cron.rememberInboxAttention
@@ -123,6 +124,7 @@ fun GrokHome(
     var searchText by rememberSaveable(connectionOwner?.inMemoryKey()) { mutableStateOf("") }
     val searchQuery = searchText.trim()
     val focusManager = LocalFocusManager.current
+    val haptic = rememberHapticClick()
     var openingSearchResult by remember { mutableStateOf(false) }
     val petPickerState by viewModel.petPickerState.collectAsStateWithLifecycle()
     var showCreate by remember(state.connectionOwner) { mutableStateOf(false) }
@@ -254,7 +256,10 @@ fun GrokHome(
                                     .size(48.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.surfaceContainer)
-                                    .clickable { showCreate = true },
+                                    .clickable {
+                                        haptic()
+                                        showCreate = true
+                                    },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -287,7 +292,10 @@ fun GrokHome(
                         Box(
                             modifier =
                                 Modifier
-                                    .clickable { openBot(scope, viewModel, center, openError) }
+                                    .clickable {
+                                        haptic()
+                                        openBot(scope, viewModel, center, openError)
+                                    }
                                     .semantics { workDescription?.let { stateDescription = it } },
                         ) {
                             if (centerAvatar != null && centerImageUrl != null) {
@@ -369,7 +377,10 @@ fun GrokHome(
                                     avatarMotion = avatarMotion,
                                     isWorking = profile.name in workingBots,
                                     workPhase = workPhase,
-                                    onClick = { openBot(scope, viewModel, profile, openError) },
+                                    onClick = {
+                                        haptic()
+                                        openBot(scope, viewModel, profile, openError)
+                                    },
                                 )
                             }
                         }
@@ -391,7 +402,10 @@ fun GrokHome(
                             .size(48.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainer)
-                            .clickable(onClick = onOpenDrawer),
+                            .clickable {
+                                haptic()
+                                onOpenDrawer()
+                            },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -454,6 +468,7 @@ fun GrokHome(
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .clickable {
+                                    haptic()
                                     if (AuthManager.currentDataScope() == groupScope) {
                                         NavigationController.navigateTo(GroupListKey(groupScope.inMemoryKey()))
                                     }
