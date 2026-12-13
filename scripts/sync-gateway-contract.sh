@@ -6,26 +6,29 @@ set -euo pipefail
 REF="${1:-main}"
 REPO="NousResearch/hermes-agent"
 CONTRACT_PATH="apps/shared/src/gateway-contract.openrpc.json"
-# REST routes the app calls outside the JSON-RPC contract (Gemini Live voice calls).
-ROUTES_PATH="hermes_cli/web_routers/audio.py"
-ROUTES_PREFIX="/api/audio/voice-live/"
-DEST="$(cd "$(dirname "$0")/.." && pwd)/app/src/test/resources/gateway-contract"
+PARITY_PATH="apps/docs/content/en/developer-guide/gateway-command-parity.md"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DEST="$ROOT/app/src/test/resources/gateway-contract"
 
 SHA="$(gh api "repos/$REPO/commits/$REF" --jq .sha)"
 DATE="$(gh api "repos/$REPO/commits/$SHA" --jq .commit.committer.date)"
 
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+gh api "repos/$REPO/tarball/$SHA" > "$TMP/upstream.tar.gz"
+tar -xzf "$TMP/upstream.tar.gz" -C "$TMP"
+UPSTREAM_DIR="$(find "$TMP" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+
 mkdir -p "$DEST"
-gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/$CONTRACT_PATH?ref=$SHA" > "$DEST/openrpc.json"
+cp "$UPSTREAM_DIR/$CONTRACT_PATH" "$DEST/openrpc.json"
 jq -e '.methods | length > 0' "$DEST/openrpc.json" > /dev/null
 
-# "METHOD /path" for every FastAPI route under $ROUTES_PREFIX, sorted. No match fails the refresh.
-gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/$ROUTES_PATH?ref=$SHA" \
-  | LC_ALL=C grep -oE "@router\.(get|post|put|patch|delete)\(\"${ROUTES_PREFIX}[^\"]*\"" \
-  | sed -E 's/@router\.([a-z]+)\("([^"]*)"/\1 \2/' \
-  | awk '{ print toupper($1) " " $2 }' \
-  | LC_ALL=C sort -u > "$DEST/rest-routes.txt"
-[[ -s "$DEST/rest-routes.txt" ]]
+cp "$UPSTREAM_DIR/$PARITY_PATH" "$DEST/command-parity.md"
+test "$(grep -c '^| `/' "$DEST/command-parity.md")" -ge 50
 
-printf 'repo: %s\nref: %s\nsha: %s\ndate: %s\npath: %s\nroutes: %s\n' \
-  "$REPO" "$REF" "$SHA" "${DATE%%T*}" "$CONTRACT_PATH" "$ROUTES_PATH" > "$DEST/SOURCE"
-echo "Vendored $REPO@$SHA. Run ./gradlew testDebugUnitTest --tests '*GatewayContractTest' --tests '*GatewayRouteContractTest' --tests '*VoiceLiveRouteContractTest' and review the diff."
+python3 "$ROOT/scripts/extract-gateway-contract-surfaces.py" "$UPSTREAM_DIR" "$DEST"
+
+printf 'repo: %s\nref: %s\nsha: %s\ndate: %s\npath: %s\ncommand_parity_path: %s\nrest_routes: rest-routes.json\nauthority_ws_methods: authority-ws-methods.json\n' \
+  "$REPO" "$REF" "$SHA" "${DATE%%T*}" "$CONTRACT_PATH" "$PARITY_PATH" > "$DEST/SOURCE"
+echo "Vendored $REPO@$SHA. Run ./gradlew testDebugUnitTest --tests '*Gateway*ContractTest' --tests '*GatewayAuthoritySurfaceTest' and review the diff."
