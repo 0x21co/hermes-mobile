@@ -266,7 +266,6 @@
     <string name="home_title">Start</string>
     <string name="home_ask_bot">%1$s fragen</string>
     <string name="home_play">Vorlesen</string>
-    <string name="home_voice">Sprache</string>
     <string name="chat_status_connecting">Verbindung zu Hermes wird hergestellt…</string>
     <string name="chat_resume_error_title">Verbindung zu dieser Sitzung nicht möglich</string>
     <string name="chat_status_reconnecting">Verbindung wird wiederhergestellt…</string>

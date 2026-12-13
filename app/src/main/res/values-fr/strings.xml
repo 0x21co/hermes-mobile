@@ -2339,7 +2339,6 @@
     <string name="home_title">Accueil</string>
     <string name="home_ask_bot">Demander à %1$s</string>
     <string name="home_play">Jouer</string>
-    <string name="home_voice">Voix</string>
     <string name="settings_haptic_feedback_title">Retour haptique</string>
     <string name="settings_haptic_feedback_desc">Courte vibration quand vous appuyez sur retour, ouvrez le menu de la discussion ou touchez le bot</string>
     <string name="cron_inbox_title">Boîte cron</string>

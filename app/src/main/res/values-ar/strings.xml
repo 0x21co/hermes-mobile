@@ -2616,7 +2616,6 @@
     <string name="home_title">الرئيسية</string>
     <string name="home_ask_bot">اسأل %1$s</string>
     <string name="home_play">تشغيل</string>
-    <string name="home_voice">صوت</string>
     <string name="settings_haptic_feedback_title">الاستجابة اللمسية</string>
     <string name="settings_haptic_feedback_desc">اهتزاز قصير عند النقر على رجوع أو فتح قائمة المحادثة أو النقر على الروبوت</string>
     <string name="cron_inbox_title">صندوق وارد Cron</string>

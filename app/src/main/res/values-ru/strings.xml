@@ -2527,7 +2527,6 @@
     <string name="home_title">Главная</string>
     <string name="home_ask_bot">Спросить %1$s</string>
     <string name="home_play">Играть</string>
-    <string name="home_voice">Голос</string>
     <string name="settings_haptic_feedback_title">Тактильный отклик</string>
     <string name="settings_haptic_feedback_desc">Короткая вибрация при нажатии «Назад», открытии меню чата или касании бота</string>
     <string name="cron_inbox_title">Входящие cron</string>

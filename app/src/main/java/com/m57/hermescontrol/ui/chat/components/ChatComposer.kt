@@ -143,6 +143,8 @@ fun ChatInputBar(
     receiveContentListener: ReceiveContentListener? = null,
     isReceivingContent: Boolean = false,
     homeBar: Boolean = false,
+    onVoiceCallTap: (() -> Unit)? = null,
+    voiceCallActive: Boolean = false,
     askLabel: String? = null,
 ) {
     val inputText = inputState.text.toString()
@@ -533,6 +535,8 @@ fun ChatInputBar(
                         pendingReasoningLevel = pendingReasoningLevel,
                         isSessionReady = isSessionReady,
                         showVoiceCall = homeBar,
+                        onVoiceCallTap = onVoiceCallTap,
+                        voiceCallActive = voiceCallActive,
                     )
 
                     AttachmentTray(

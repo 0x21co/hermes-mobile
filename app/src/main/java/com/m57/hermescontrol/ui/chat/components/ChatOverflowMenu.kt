@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Extension
@@ -51,17 +50,7 @@ import com.m57.hermescontrol.ui.chat.ChatKeepScreenAwakeMenuItem
 internal fun ChatOverflowMenuContent(
     onOpenBotSettings: (() -> Unit)?,
     onOpenAdvancedSettings: () -> Unit,
-    onStartVoiceCall: (() -> Unit)? = null,
 ) {
-    // Gemini Live: shown while this chat has a session the call can hand work to.
-    if (onStartVoiceCall != null) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.voice_call_start)) },
-            leadingIcon = { Icon(Icons.Filled.Call, contentDescription = null) },
-            onClick = onStartVoiceCall,
-            modifier = Modifier.testTag("chat_menu_voice_call"),
-        )
-    }
     // Same destination as tapping the bot name in the chat header. Hidden while a
     // profile lock is on or when no bot scope is known (the caller passes null).
     if (onOpenBotSettings != null) {

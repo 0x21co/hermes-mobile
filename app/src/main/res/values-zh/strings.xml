@@ -2331,7 +2331,6 @@
     <string name="home_title">主页</string>
     <string name="home_ask_bot">询问 %1$s</string>
     <string name="home_play">播放</string>
-    <string name="home_voice">语音</string>
     <string name="settings_haptic_feedback_title">触感反馈</string>
     <string name="settings_haptic_feedback_desc">点按返回、打开聊天菜单或点按机器人时短暂振动</string>
     <string name="cron_inbox_title">Cron 收件箱</string>

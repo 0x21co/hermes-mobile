@@ -953,11 +953,6 @@ fun ChatScreen(
                                         }
                                     },
                                 onOpenAdvancedSettings = { showAdvancedSettings = true },
-                                onStartVoiceCall =
-                                    {
-                                        showSessionMenu = false
-                                        startVoiceCall()
-                                    }.takeIf { state.isConnected && !voiceCall.active },
                             )
                             return@DropdownMenu
                         }
@@ -1102,6 +1097,8 @@ fun ChatScreen(
                     isFastModeChanging = state.isFastModeChanging,
                     onToggleFastMode = { viewModel.toggleFastMode() },
                     homeBar = true,
+                    onVoiceCallTap = startVoiceCall,
+                    voiceCallActive = voiceCall.active,
                     askLabel = stringResource(R.string.home_ask_bot, agentName),
                 )
             }

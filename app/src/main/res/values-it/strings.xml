@@ -2345,7 +2345,6 @@
     <string name="home_title">Home</string>
     <string name="home_ask_bot">Chiedi a %1$s</string>
     <string name="home_play">Gioca</string>
-    <string name="home_voice">Voce</string>
     <string name="settings_haptic_feedback_title">Feedback aptico</string>
     <string name="settings_haptic_feedback_desc">Breve vibrazione quando tocchi indietro, apri il menu della chat o tocchi il bot</string>
     <string name="cron_inbox_title">Posta cron</string>

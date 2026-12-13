@@ -2314,7 +2314,6 @@
     <string name="home_title">Beranda</string>
     <string name="home_ask_bot">Tanya %1$s</string>
     <string name="home_play">Putar</string>
-    <string name="home_voice">Suara</string>
     <string name="settings_haptic_feedback_title">Umpan balik haptik</string>
     <string name="settings_haptic_feedback_desc">Getaran singkat saat Anda mengetuk kembali, membuka menu obrolan, atau mengetuk bot</string>
     <string name="cron_inbox_title">Kotak masuk cron</string>

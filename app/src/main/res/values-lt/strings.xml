@@ -2389,7 +2389,6 @@
     <string name="home_title">Pradžia</string>
     <string name="home_ask_bot">Klausti: %1$s</string>
     <string name="home_play">Žaisti</string>
-    <string name="home_voice">Balsas</string>
     <string name="settings_haptic_feedback_title">Haptinis atsakas</string>
     <string name="settings_haptic_feedback_desc">Trumpas virpesys, kai paliečiate atgal, atidarote pokalbio meniu arba paliečiate robotą</string>
     <string name="cron_inbox_title">Cron gautieji</string>

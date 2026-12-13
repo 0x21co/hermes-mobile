@@ -2124,7 +2124,6 @@
     <string name="home_title">ホーム</string>
     <string name="home_ask_bot">%1$sに聞く</string>
     <string name="home_play">遊ぶ</string>
-    <string name="home_voice">音声</string>
     <string name="settings_haptic_feedback_title">触覚フィードバック</string>
     <string name="settings_haptic_feedback_desc">戻る、チャットメニューを開く、ボットをタップしたときに短く振動します</string>
     <string name="cron_inbox_title">Cronインボックス</string>
