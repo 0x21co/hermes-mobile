@@ -38,7 +38,13 @@ jobs:
       - name: Build assembleDebug
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug -PversionName="$(tr -d '[:space:]' < release-version.txt)"
+          # installOverRelease keeps the real application id, so the APK updates the installed app (the
+          # committed debug keystore matches earlier debug builds). The version code must beat the
+          # installed one: 5.0.1 shipped as 50001, so 5.1.0 starts at 50100 and grows per run.
+          version="$(tr -d '[:space:]' < release-version.txt)"
+          IFS=. read -r major minor patch <<< "$version"
+          code=$(( major * 10000 + minor * 100 + patch + GITHUB_RUN_NUMBER ))
+          ./gradlew assembleDebug -PinstallOverRelease=true -PversionName="$version" -PversionCode="$code"
 
       - name: Publish prerelease
         env:
