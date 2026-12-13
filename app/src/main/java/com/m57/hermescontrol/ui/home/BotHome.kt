@@ -167,7 +167,10 @@ fun BotHome(
         )
     }
 
-    MaterialTheme(colorScheme = MaterialTheme.colorScheme.homeBot()) {
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.homeBot(),
+        shapes = MaterialTheme.shapes.homeBot(),
+    ) {
         Column(
             modifier =
                 modifier

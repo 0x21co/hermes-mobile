@@ -798,7 +798,10 @@ fun ChatScreen(
                 }
             }
         }
-    MaterialTheme(colorScheme = MaterialTheme.colorScheme.homeBot(HomeChatCanvas)) {
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.homeBot(HomeChatCanvas),
+        shapes = MaterialTheme.shapes.homeBot(),
+    ) {
         HermesScaffold(
             showConnectionBanner = false,
             modifier = modifier,
