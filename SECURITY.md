@@ -15,7 +15,7 @@ Do not open a public GitHub issue for security bugs.
 
 Report them privately through GitHub:
 
-- [Report a vulnerability on GitHub](https://github.com/0x21co/homie/security/advisories/new)
+- [Report a vulnerability on GitHub](https://github.com/0x21sh/homie/security/advisories/new)
 
 Include:
 

@@ -6,6 +6,12 @@ adds or changes compared with upstream Hermes Mobile. Upstream's own history sta
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] – 2026-12-14
+
+- Message menu (copy / select text) stays clear of the bot name and the composer
+- Bot photos on the home screen are always round
+- Repository links point at the new owner `0x21sh`
+
 ## [1.0.0] – 2026-12-14
 
 First release as **Homie**. The app was renamed from Hermes 0x21, with a new app ID (`co.homie.app`), a new
