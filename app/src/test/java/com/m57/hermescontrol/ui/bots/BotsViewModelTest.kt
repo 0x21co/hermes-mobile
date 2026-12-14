@@ -154,7 +154,7 @@ class BotsViewModelTest {
             val hermesBots = configureCall.uiMeta!!["hermes-bots"]!!.jsonObject
             assertEquals("photo", hermesBots["imageKind"]!!.jsonPrimitive.content)
             val avatar = hermesBots["avatar"]!!.jsonObject
-            assertEquals(dataUri, avatar["image_url"]!!.jsonPrimitive.content)
+            assertNull(avatar["image_url"])
 
             val assetCall =
                 rpc.calls
@@ -208,6 +208,7 @@ class BotsViewModelTest {
                 shape = "hexagon",
                 color = "#0D9488",
                 imageUrl = null,
+                removeAvatar = true,
             ) {}
             advanceUntilIdle()
 
@@ -227,6 +228,66 @@ class BotsViewModelTest {
             assertEquals("avatar", assetCall.asset)
             assertEquals(true, assetCall.clear)
             assertNull(assetCall.data)
+        }
+
+    @Test
+    fun savingWithoutReuploadKeepsExistingAvatar() =
+        runTest(testDispatcher) {
+            val existingBot =
+                ProfileInfo(
+                    name = "scout",
+                    ui_meta =
+                        mapOf(
+                            "hermes-bots" to
+                                buildJsonObject {
+                                    put(
+                                        "avatar",
+                                        buildJsonObject {
+                                            put("shape", JsonPrimitive("circle"))
+                                            put("color", JsonPrimitive("#4F46E5"))
+                                            put("image_url", JsonPrimitive("data:image/png;base64,AA=="))
+                                        },
+                                    )
+                                },
+                        ),
+                )
+            coEvery { api.getProfiles() } returns Response.success(ProfilesResponse(profiles = listOf(existingBot)))
+
+            val rpc =
+                FakeRpcCaller { method, _ ->
+                    when (method) {
+                        WsMethods.PROFILES_CONFIGURE -> buildJsonObject { put("ok", JsonPrimitive(true)) }
+                        WsMethods.PROFILES_SET_ASSET -> error("asset must not be touched when the photo is kept")
+                        else -> error("unexpected method: $method")
+                    }
+                }
+            val vm = BotsViewModel(ioDispatcher = testDispatcher, autoLoad = false, rpcCaller = rpc)
+            vm.loadBots()
+            advanceUntilIdle()
+
+            var saved = false
+            vm.updateBotMeta(
+                name = "scout",
+                title = "Scout",
+                description = "Helper",
+                shape = "hexagon",
+                color = "#0D9488",
+                imageUrl = null,
+            ) { saved = true }
+            advanceUntilIdle()
+
+            assertTrue(saved)
+            assertTrue(rpc.calls.none { it.first == WsMethods.PROFILES_SET_ASSET })
+            val configureCall =
+                rpc.calls
+                    .first { it.first == WsMethods.PROFILES_CONFIGURE }
+                    .second as ProfilesConfigureParams
+            val hermesBots = configureCall.uiMeta!!["hermes-bots"]!!.jsonObject
+            assertEquals("photo", hermesBots["imageKind"]!!.jsonPrimitive.content)
+            assertEquals(
+                "data:image/png;base64,AA==",
+                hermesBots["avatar"]!!.jsonObject["image_url"]!!.jsonPrimitive.content,
+            )
         }
 
     @Test

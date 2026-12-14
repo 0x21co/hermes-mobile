@@ -978,7 +978,12 @@ class BotsViewModel(
                                 BotRosterMeta(
                                     title = title.ifBlank { null },
                                     description = description.ifBlank { null },
-                                    avatar = BotAvatarMeta(shape = shape, color = color, image_url = cleanImage),
+                                    avatar =
+                                        BotAvatarMeta(
+                                            shape = shape,
+                                            color = color,
+                                            image_url = cleanImage?.takeUnless { it.startsWith("data:") },
+                                        ),
                                 )
                             try {
                                 wsClientConfigureBot(
@@ -986,6 +991,7 @@ class BotsViewModel(
                                     botMeta,
                                     soul = composeBotSoul(createdName, title, description),
                                     gateway = gateway,
+                                    hasAvatarAsset = cleanImage?.startsWith("data:") == true,
                                 )
                                 syncAvatarAsset(
                                     createdName,
@@ -1097,6 +1103,7 @@ class BotsViewModel(
         shape: String,
         color: String,
         imageUrl: String? = null,
+        removeAvatar: Boolean = false,
         onSuccess: () -> Unit,
     ) {
         if (saveMetaJob?.isActive == true || ProfileLock.isLocked) return
@@ -1110,6 +1117,16 @@ class BotsViewModel(
                 val existingMeta = bot?.botMeta() ?: BotRosterMeta()
                 val hadPreviousImage = bot?.has_avatar == true || !existingMeta.avatar?.image_url.isNullOrBlank()
                 val cleanImage = imageUrl?.takeIf { it.isNotBlank() }
+                // Saving without a fresh upload keeps the stored photo (gateway asset
+                // and any ui_meta image); only an explicit "back to shape" removes it.
+                val existingImageUrl = existingMeta.avatar?.image_url?.takeIf { it.isNotBlank() }
+                // A new inline photo goes only to the asset store, not to capped ui_meta.
+                val effectiveImage =
+                    if (cleanImage != null) {
+                        cleanImage.takeUnless { it.startsWith("data:") }
+                    } else {
+                        existingImageUrl?.takeIf { !removeAvatar }
+                    }
                 val updatedMeta =
                     existingMeta.copy(
                         title = title.ifBlank { null },
@@ -1118,15 +1135,21 @@ class BotsViewModel(
                             BotAvatarMeta(
                                 shape = shape,
                                 color = color,
-                                image_url = cleanImage,
+                                image_url = effectiveImage,
                             ),
                     )
                 try {
-                    wsClientConfigureBot(name, updatedMeta, gateway = gateway)
+                    wsClientConfigureBot(
+                        name,
+                        updatedMeta,
+                        gateway = gateway,
+                        hasAvatarAsset =
+                            cleanImage?.startsWith("data:") == true || (!removeAvatar && bot?.has_avatar == true),
+                    )
                     syncAvatarAsset(
                         name = name,
                         imageUrl = cleanImage,
-                        hadPreviousImage = hadPreviousImage,
+                        hadPreviousImage = hadPreviousImage && removeAvatar,
                         gateway = gateway,
                     )
                 } catch (e: CancellationException) {
@@ -1477,13 +1500,14 @@ class BotsViewModel(
         meta: BotRosterMeta,
         soul: String? = null,
         gateway: BotIconGateway? = null,
+        hasAvatarAsset: Boolean = false,
     ) {
         val metaMap =
             buildMap<String, Any> {
                 meta.title?.let { put("title", it) }
                 meta.description?.let { put("description", it) }
                 meta.avatar?.let { av ->
-                    val hasImage = !av.image_url.isNullOrBlank()
+                    val hasImage = hasAvatarAsset || !av.image_url.isNullOrBlank()
                     put(
                         "avatar",
                         buildMap<String, Any> {

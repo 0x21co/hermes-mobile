@@ -1,5 +1,9 @@
 package com.m57.hermescontrol.ui.bots
 
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,23 +28,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.m57.hermescontrol.ExternalActivityLifecycleGuard
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.applock.AlertDialog
 import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
 import com.m57.hermescontrol.data.ws.contract.PetGalleryEntry
+import com.m57.hermescontrol.launchExternalActivityWithLease
 import com.m57.hermescontrol.theme.parseHexColor
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.MobileBotIcon
+import com.m57.hermescontrol.ui.pet.create.ReferenceImageEncoder
+import kotlinx.coroutines.launch
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
+import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
 import com.m57.hermescontrol.ui.common.ExpressiveOutlinedButton as OutlinedButton
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 
@@ -84,6 +95,28 @@ fun CreateBotDialog(
     var selectedColor by remember { mutableStateOf(PALETTE_COLORS[0]) }
     var selectedImageUrl by remember { mutableStateOf<String?>(null) }
     var showPetPicker by remember { mutableStateOf(false) }
+    var isUploadingImage by remember { mutableStateOf(false) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val uploadFailedMessage = stringResource(R.string.bots_avatar_upload_failed)
+    val photoPickerLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            ExternalActivityLifecycleGuard.externalActivityReturned()
+            if (uri != null) {
+                isUploadingImage = true
+                uploadError = null
+                scope.launch {
+                    runCatching { ReferenceImageEncoder.encodeUri(context, uri) }
+                        .onSuccess { selectedImageUrl = it.dataUri }
+                        .onFailure { e ->
+                            Log.e("CreateBotDialog", "Avatar photo upload failed", e)
+                            uploadError = uploadFailedMessage
+                        }
+                    isUploadingImage = false
+                }
+            }
+        }
 
     var selectedIcon by remember { mutableStateOf<BotIcon?>(null) }
     var showIconPicker by remember { mutableStateOf(false) }
@@ -184,14 +217,37 @@ fun CreateBotDialog(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { showPetPicker = true }) {
+                            OutlinedButton(
+                                onClick = {
+                                    launchExternalActivityWithLease(context) {
+                                        photoPickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                        )
+                                    }
+                                },
+                                enabled = !isUploadingImage && !state.creatingBot,
+                            ) {
+                                if (isUploadingImage) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                                } else {
+                                    Text(stringResource(R.string.bots_avatar_upload_photo))
+                                }
+                            }
+                            OutlinedButton(onClick = { showPetPicker = true }, enabled = !state.creatingBot) {
                                 Text(stringResource(R.string.bots_avatar_pick_pet))
                             }
                             if (selectedImageUrl != null) {
-                                TextButton(onClick = { selectedImageUrl = null }) {
+                                TextButton(onClick = { selectedImageUrl = null }, enabled = !state.creatingBot) {
                                     Text(stringResource(R.string.bots_avatar_back_to_shape))
                                 }
                             }
+                        }
+                        uploadError?.let { error ->
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                     }
                 }
@@ -329,7 +385,7 @@ fun CreateBotDialog(
                         )
                     }
                 },
-                enabled = isValid && !state.creatingBot,
+                enabled = isValid && !state.creatingBot && !isUploadingImage,
             ) {
                 Text(
                     stringResource(
