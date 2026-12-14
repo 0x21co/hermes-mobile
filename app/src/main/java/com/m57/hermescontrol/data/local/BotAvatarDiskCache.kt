@@ -1,12 +1,13 @@
 package com.m57.hermescontrol.data.local
 
 import android.content.Context
+import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.remote.OkHttpProvider
 import kotlinx.serialization.Serializable
 import java.io.File
 
 /**
- * Bot photos kept on disk so the home screen shows them at once after the process was killed.
+ * Bot photos and the bot list kept on disk so the home screen shows them at once after the process was killed.
  * App-private cache file; wiped on logout and free for the system to drop.
  */
 object BotAvatarDiskCache {
@@ -16,6 +17,7 @@ object BotAvatarDiskCache {
         val installId: String? = null,
         val urls: Map<String, String> = emptyMap(),
         val resolved: Set<String> = emptySet(),
+        val profiles: List<ProfileInfo> = emptyList(),
     )
 
     @Volatile

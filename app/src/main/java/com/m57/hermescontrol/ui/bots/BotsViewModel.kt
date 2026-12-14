@@ -95,6 +95,7 @@ private object AvatarUrlCache {
     private var installId: String? = null
     private var urls: Map<String, String> = emptyMap()
     private var resolved: Set<String> = emptySet()
+    private var profiles: List<ProfileInfo> = emptyList()
 
     /** After a process restart memory is empty; fall back to the disk copy for this connection. */
     private fun hydrate(connection: DataScope?) {
@@ -104,6 +105,13 @@ private object AvatarUrlCache {
         installId = stored.installId
         urls = stored.urls
         resolved = stored.resolved
+        profiles = stored.profiles
+    }
+
+    @Synchronized
+    fun profiles(connection: DataScope?): List<ProfileInfo> {
+        hydrate(connection)
+        return if (connection != null && connection == owner) profiles else emptyList()
     }
 
     @Synchronized
@@ -145,11 +153,12 @@ private object AvatarUrlCache {
     }
 
     /** Writes the current photos to disk; called once a refresh has fetched them all. */
-    fun persist() {
+    fun persist(list: List<ProfileInfo>) {
         val snapshot =
             synchronized(this) {
                 val connection = owner ?: return
-                BotAvatarDiskCache.Snapshot(connection.persistentKey(), installId, urls, resolved)
+                profiles = list
+                BotAvatarDiskCache.Snapshot(connection.persistentKey(), installId, urls, resolved, list)
             }
         BotAvatarDiskCache.save(snapshot)
     }
@@ -427,7 +436,7 @@ class BotsViewModel(
                             state.copy(
                                 connectionOwner = connection,
                                 iconInstallId = null,
-                                profiles = emptyList(),
+                                profiles = AvatarUrlCache.profiles(connection),
                                 avatarDataUrls = AvatarUrlCache.get(connection, null),
                                 avatarResolved = AvatarUrlCache.resolved(connection, null),
                                 activeProfileName = null,
@@ -561,7 +570,7 @@ class BotsViewModel(
                 if (loaded != null) {
                     launch {
                         loadAvatarUrls(loaded, owner)
-                        AvatarUrlCache.persist()
+                        AvatarUrlCache.persist(loaded)
                     }
                     if (gateway != null && _uiState.value.iconRosterReady && !ProfileLock.isLocked) {
                         seedMissingIcons(gateway, loaded)
