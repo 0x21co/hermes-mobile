@@ -57,6 +57,7 @@ import com.m57.hermescontrol.theme.LocalChatBubbleStyle
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.UserMessageBubbleShape
 import com.m57.hermescontrol.theme.userBubbleColors
+import com.m57.hermescontrol.ui.chat.components.MessageTapMenu
 import com.m57.hermescontrol.ui.chat.components.rememberCopyFeedback
 import com.m57.hermescontrol.ui.chat.tool.ToolJson
 import com.m57.hermescontrol.util.BidiUtils
@@ -149,7 +150,7 @@ fun UserBubble(
             val bubbleColors = userBubbleColors(colors, LocalChatBubbleStyle.current)
             val bubbleColor = if (homeDark) com.m57.hermescontrol.theme.HomeBubbleUser else bubbleColors.container
             val userBubbleTextColor = if (homeDark) com.m57.hermescontrol.theme.HomeInk else bubbleColors.content
-            Box {
+            MessageTapMenu(content = message.content, enabled = !message.isStreaming) {
                 Surface(
                     modifier = Modifier.widthIn(max = maxBubbleWidth).testTag("chat_bubble_user"),
                     shape = if (homeDark) RoundedCornerShape(22.dp) else UserMessageBubbleShape,

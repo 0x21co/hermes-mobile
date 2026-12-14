@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.BotAvatarDiskCache
 import com.m57.hermescontrol.data.local.DataScope
 import com.m57.hermescontrol.data.model.BotAvatarMeta
 import com.m57.hermescontrol.data.model.BotIcon
@@ -84,6 +85,12 @@ data class PetAvatarPickerState(
     val error: String? = null,
 )
 
+/** Marker returned by a photo lookup that failed (as opposed to "this bot has no photo"); compared by identity. */
+private val AVATAR_FETCH_FAILED: String = String(charArrayOf('!'))
+
+/** Drops the in-memory bot photo cache; tests share one process and must not see each other's bots. */
+internal fun clearBotAvatarMemoryCache() = AvatarUrlCache.clear()
+
 /**
  * Bot photos fetched over the gateway, kept for the process so the home screen shows them at once
  * when it is entered again. The view model is rebuilt per screen visit and would otherwise show the
@@ -94,19 +101,50 @@ private object AvatarUrlCache {
     private var installId: String? = null
     private var urls: Map<String, String> = emptyMap()
     private var resolved: Set<String> = emptySet()
+    private var profiles: List<ProfileInfo> = emptyList()
+
+    @Synchronized
+    fun clear() {
+        owner = null
+        installId = null
+        urls = emptyMap()
+        resolved = emptySet()
+        profiles = emptyList()
+    }
+
+    /** After a process restart memory is empty; fall back to the disk copy for this connection. */
+    private fun hydrate(connection: DataScope?) {
+        if (connection == null || connection == owner) return
+        val stored = BotAvatarDiskCache.load(connection.persistentKey()) ?: return
+        owner = connection
+        installId = stored.installId
+        urls = stored.urls
+        resolved = stored.resolved
+        profiles = stored.profiles
+    }
+
+    @Synchronized
+    fun profiles(connection: DataScope?): List<ProfileInfo> {
+        hydrate(connection)
+        return if (connection != null && connection == owner) profiles else emptyList()
+    }
 
     @Synchronized
     fun resolved(
         connection: DataScope?,
         install: String?,
-    ): Set<String> = if (get(connection, install).isNotEmpty() || connection == owner) resolved else emptySet()
+    ): Set<String> {
+        hydrate(connection)
+        return if (get(connection, install).isNotEmpty() || connection == owner) resolved else emptySet()
+    }
 
     @Synchronized
     fun get(
         connection: DataScope?,
         install: String?,
-    ): Map<String, String> =
-        if (connection != null &&
+    ): Map<String, String> {
+        hydrate(connection)
+        return if (connection != null &&
             connection == owner &&
             (install == null || installId == null || install == installId)
         ) {
@@ -114,6 +152,7 @@ private object AvatarUrlCache {
         } else {
             emptyMap()
         }
+    }
 
     @Synchronized
     fun put(
@@ -126,6 +165,17 @@ private object AvatarUrlCache {
         installId = install
         urls = value
         resolved = done
+    }
+
+    /** Writes the current photos to disk; called once a refresh has fetched them all. */
+    fun persist(list: List<ProfileInfo>) {
+        val snapshot =
+            synchronized(this) {
+                val connection = owner ?: return
+                profiles = list
+                BotAvatarDiskCache.Snapshot(connection.persistentKey(), installId, urls, resolved, list)
+            }
+        BotAvatarDiskCache.save(snapshot)
     }
 }
 
@@ -401,7 +451,7 @@ class BotsViewModel(
                             state.copy(
                                 connectionOwner = connection,
                                 iconInstallId = null,
-                                profiles = emptyList(),
+                                profiles = AvatarUrlCache.profiles(connection),
                                 avatarDataUrls = AvatarUrlCache.get(connection, null),
                                 avatarResolved = AvatarUrlCache.resolved(connection, null),
                                 activeProfileName = null,
@@ -533,7 +583,10 @@ class BotsViewModel(
                         visibleProfiles
                     }
                 if (loaded != null) {
-                    launch { loadAvatarUrls(loaded, owner) }
+                    launch {
+                        loadAvatarUrls(loaded, owner)
+                        AvatarUrlCache.persist(loaded)
+                    }
                     if (gateway != null && _uiState.value.iconRosterReady && !ProfileLock.isLocked) {
                         seedMissingIcons(gateway, loaded)
                     }
@@ -604,7 +657,9 @@ class BotsViewModel(
                         state
                     } else {
                         val urls =
-                            if (url == null) {
+                            if (url === AVATAR_FETCH_FAILED) {
+                                state.avatarDataUrls
+                            } else if (url == null) {
                                 state.avatarDataUrls - profile.name
                             } else {
                                 state.avatarDataUrls + (profile.name to url)
@@ -640,7 +695,8 @@ class BotsViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            fallback
+            // A failed lookup must not erase a photo we already have; the caller keeps it.
+            AVATAR_FETCH_FAILED
         }
     }
 

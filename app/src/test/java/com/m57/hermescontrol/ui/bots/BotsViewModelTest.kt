@@ -81,6 +81,7 @@ class BotsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        clearBotAvatarMemoryCache()
         mockkObject(AuthManager)
         mockkObject(ApiClient)
         mockkObject(HermesWsClient)

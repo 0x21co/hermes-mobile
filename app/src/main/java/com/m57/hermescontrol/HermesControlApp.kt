@@ -11,6 +11,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.m57.hermescontrol.data.local.AgentDisplayName
 import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.data.local.BotAvatarDiskCache
 import com.m57.hermescontrol.data.local.ComposerDraftStore
 import com.m57.hermescontrol.data.local.SessionListCacheStore
 import com.m57.hermescontrol.data.remote.CertificateImageInterceptor
@@ -71,6 +72,7 @@ class HermesControlApp :
         AnalyticsWidgetLifecycle.initialize(this, appScope)
         NetworkMonitor.init(this)
         SessionListCacheStore.init(this)
+        BotAvatarDiskCache.init(this)
         // Issue #1642: "finished, not opened yet" marks for History.
         SessionAttentionStore.init(this)
         SessionAttentionTracker.start(appScope)

@@ -2597,4 +2597,6 @@
     <string name="bots_voice_default">Standard</string>
     <string name="bots_voice_done">Fertig</string>
     <string name="bots_voice_preview">Hörprobe von %1$s abspielen</string>
+    <string name="chat_message_copy">Nachricht kopieren</string>
+    <string name="chat_message_select_text">Text auswählen</string>
 </resources>
