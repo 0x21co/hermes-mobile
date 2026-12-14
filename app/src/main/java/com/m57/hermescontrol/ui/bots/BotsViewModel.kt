@@ -85,6 +85,9 @@ data class PetAvatarPickerState(
     val error: String? = null,
 )
 
+/** Marker returned by a photo lookup that failed (as opposed to "this bot has no photo"); compared by identity. */
+private val AVATAR_FETCH_FAILED: String = String(charArrayOf('!'))
+
 /**
  * Bot photos fetched over the gateway, kept for the process so the home screen shows them at once
  * when it is entered again. The view model is rebuilt per screen visit and would otherwise show the
@@ -642,7 +645,9 @@ class BotsViewModel(
                         state
                     } else {
                         val urls =
-                            if (url == null) {
+                            if (url === AVATAR_FETCH_FAILED) {
+                                state.avatarDataUrls
+                            } else if (url == null) {
                                 state.avatarDataUrls - profile.name
                             } else {
                                 state.avatarDataUrls + (profile.name to url)
@@ -678,7 +683,8 @@ class BotsViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            fallback
+            // A failed lookup must not erase a photo we already have; the caller keeps it.
+            AVATAR_FETCH_FAILED
         }
     }
 
