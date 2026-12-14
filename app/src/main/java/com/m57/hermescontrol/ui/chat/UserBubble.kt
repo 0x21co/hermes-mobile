@@ -154,17 +154,16 @@ fun UserBubble(
             val bubbleColor =
                 botColor ?: if (homeDark) com.m57.hermescontrol.theme.HomeBubbleUser else bubbleColors.container
             val userBubbleTextColor =
-                when {
-                    botColor != null ->
-                        if (botColor.luminance() > 0.5f) {
-                            com.m57.hermescontrol.theme.HomeCanvas
-                        } else {
-                            com.m57.hermescontrol.theme.HomeInk
-                        }
-
-                    homeDark -> com.m57.hermescontrol.theme.HomeInk
-
-                    else -> bubbleColors.content
+                if (botColor != null) {
+                    if (botColor.luminance() > 0.5f) {
+                        com.m57.hermescontrol.theme.HomeCanvas
+                    } else {
+                        com.m57.hermescontrol.theme.HomeInk
+                    }
+                } else if (homeDark) {
+                    com.m57.hermescontrol.theme.HomeInk
+                } else {
+                    bubbleColors.content
                 }
             MessageTapMenu(content = message.content, enabled = !message.isStreaming) {
                 Surface(
