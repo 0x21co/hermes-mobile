@@ -45,6 +45,7 @@ import com.m57.hermescontrol.ui.chat.MessageSegment
 import com.m57.hermescontrol.ui.chat.TokenEstimator
 import com.m57.hermescontrol.ui.chat.artifacts.ArtifactModel
 import com.m57.hermescontrol.ui.chat.components.MessageReactionChips
+import com.m57.hermescontrol.ui.chat.components.MessageTapMenu
 import com.m57.hermescontrol.ui.chat.components.ReasoningCard
 import com.m57.hermescontrol.ui.chat.components.SpeechPlaybackButton
 import com.m57.hermescontrol.ui.chat.components.rememberCopyFeedback
@@ -122,16 +123,18 @@ internal fun FullBleedAgentMessage(
         segments.forEach { segment ->
             when (segment) {
                 is MessageSegment.Text -> {
-                    SelectionContainer {
-                        MarkdownText(
-                            text = segment.text,
-                            textColor = textColor,
-                            isStreaming = message.isStreaming,
-                            searchQuery = searchQuery,
-                            isCurrentMatch = isCurrentMatch,
-                            onImageClick = onImageClick,
-                            onArtifactClick = onArtifactClick,
-                        )
+                    MessageTapMenu(content = message.content, enabled = !message.isStreaming) {
+                        SelectionContainer {
+                            MarkdownText(
+                                text = segment.text,
+                                textColor = textColor,
+                                isStreaming = message.isStreaming,
+                                searchQuery = searchQuery,
+                                isCurrentMatch = isCurrentMatch,
+                                onImageClick = onImageClick,
+                                onArtifactClick = onArtifactClick,
+                            )
+                        }
                     }
                 }
 

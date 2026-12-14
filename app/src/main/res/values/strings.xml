@@ -2952,4 +2952,6 @@
     <string name="bots_voice_done">Done</string>
     <string name="bots_voice_preview">Play sample of %1$s</string>
     <string name="bots_voice_sample">Say in one short sentence, in English: Hello, this is how I sound.</string>
+    <string name="chat_message_copy">Copy message</string>
+    <string name="chat_message_select_text">Select text</string>
 </resources>
