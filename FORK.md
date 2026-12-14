@@ -5,7 +5,7 @@ Bei jedem Upstream-Merge: Punkt für Punkt prüfen, dass nichts verloren geht.
 
 ## Remotes & Sync-Stand
 
-- `upstream` = Hy4ri/hermes-mobile, `origin` = 0x21co/homie
+- `upstream` = Hy4ri/hermes-mobile, `origin` = 0x21sh/homie
 - Letzter Sync-Stand: Tag `fork-sync-v5.0.1` (nach jedem Merge neuen Tag `fork-sync-vX.Y.Z` setzen)
 - `git rerere` ist aktiviert (gelöste Konflikte werden wiederverwendet)
 

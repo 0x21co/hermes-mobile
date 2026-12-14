@@ -92,14 +92,14 @@ internal fun AboutSection(
 
         if (BuildConfig.PLAY_DISTRIBUTION) {
             val uriHandler = LocalUriHandler.current
-            TextButton(onClick = { uriHandler.openUri("https://0x21co.github.io/homie/privacy.html") }) {
+            TextButton(onClick = { uriHandler.openUri("https://0x21sh.github.io/homie/privacy.html") }) {
                 Text(stringResource(R.string.settings_privacy_policy))
             }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "https://github.com/0x21co/homie",
+            text = "https://github.com/0x21sh/homie",
             style =
                 MaterialTheme.typography.bodySmall.copy(
                     color = MaterialTheme.colorScheme.primary,

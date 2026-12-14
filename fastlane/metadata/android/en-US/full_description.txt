@@ -15,6 +15,6 @@ It works on your home network, and over the internet when the server is behind H
 
 You need a running Hermes Agent with its dashboard. Voice calls need a server that supports them and a Gemini key configured on the server; audio goes to Google during a call.
 
-Source and releases: https://github.com/0x21co/homie
+Source and releases: https://github.com/0x21sh/homie
 
 Homie is not affiliated with or endorsed by Nous Research or Google.

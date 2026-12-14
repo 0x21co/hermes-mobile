@@ -20,7 +20,7 @@ import com.m57.hermescontrol.BuildConfig
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
 
-internal const val SUPPORT_URL = "https://github.com/0x21co/homie"
+internal const val SUPPORT_URL = "https://github.com/0x21sh/homie"
 
 @Composable
 internal fun SupportSection() {

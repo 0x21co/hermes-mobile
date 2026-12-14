@@ -56,7 +56,7 @@ The gallery shows Homie **4.6.1** on a Pixel. The device uses German labels. The
 
 ## Getting started
 
-1. **Install Homie.** It runs on Android 8.0 and newer. Check GitHub for published APKs or build a local APK using the steps below. [GitHub Releases](https://github.com/0x21co/homie/releases) · [Build from source](#build-from-source)
+1. **Install Homie.** It runs on Android 8.0 and newer. Check GitHub for published APKs or build a local APK using the steps below. [GitHub Releases](https://github.com/0x21sh/homie/releases) · [Build from source](#build-from-source)
 2. **Prepare the Hermes host.** Use the gateway Webapp on current Hermes Agent installs and configure sign-in for access from your phone. Existing installs that still serve the legacy dashboard can use their configured dashboard URL. [Webapp authentication](https://hermesagent.com/docs/user-guide/features/webapp-auth) · [Legacy dashboard guide](https://hermesagent.com/docs/user-guide/features/web-dashboard)
 3. **Connect from Android.** Open Homie, choose **Sign in**, and enter the server URL with its port, if required. Follow the sign-in flow offered by the server. Use HTTPS for remote connections and limit plain HTTP to a trusted local network. [Connection guide](https://github.com/Hy4ri/hermes-mobile/wiki/Connecting-to-Hermes)
 
@@ -69,7 +69,7 @@ The release app uses the Android package `co.homie.app`. The standard debug buil
 The app is built with Kotlin, Jetpack Compose, Material 3, and Room. Use JDK 21, the Android SDK 37.1 platform, and Android Build Tools 37.0.0. Set `ANDROID_HOME` to the SDK location or configure it through Android Studio.
 
 ```sh
-git clone https://github.com/0x21co/homie.git
+git clone https://github.com/0x21sh/homie.git
 cd homie
 ./gradlew assembleDebug
 ```
@@ -82,8 +82,8 @@ See the [contribution guide](CONTRIBUTING.md) for pull requests and checks, the 
 
 ## Credits and license
 
-Homie is independently maintained by 0x21co. It builds on Hermes Mobile by M57 (Hy4ri) and connects to Hermes Agent by Nous Research. [Upstream Hermes Mobile](https://github.com/Hy4ri/hermes-mobile) · [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+Homie is independently maintained by 0x21sh. It builds on Hermes Mobile by M57 (Hy4ri) and connects to Hermes Agent by Nous Research. [Upstream Hermes Mobile](https://github.com/Hy4ri/hermes-mobile) · [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 
 Homie is not affiliated with, endorsed by, or sponsored by Nous Research or Google. "Hermes" and "Gemini" are names of their respective owners and are used only to describe compatibility.
 
-Copyright © 2026 0x21co. Portions copyright © 2026 M57 (Hy4ri). Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and a statement of changes, and [THIRD_PARTY.md](THIRD_PARTY.md) for bundled components.
+Copyright © 2026 0x21sh. Portions copyright © 2026 M57 (Hy4ri). Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and a statement of changes, and [THIRD_PARTY.md](THIRD_PARTY.md) for bundled components.
