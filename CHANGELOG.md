@@ -6,6 +6,18 @@ adds or changes compared with upstream Hermes Mobile. Upstream's own history sta
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [Semantic Versioning](https://semver.org/).
 
+## [5.1.5] – 2026-12-14
+
+### Added
+
+- **Tap menu on messages.** Tapping a message offers "Copy message" and "Select text".
+- **Bubble color from the bot profile.** Your own chat bubbles use the color picked in the bot profile.
+
+### Fixed
+
+- **Cold start on Home.** Bot photos and the last bot list are kept on disk, so the big logo and the rows show at
+  once after the app is restarted. A failed photo lookup keeps the cached photo.
+
 ## [5.1.4] – 2026-12-13
 
 ### Fixed
