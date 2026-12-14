@@ -526,8 +526,8 @@ internal fun BotEditorDialogs(
             showIconPicker = true
         },
         onDismiss = { onDismiss() },
-        onSave = { title, description, shape, color, imageUrl ->
-            viewModel.updateBotMeta(bot.name, title, description, shape, color, imageUrl) {
+        onSave = { title, description, shape, color, imageUrl, removeAvatar ->
+            viewModel.updateBotMeta(bot.name, title, description, shape, color, imageUrl, removeAvatar) {
                 onDismiss()
             }
         },

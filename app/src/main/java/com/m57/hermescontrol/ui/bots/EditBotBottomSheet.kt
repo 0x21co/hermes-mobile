@@ -59,6 +59,7 @@ import com.m57.hermescontrol.launchExternalActivityWithLease
 import com.m57.hermescontrol.theme.parseHexColor
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.ui.common.MobileBotIcon
+import com.m57.hermescontrol.ui.common.resolvedBotAvatar
 import com.m57.hermescontrol.ui.pet.create.ReferenceImageEncoder
 import kotlinx.coroutines.launch
 import com.m57.hermescontrol.ui.common.ExpressiveButton as Button
@@ -86,7 +87,14 @@ private val PALETTE_COLORS =
 fun EditBotBottomSheet(
     bot: ProfileInfo,
     onDismiss: () -> Unit,
-    onSave: (title: String, description: String, shape: String, color: String, imageUrl: String?) -> Unit,
+    onSave: (
+        title: String,
+        description: String,
+        shape: String,
+        color: String,
+        imageUrl: String?,
+        removeAvatar: Boolean,
+    ) -> Unit,
     onDelete: () -> Unit,
     state: BotsUiState,
     onChangeIcon: () -> Unit,
@@ -101,7 +109,7 @@ fun EditBotBottomSheet(
     var description by remember { mutableStateOf(meta?.description ?: bot.effectiveDescription) }
     var selectedShape by remember { mutableStateOf(meta?.avatar?.shape ?: "circle") }
     var selectedColor by remember { mutableStateOf(meta?.avatar?.color ?: PALETTE_COLORS[0]) }
-    var selectedImageUrl by remember { mutableStateOf(meta?.avatar?.image_url?.takeIf { it.isNotBlank() }) }
+    var selectedImageUrl by remember { mutableStateOf<String?>(null) }
     // #2040: preview the gateway-stored avatar when ui_meta has no image, until the user opts back to a shape.
     var hideServerAvatar by remember { mutableStateOf(false) }
     var showPetPicker by remember { mutableStateOf(false) }
@@ -227,6 +235,13 @@ fun EditBotBottomSheet(
                         .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
+                // #2040: an uploaded photo lives in the gateway asset store, not ui_meta —
+                // resolve it through the same map the bot rows use so reopening the sheet
+                // still shows it.
+                val serverAvatarUrl = bot.resolvedBotAvatar(state.avatarDataUrls)?.image_url
+                val previewImageUrl =
+                    selectedImageUrl
+                        ?: if (hideServerAvatar) null else serverAvatarUrl
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     BotAvatar(
                         name = bot.name,
@@ -234,9 +249,7 @@ fun EditBotBottomSheet(
                             BotAvatarMeta(
                                 shape = selectedShape,
                                 color = selectedColor,
-                                image_url =
-                                    selectedImageUrl
-                                        ?: if (hideServerAvatar) null else bot.displayAvatarMeta?.image_url,
+                                image_url = previewImageUrl,
                             ),
                         size = 64.dp,
                         showPresence = false,
@@ -262,7 +275,7 @@ fun EditBotBottomSheet(
                         OutlinedButton(onClick = { showPetPicker = true }) {
                             Text(stringResource(R.string.bots_avatar_pick_pet))
                         }
-                        if (selectedImageUrl != null) {
+                        if (previewImageUrl != null) {
                             TextButton(
                                 onClick = {
                                     selectedImageUrl = null
@@ -466,9 +479,19 @@ fun EditBotBottomSheet(
 
             Button(
                 onClick = {
-                    onSave(title.trim(), description.trim(), selectedShape, selectedColor, selectedImageUrl)
+                    // Only an explicit "back to shape" removes the stored photo — saving
+                    // without a fresh upload keeps it.
+                    onSave(
+                        title.trim(),
+                        description.trim(),
+                        selectedShape,
+                        selectedColor,
+                        selectedImageUrl,
+                        selectedImageUrl == null && hideServerAvatar,
+                    )
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !isUploadingImage,
             ) {
                 Text(stringResource(R.string.bots_edit_save))
             }
