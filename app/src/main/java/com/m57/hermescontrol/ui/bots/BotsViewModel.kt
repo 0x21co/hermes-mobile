@@ -88,6 +88,9 @@ data class PetAvatarPickerState(
 /** Marker returned by a photo lookup that failed (as opposed to "this bot has no photo"); compared by identity. */
 private val AVATAR_FETCH_FAILED: String = String(charArrayOf('!'))
 
+/** Drops the in-memory bot photo cache; tests share one process and must not see each other's bots. */
+internal fun clearBotAvatarMemoryCache() = AvatarUrlCache.clear()
+
 /**
  * Bot photos fetched over the gateway, kept for the process so the home screen shows them at once
  * when it is entered again. The view model is rebuilt per screen visit and would otherwise show the
@@ -99,6 +102,15 @@ private object AvatarUrlCache {
     private var urls: Map<String, String> = emptyMap()
     private var resolved: Set<String> = emptySet()
     private var profiles: List<ProfileInfo> = emptyList()
+
+    @Synchronized
+    fun clear() {
+        owner = null
+        installId = null
+        urls = emptyMap()
+        resolved = emptySet()
+        profiles = emptyList()
+    }
 
     /** After a process restart memory is empty; fall back to the disk copy for this connection. */
     private fun hydrate(connection: DataScope?) {
