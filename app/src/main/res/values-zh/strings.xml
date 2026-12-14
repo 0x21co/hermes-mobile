@@ -1,6 +1,6 @@
 <resources>
     <!-- Simplified Chinese (zh) translation -->
-    <string name="app_name">Hermes 0x21</string>
+    <string name="app_name">Homie</string>
     <string name="chat_send_desc">发送</string>
     <string name="chat_mic_listening">正在聆听…</string>
     <string name="stt_permission_denied">语音输入需要麦克风权限</string>
@@ -231,7 +231,7 @@
     <string name="settings_action_test_connection">测试连接</string>
     <string name="settings_sec_about">关于</string>
     <string name="settings_sec_language">语言</string>
-    <string name="settings_about_app_name">Hermes 0x21</string>
+    <string name="settings_about_app_name">Homie</string>
     <string name="settings_about_version">版本</string>
     <string name="settings_about_build">构建</string>
     <string name="settings_about_debug">调试版</string>
@@ -1196,7 +1196,7 @@
     <string name="auth_login_error_unreachable">无法访问 dashboard——检查 IP 和端口</string>
     <string name="auth_login_existing_profiles_title">使用已登录的配置：</string>
     <string name="auth_login_use_profile">以 %1$s 身份进入</string>
-    <string name="landing_title">Hermes 0x21</string>
+    <string name="landing_title">Homie</string>
     <string name="landing_subtitle">Hermes Agent 控制面板</string>
     <string name="landing_action_auth_login">认证登录</string>
     <string name="auth_init_failed">应用设置初始化失败</string>
@@ -1219,7 +1219,7 @@
     <string name="action_done">完成</string>
     <string name="action_close">关闭</string>
     <string name="action_remove">移除</string>
-    <string name="update_notice_banner_text">Hermes 0x21 %1$s 已可用</string>
+    <string name="update_notice_banner_text">Homie %1$s 已可用</string>
     <string name="update_notice_banner_action">更新</string>
     <string name="processes_kill_title">结束进程？</string>
     <string name="processes_kill_desc">停止\"%1$s\"？此操作无法撤销。</string>
@@ -1787,7 +1787,7 @@
 <!-- Missing strings and plurals for parity -->
     <string name="auth_login_action_browser">使用 %1$s 登录</string>
     <string name="auth_login_browser_desc">此控制面板使用 %1$s 登录。将打开浏览器标签页进行登录，随后返回此处。</string>
-    <string name="auth_login_browser_waiting">请在浏览器中完成登录，然后返回 Hermes 0x21…</string>
+    <string name="auth_login_browser_waiting">请在浏览器中完成登录，然后返回 Homie…</string>
     <string name="auth_login_error_browser_bad_response">控制面板返回了意外的登录响应。</string>
     <string name="auth_login_error_browser_denied">登录未完成（%1$s）。</string>
     <string name="auth_login_error_browser_no_browser">没有可用于打开登录页面的浏览器。</string>
@@ -2008,8 +2008,8 @@
     <string name="settings_notify_cron_completions_title">定时任务完成时通知</string>
     <string name="settings_notify_cron_completions_desc">针对每个任务最新观测到的运行发送提醒。两次检查之间的运行可能会遗漏。使 Hermes 在后台保持连接。</string>
     <string name="settings_notify_cron_across_connections_title">包含其他网关</string>
-    <string name="settings_notify_cron_across_connections_desc">当 Hermes 0x21 处于后台时，检查其他已登录网关上的默认智能体。</string>
-    <string name="settings_notification_android_blocked">Android 正在拦截 Hermes 0x21 通知。</string>
+    <string name="settings_notify_cron_across_connections_desc">当 Homie 处于后台时，检查其他已登录网关上的默认智能体。</string>
+    <string name="settings_notification_android_blocked">Android 正在拦截 Homie 通知。</string>
     <string name="settings_notification_channel_blocked">Hermes 提醒渠道在 Android 中已关闭。</string>
     <string name="settings_notification_open_android">打开 Android 通知设置</string>
     <string name="settings_notification_kanban_needs_connection">后台看板提醒需要开启“在后台保持连接”或其他可保持连接打开的提醒。</string>
@@ -2073,7 +2073,7 @@
     <string name="add_gateway_transport_in_use">这些连接选项与当前网关共享。请在“连接”中更改它们。</string>
     <string name="login_keepalive_channel">登录</string>
     <string name="login_keepalive_title">正在登录…</string>
-    <string name="login_keepalive_text">请在浏览器中完成登录，然后返回 Hermes 0x21。</string>
+    <string name="login_keepalive_text">请在浏览器中完成登录，然后返回 Homie。</string>
     <string name="auth_login_setup_guide_title">如何设置 Hermes 控制台</string>
     <string name="auth_login_setup_step_start">在运行 Hermes 的电脑上运行此命令。首次运行时，选择 Username &amp; password，然后设置你的用户名和密码。</string>
     <string name="auth_login_setup_step_connect_play">尽量使用 HTTPS 或 SSH 隧道。如需在受信任的网络中使用 HTTP，请输入完整的 http:// 控制台 URL 并在连接前确认。</string>

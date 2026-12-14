@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Hermes 0x21</string>
+    <string name="app_name">Homie</string>
 
     <!-- Chat -->
     <string name="chat_send_desc">Enviar</string>
@@ -1430,7 +1430,7 @@
     <string name="auth_login_use_profile">Ingresar como %1$s</string>
 
     <!-- Landing Screen -->
-    <string name="landing_title">Hermes 0x21</string>
+    <string name="landing_title">Homie</string>
     <string name="landing_subtitle">Panel de control para el Agente Hermes</string>
     <string name="landing_action_auth_login">Inicio de sesión de autenticación</string>
 
@@ -1459,7 +1459,7 @@
     <string name="action_remove">Quitar</string>
 
     <!-- Update notice banner (issue #890) -->
-    <string name="update_notice_banner_text">Hermes 0x21%1$sestá disponible</string>
+    <string name="update_notice_banner_text">Homie%1$sestá disponible</string>
     <string name="update_notice_banner_action">Actualizar</string>
     <string name="update_dialog_title">Actualizar a%1$s</string>
     <string name="update_dialog_changelog_header">Novedades</string>
@@ -1891,7 +1891,7 @@
     <!-- Missing strings and plurals for parity -->
     <string name="auth_login_action_browser">Iniciar sesión con %1$s</string>
     <string name="auth_login_browser_desc">Este panel inicia sesión con %1$s. Se abrirá una pestaña del navegador para iniciar sesión y luego volverá aquí.</string>
-    <string name="auth_login_browser_waiting">Termina de iniciar sesión en el navegador y luego regresa a Hermes 0x21…</string>
+    <string name="auth_login_browser_waiting">Termina de iniciar sesión en el navegador y luego regresa a Homie…</string>
     <string name="auth_login_error_browser_bad_response">El panel devolvió una respuesta de inicio de sesión inesperada.</string>
     <string name="auth_login_error_browser_denied">No se completó el inicio de sesión (%1$s).</string>
     <string name="auth_login_error_browser_no_browser">No hay ningún navegador disponible para abrir la página de inicio de sesión.</string>
@@ -2154,8 +2154,8 @@
     <string name="settings_notify_cron_completions_title">Notificar cuando finalice una tarea cron</string>
     <string name="settings_notify_cron_completions_desc">Avisa sobre la última ejecución observada de cada tarea. Es posible que se pierdan ejecuciones entre comprobaciones. Mantiene a Hermes conectado en segundo plano.</string>
     <string name="settings_notify_cron_across_connections_title">Incluir otros gateways</string>
-    <string name="settings_notify_cron_across_connections_desc">Comprueba el agente predeterminado en otros gateways con sesión iniciada mientras Hermes 0x21 está en segundo plano.</string>
-    <string name="settings_notification_android_blocked">Android está bloqueando las notificaciones de Hermes 0x21.</string>
+    <string name="settings_notify_cron_across_connections_desc">Comprueba el agente predeterminado en otros gateways con sesión iniciada mientras Homie está en segundo plano.</string>
+    <string name="settings_notification_android_blocked">Android está bloqueando las notificaciones de Homie.</string>
     <string name="settings_notification_channel_blocked">El canal de alertas de Hermes está desactivado en Android.</string>
     <string name="settings_notification_open_android">Abrir ajustes de notificaciones de Android</string>
     <string name="settings_notification_kanban_needs_connection">Las alertas de Kanban en segundo plano necesitan Mantener conexión en segundo plano u otra alerta que mantenga la conexión abierta.</string>
@@ -2219,7 +2219,7 @@
     <string name="add_gateway_transport_in_use">Estas opciones de conexión se comparten con el gateway activo. Cámbialas en Conexiones.</string>
     <string name="login_keepalive_channel">Inicio de sesión</string>
     <string name="login_keepalive_title">Iniciando sesión…</string>
-    <string name="login_keepalive_text">Termina de iniciar sesión en el navegador y luego vuelve a Hermes 0x21.</string>
+    <string name="login_keepalive_text">Termina de iniciar sesión en el navegador y luego vuelve a Homie.</string>
     <string name="auth_login_setup_guide_title">Cómo configurar el panel de Hermes</string>
     <string name="auth_login_setup_step_start">En el ordenador que ejecuta Hermes, ejecuta este comando. La primera vez, elige Usuario y contraseña y luego elige los tuyos.</string>
     <string name="auth_login_setup_step_connect_play">Usa HTTPS o un túnel SSH siempre que sea posible. Para usar HTTP en una red de confianza, introduce la URL completa http:// del panel y confirma antes de conectar.</string>

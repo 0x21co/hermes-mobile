@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hermes 0x21</string>
+    <string name="app_name">Homie</string>
     <string name="chat_send_desc">Kirim</string>
     <string name="chat_mic_listening">Mendengarkan…</string>
     <string name="chat_voice_cancel">Batal</string>
@@ -363,11 +363,11 @@
     <string name="settings_notify_cron_completions_title">Memberi tahu ketika tugas cron selesai</string>
     <string name="settings_notify_cron_completions_desc">Peringatan  untuk pengamatan terbaru dari setiap pekerjaan. Proses antar pemeriksaan mungkin terlewatkan. Menjaga Hermes tetap terhubung di latar belakang.</string>
     <string name="settings_notify_cron_across_connections_title">Sertakan gateway lainnya</string>
-    <string name="settings_notify_cron_across_connections_desc">Periksa agen default di gateway masuk lainnya saat Hermes 0x21 berada di latar belakang.</string>
+    <string name="settings_notify_cron_across_connections_desc">Periksa agen default di gateway masuk lainnya saat Homie berada di latar belakang.</string>
     <string name="settings_sec_behavior">Perilaku</string>
     <string name="settings_item_auto_reconnect">Sambungkan ulang otomatis</string>
     <string name="settings_desc_auto_reconnect">Sambungkan kembali secara otomatis saat terputus</string>
-    <string name="settings_notification_android_blocked">Android memblokir notifikasi Hermes 0x21.</string>
+    <string name="settings_notification_android_blocked">Android memblokir notifikasi Homie.</string>
     <string name="settings_notification_channel_blocked">Saluran peringatan Hermes dimatikan di Android.</string>
     <string name="settings_notification_open_android">Buka pengaturan notifikasi Android</string>
     <string name="settings_notification_kanban_needs_connection">Latar Belakang Peringatan Kanban perlu Tetap terhubung di latar belakang atau peringatan lain yang membuat koneksi tetap terbuka.</string>
@@ -414,7 +414,7 @@
     <string name="settings_sec_about">Tentang</string>
     <string name="settings_sec_language">Bahasa</string>
     <string name="settings_privacy_policy">Kebijakan privasi</string>
-    <string name="settings_about_app_name">Hermes 0x21</string>
+    <string name="settings_about_app_name">Homie</string>
     <string name="settings_about_version">Versi</string>
     <string name="settings_about_build">Pembuatan</string>
     <string name="settings_about_debug">Debug</string>
@@ -1503,10 +1503,10 @@
     <string name="auth_login_error_unreachable">Dasbor  tidak dapat dijangkau — periksa IP dan port</string>
     <string name="auth_login_action_browser">Masuk dengan %1$s</string>
     <string name="auth_login_browser_desc">Dasbor ini masuk dengan %1$s. Tab browser terbuka untuk masuk, lalu kembali ke sini.</string>
-    <string name="auth_login_browser_waiting">Selesai login di browser, lalu kembali ke Hermes 0x21…</string>
+    <string name="auth_login_browser_waiting">Selesai login di browser, lalu kembali ke Homie…</string>
     <string name="login_keepalive_channel">Masuk</string>
     <string name="login_keepalive_title">Masuk…</string>
-    <string name="login_keepalive_text">Selesaikan login di browser, lalu kembali ke Hermes 0x21.</string>
+    <string name="login_keepalive_text">Selesaikan login di browser, lalu kembali ke Homie.</string>
     <string name="auth_login_error_browser_unsupported">Dasbor ini terlalu tua untuk login browser. Perbarui Hermes Agent di server.</string>
     <string name="auth_login_error_browser_no_browser">Tidak ada browser yang tersedia untuk membuka halaman masuk.</string>
     <string name="auth_login_error_browser_denied">Masuk belum selesai (%1$s).</string>
@@ -1519,7 +1519,7 @@
     <string name="auth_login_setup_step_connect_play">Gunakan HTTPS atau terowongan SSH jika memungkinkan. Untuk menggunakan HTTP pada jaringan tepercaya, masukkan URL dasbor http:// lengkap dan konfirmasi sebelum menghubungkan.</string>
     <string name="auth_login_setup_step_connect">Kembali ke aplikasi ini, masukkan alamat IP komputer dan porta 9119 di kolom URL server, misalnya %1$s. Lalu masukkan nama pengguna dan kata sandi dari langkah 1 untuk masuk.</string>
     <string name="auth_login_setup_full_guide">Panduan pengaturan lengkap</string>
-    <string name="landing_title">Hermes 0x21</string>
+    <string name="landing_title">Homie</string>
     <string name="landing_subtitle">Panel kontrol untuk Hermes Agent</string>
     <string name="landing_action_auth_login">Masuk</string>
     <string name="auth_init_failed">Gagal menginisialisasi pengaturan aplikasi</string>
@@ -1542,7 +1542,7 @@
     <string name="action_done">Selesai</string>
     <string name="action_close">Tutup</string>
     <string name="action_remove">Hapus</string>
-    <string name="update_notice_banner_text">Hermes 0x21 %1$s tersedia</string>
+    <string name="update_notice_banner_text">Homie %1$s tersedia</string>
     <string name="update_notice_banner_action">Pembaruan</string>
     <string name="update_dialog_title">Pembaruan ke %1$s</string>
     <string name="update_dialog_changelog_header">Apa yang Baru</string>
