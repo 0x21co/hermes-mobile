@@ -67,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
@@ -116,12 +117,13 @@ import com.m57.hermescontrol.data.ws.contract.SessionExportParams
 import com.m57.hermescontrol.launchExternalActivityWithLease
 import com.m57.hermescontrol.profilelock.ProfileLock
 import com.m57.hermescontrol.share.ShareInbox
+import com.m57.hermescontrol.theme.HomeBotTheme
 import com.m57.hermescontrol.theme.HomeChatCanvas
 import com.m57.hermescontrol.theme.LocalChatFontScale
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.chatFontScaleForIndex
 import com.m57.hermescontrol.theme.chatFontScaleIndex
-import com.m57.hermescontrol.theme.homeBot
+import com.m57.hermescontrol.theme.parseHexColor
 import com.m57.hermescontrol.ui.bots.BotsViewModel
 import com.m57.hermescontrol.ui.bots.connectionOwner
 import com.m57.hermescontrol.ui.chat.artifacts.ArtifactModel
@@ -799,9 +801,10 @@ fun ChatScreen(
                 }
             }
         }
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.homeBot(HomeChatCanvas),
-        shapes = MaterialTheme.shapes.homeBot(),
+    HomeBotTheme(
+        canvas = HomeChatCanvas,
+        selectionAccent =
+            parseHexColor(headerBot?.displayAvatarMeta?.color, Color.Unspecified).takeIf { it.isSpecified },
     ) {
         HermesScaffold(
             showConnectionBanner = false,
