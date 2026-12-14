@@ -1,7 +1,7 @@
 package com.m57.hermescontrol.ui.chat.components
 
 import android.content.ClipData
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
@@ -52,7 +53,8 @@ fun MessageTapMenu(
     Box(
         modifier =
             if (enabled && content.isNotBlank()) {
-                modifier.clickable(interactionSource = null, indication = null) { menuOpen = true }
+                // Not clickable(): it would merge the bubble's child semantics into one node.
+                modifier.pointerInput(Unit) { detectTapGestures(onTap = { menuOpen = true }) }
             } else {
                 modifier
             },
