@@ -6,6 +6,12 @@ adds or changes compared with upstream Hermes Mobile. Upstream's own history sta
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] – 2026-12-14
+
+- Choose a profile photo when creating a bot.
+- Keep the existing photo visible in the editor and preserve it when saving other profile changes.
+- Update the Gradle wrapper to 9.9.4.
+
 ## [1.0.1] – 2026-12-14
 
 - Message menu (copy / select text) stays clear of the bot name and the composer
