@@ -803,7 +803,7 @@ fun ChatScreen(
         }
     HomeBotTheme(
         canvas = HomeChatCanvas,
-        selectionAccent =
+        userBubbleColor =
             parseHexColor(headerBot?.displayAvatarMeta?.color, Color.Unspecified).takeIf { it.isSpecified },
     ) {
         HermesScaffold(

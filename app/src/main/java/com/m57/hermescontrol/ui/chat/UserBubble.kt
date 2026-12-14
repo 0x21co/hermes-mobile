@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.model.Attachment
+import com.m57.hermescontrol.theme.LocalBotBubbleColor
 import com.m57.hermescontrol.theme.LocalChatBubbleStyle
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.UserMessageBubbleShape
@@ -148,8 +149,23 @@ fun UserBubble(
                 colors.background == com.m57.hermescontrol.theme.HomeChatCanvas &&
                     colors.background.luminance() < 0.5f
             val bubbleColors = userBubbleColors(colors, LocalChatBubbleStyle.current)
-            val bubbleColor = if (homeDark) com.m57.hermescontrol.theme.HomeBubbleUser else bubbleColors.container
-            val userBubbleTextColor = if (homeDark) com.m57.hermescontrol.theme.HomeInk else bubbleColors.content
+            // The color picked in the bot profile wins over the theme's bubble color.
+            val botColor = LocalBotBubbleColor.current
+            val bubbleColor =
+                botColor ?: if (homeDark) com.m57.hermescontrol.theme.HomeBubbleUser else bubbleColors.container
+            val userBubbleTextColor =
+                when {
+                    botColor != null ->
+                        if (botColor.luminance() > 0.5f) {
+                            com.m57.hermescontrol.theme.HomeCanvas
+                        } else {
+                            com.m57.hermescontrol.theme.HomeInk
+                        }
+
+                    homeDark -> com.m57.hermescontrol.theme.HomeInk
+
+                    else -> bubbleColors.content
+                }
             MessageTapMenu(content = message.content, enabled = !message.isStreaming) {
                 Surface(
                     modifier = Modifier.widthIn(max = maxBubbleWidth).testTag("chat_bubble_user"),
