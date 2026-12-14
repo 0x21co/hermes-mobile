@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hermes 0x21</string>
+    <string name="app_name">Homie</string>
 
     <!-- Chat -->
     <string name="chat_send_desc">Отправить</string>
@@ -430,7 +430,7 @@
     <string name="settings_action_test_connection">Проверить подключение</string>
     <string name="settings_sec_about">О приложении</string>
     <string name="settings_sec_language">Язык</string>
-    <string name="settings_about_app_name">Hermes 0x21</string>
+    <string name="settings_about_app_name">Homie</string>
     <string name="settings_about_version">Версия</string>
     <string name="settings_about_build">Сборка</string>
     <string name="settings_about_debug">Отладка</string>
@@ -1573,7 +1573,7 @@
     <string name="auth_login_error_unreachable">Панель недоступна — проверьте IP-адрес и порт</string>
     <string name="auth_login_action_browser">Войти через %1$s</string>
     <string name="auth_login_browser_desc">Эта панель выполняет вход через %1$s. Для входа откроется вкладка браузера, после чего вы вернётесь сюда.</string>
-    <string name="auth_login_browser_waiting">Завершите вход в браузере и вернитесь в Hermes 0x21…</string>
+    <string name="auth_login_browser_waiting">Завершите вход в браузере и вернитесь в Homie…</string>
     <string name="auth_login_error_browser_unsupported">Эта панель слишком старая для входа через браузер. Обновите Hermes Agent на сервере.</string>
     <string name="auth_login_error_browser_no_browser">Нет браузера, чтобы открыть страницу входа.</string>
     <string name="auth_login_error_browser_denied">Вход не завершён (%1$s).</string>
@@ -1583,7 +1583,7 @@
     <string name="auth_login_use_profile">Войти как %1$s</string>
 
     <!-- Landing Screen -->
-    <string name="landing_title">Hermes 0x21</string>
+    <string name="landing_title">Homie</string>
     <string name="landing_subtitle">Панель управления Hermes Agent</string>
     <string name="landing_action_auth_login">Вход</string>
 
@@ -1612,7 +1612,7 @@
     <string name="action_remove">Удалить</string>
 
     <!-- Update notice banner (issue #890) -->
-    <string name="update_notice_banner_text">Доступна Hermes 0x21 %1$s</string>
+    <string name="update_notice_banner_text">Доступна Homie %1$s</string>
     <string name="update_notice_banner_action">Обновить</string>
     <string name="update_dialog_title">Обновление до %1$s</string>
     <string name="update_dialog_changelog_header">Что нового</string>
@@ -2225,8 +2225,8 @@
     <string name="settings_notify_cron_completions_title">Уведомлять о завершении задачи cron</string>
     <string name="settings_notify_cron_completions_desc">Уведомлять о последнем замеченном запуске каждой задачи. Запуски между проверками могут быть пропущены. Держит Hermes подключённым в фоне.</string>
     <string name="settings_notify_cron_across_connections_title">Включать другие шлюзы</string>
-    <string name="settings_notify_cron_across_connections_desc">Проверять агента по умолчанию на других авторизованных шлюзах, пока Hermes 0x21 работает в фоне.</string>
-    <string name="settings_notification_android_blocked">Android блокирует уведомления Hermes 0x21.</string>
+    <string name="settings_notify_cron_across_connections_desc">Проверять агента по умолчанию на других авторизованных шлюзах, пока Homie работает в фоне.</string>
+    <string name="settings_notification_android_blocked">Android блокирует уведомления Homie.</string>
     <string name="settings_notification_channel_blocked">Канал уведомлений Hermes отключён в настройках Android.</string>
     <string name="settings_notification_open_android">Открыть настройки уведомлений Android</string>
     <string name="settings_notification_kanban_needs_connection">Фоновые уведомления Kanban требуют включения параметра «Оставаться на связи в фоне» или другого уведомления, поддерживающего соединение.</string>
@@ -2288,7 +2288,7 @@
     <string name="add_gateway_transport_in_use">Эти параметры подключения общие с активным шлюзом. Измените их в разделе «Подключения».</string>
     <string name="login_keepalive_channel">Вход</string>
     <string name="login_keepalive_title">Вход…</string>
-    <string name="login_keepalive_text">Завершите вход в браузере, затем вернитесь в Hermes 0x21.</string>
+    <string name="login_keepalive_text">Завершите вход в браузере, затем вернитесь в Homie.</string>
     <string name="auth_login_setup_guide_title">Как настроить панель управления Hermes</string>
     <string name="auth_login_setup_step_start">На компьютере, где запущен Hermes, выполните эту команду. При первом запуске выберите «Username &amp; password» и задайте свои данные.</string>
     <string name="auth_login_setup_step_connect_play">По возможности используйте HTTPS или SSH-туннель. Чтобы использовать HTTP в доверенной сети, введите полный URL панели управления с http:// и подтвердите подключение.</string>

@@ -1369,7 +1369,7 @@ fun ChatScreen(
                                             scrollScope.launch { snackbarHostState.showSnackbar(copiedMessage) }
                                         },
                                         onShare = { details ->
-                                            val report = "Hermes 0x21 ${BuildConfig.VERSION_NAME}\n\n$details"
+                                            val report = "Homie ${BuildConfig.VERSION_NAME}\n\n$details"
                                             val intent =
                                                 Intent(Intent.ACTION_SEND).apply {
                                                     type = "text/plain"

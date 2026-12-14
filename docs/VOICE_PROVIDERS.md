@@ -1,6 +1,6 @@
 # Concept: supporting more voice-call providers
 
-Status: proposal. Today Hermes 0x21 supports one live voice engine, Gemini Live. This document describes what to
+Status: proposal. Today Homie supports one live voice engine, Gemini Live. This document describes what to
 change so that other providers (for example OpenAI Realtime, xAI voice, a self-hosted speech stack) can be added
 without rewriting the call UI.
 

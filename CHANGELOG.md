@@ -1,10 +1,29 @@
-# Hermes 0x21 – Changelog
+# Homie – Changelog
 
-Hermes 0x21 is an independently maintained Android fork of
+Homie (formerly Hermes 0x21) is an independently maintained Android fork of
 [Hermes Mobile](https://github.com/Hy4ri/hermes-mobile) by M57 (Hy4ri). This changelog lists everything the fork
 adds or changes compared with upstream Hermes Mobile. Upstream's own history stays in its repository.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] – 2026-12-14
+
+First release as **Homie**. The app was renamed from Hermes 0x21, with a new app ID (`co.homie.app`), a new
+repository (`0x21co/homie`) and new release file names. It installs next to the old app and does not update it;
+version numbers start again at 1.0.
+
+What's new since 5.1.0:
+
+- Gemini Live voice calls with mute and barge-in
+- Calls keep running with the screen off
+- Haptics on taps, menus and bots
+- Swipe left to delete in the Cron Inbox
+- Floating chat header, text fades behind it
+- Share from any app straight into a bot
+- "Call ended" closes on hang-up
+- Tap a message to copy or select
+- Text 1.2x larger, grouped tool calls, compact activity
+- New look: lighter greys, rounder menu corners
 
 ## [5.1.5] – 2026-12-14
 

@@ -1,11 +1,11 @@
-# FORK.md — Hermes 0x21
+# FORK.md — Homie
 
 Bewusste Abweichungen dieses Forks vom Upstream (`Hy4ri/hermes-mobile`).
 Bei jedem Upstream-Merge: Punkt für Punkt prüfen, dass nichts verloren geht.
 
 ## Remotes & Sync-Stand
 
-- `upstream` = Hy4ri/hermes-mobile, `origin` = 0x21co/hermes-mobile
+- `upstream` = Hy4ri/hermes-mobile, `origin` = 0x21co/homie
 - Letzter Sync-Stand: Tag `fork-sync-v5.0.1` (nach jedem Merge neuen Tag `fork-sync-vX.Y.Z` setzen)
 - `git rerere` ist aktiviert (gelöste Konflikte werden wiederverwendet)
 

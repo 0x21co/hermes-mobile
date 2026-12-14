@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Only the latest release of **Hermes 0x21** gets security fixes. Update to the newest version before reporting an issue.
+Only the latest release of **Homie** gets security fixes. Update to the newest version before reporting an issue.
 
 | Version | Supported |
 | ------- | --------- |
@@ -15,7 +15,7 @@ Do not open a public GitHub issue for security bugs.
 
 Report them privately through GitHub:
 
-- [Report a vulnerability on GitHub](https://github.com/0x21co/hermes-mobile/security/advisories/new)
+- [Report a vulnerability on GitHub](https://github.com/0x21co/homie/security/advisories/new)
 
 Include:
 
@@ -29,7 +29,7 @@ We will acknowledge reports within a few days and work on a fix. Please hold off
 ## Scope
 
 **In scope:**
-- The Hermes 0x21 Android app (`co.hermes0x21.mobile`): credential and token storage, network/WebSocket handling, local storage, deep links/intents, and release signing.
+- The Homie Android app (`co.homie.app`): credential and token storage, network/WebSocket handling, local storage, deep links/intents, and release signing.
 
 **Out of scope:**
 - Bugs in self-hosted backends or upstream projects (`hermes-agent`, `hermes-webapp`, etc.). Report those to their own repos. Bugs that exist in upstream Hermes Mobile as well are best reported to both projects.

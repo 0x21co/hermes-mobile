@@ -40,7 +40,7 @@ data class UpdateInfo(
         val browserDownloadUrl: String = "",
     )
 
-    /** The release APK asset — release.yml ships `hermes-mobile-<tag>.apk`. */
+    /** The release APK asset — release.yml ships `homie-<tag>.apk`. */
     val apkAsset: Asset?
         get() = assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
 }
@@ -167,7 +167,7 @@ fun isReleaseCandidateVersion(tag: String): Boolean =
  */
 open class AppUpdateChecker(
     private val client: OkHttpClient = OkHttpProvider.external,
-    private val apiBaseUrl: String = "https://api.github.com/repos/0x21co/hermes-mobile",
+    private val apiBaseUrl: String = "https://api.github.com/repos/0x21co/homie",
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L },
     private val metadataTtlMs: Long = 60_000L,
 ) {

@@ -82,7 +82,7 @@ jobs:
             echo "No successful main candidate run for $SOURCE_SHA. Wait for Android Main Smoke or rerun it, then retry this release." >&2
             exit 1
           fi
-          ARTIFACT_NAME="hermes-mobile-release-candidate-$ATTEMPT"
+          ARTIFACT_NAME="homie-release-candidate-$ATTEMPT"
           ARTIFACT_ID=$(gh api --method GET "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts" \
             -f name="$ARTIFACT_NAME" \
             | jq -r --arg name "$ARTIFACT_NAME" '
@@ -159,7 +159,7 @@ jobs:
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --v1-signing-enabled false --v2-signing-enabled true \
             --v3-signing-enabled false --v4-signing-enabled false \
-            --out "release/hermes-mobile-$TAG.apk" \
+            --out "release/homie-$TAG.apk" \
             candidate/app-release-unsigned.apk
 
       - name: Verify and prepare release files
@@ -172,17 +172,17 @@ jobs:
           set -euo pipefail
           BUILD_TOOLS="$ANDROID_HOME/build-tools/37.0.0"
           python3 .github/scripts/verify_release_apk.py \
-            --apk "release/hermes-mobile-$TAG.apk" \
+            --apk "release/homie-$TAG.apk" \
             --certificate "$RELEASE_CERTIFICATE_SHA256" \
             --version-name "$VERSION" --version-code "$CODE" \
             --apksigner "$BUILD_TOOLS/apksigner" --aapt "$BUILD_TOOLS/aapt"
           printf 'versionName=%s\nversionCode=%s\n' "$VERSION" "$CODE" > release/version.txt
-          (cd release && sha256sum "hermes-mobile-$TAG.apk" version.txt > SHA256SUMS)
+          (cd release && sha256sum "homie-$TAG.apk" version.txt > SHA256SUMS)
 
       - name: Transfer verified release files
         uses: actions/upload-artifact@v7
         with:
-          name: hermes-mobile-release
+          name: homie-release
           path: release/
           if-no-files-found: error
           retention-days: 90
@@ -200,7 +200,7 @@ jobs:
       - name: Download verified release files
         uses: actions/download-artifact@v8
         with:
-          name: hermes-mobile-release
+          name: homie-release
           path: release
 
       - name: Verify transferred bytes
@@ -244,10 +244,10 @@ jobs:
           gh release create "$TAG" --draft \
             --verify-tag --target "$SOURCE_SHA" --title "$TAG" --generate-notes \
             "${FLAGS[@]}" \
-            "release/hermes-mobile-$TAG.apk" release/version.txt release/SHA256SUMS
+            "release/homie-$TAG.apk" release/version.txt release/SHA256SUMS
           mkdir downloaded
           gh release download "$TAG" --dir downloaded \
-            --pattern "hermes-mobile-$TAG.apk" --pattern version.txt --pattern SHA256SUMS
+            --pattern "homie-$TAG.apk" --pattern version.txt --pattern SHA256SUMS
           cmp release/SHA256SUMS downloaded/SHA256SUMS
           (cd downloaded && sha256sum --check --strict SHA256SUMS)
           gh release edit "$TAG" --draft=false

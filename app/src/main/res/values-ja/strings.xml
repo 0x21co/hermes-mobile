@@ -2,7 +2,7 @@
 <resources>
     <!-- タスク詳細 -->
 
-    <string name="app_name">Hermes 0x21</string>
+    <string name="app_name">Homie</string>
     <!-- Chat -->
     <string name="chat_send_desc">送信</string>
     <string name="chat_mic_listening">音声を認識中…</string>
@@ -342,7 +342,7 @@
     <string name="settings_action_test_connection">接続テスト</string>
     <string name="settings_sec_about">アプリ情報</string>
     <string name="settings_sec_language">言語</string>
-    <string name="settings_about_app_name">Hermes 0x21</string>
+    <string name="settings_about_app_name">Homie</string>
     <string name="settings_about_version">バージョン</string>
     <string name="settings_about_build">ビルド</string>
     <string name="settings_about_debug">デバッグ</string>
@@ -1403,7 +1403,7 @@
     <string name="auth_login_error_unreachable">ダッシュボードに接続できません。IPアドレスとポートを確認してください。</string>
     <string name="auth_login_action_browser">%1$sでログイン</string>
     <string name="auth_login_browser_desc">このダッシュボードは%1$sでログインします。ブラウザで認証するとアプリに戻ります。</string>
-    <string name="auth_login_browser_waiting">ブラウザでログインを完了してからHermes 0x21に戻ってください…</string>
+    <string name="auth_login_browser_waiting">ブラウザでログインを完了してからHomieに戻ってください…</string>
     <string name="auth_login_error_browser_unsupported">サーバーのHermes Agentが古く、ブラウザ認証に対応していません。更新してください。</string>
     <string name="auth_login_error_browser_no_browser">ログインページを開けるブラウザがありません。</string>
     <string name="auth_login_error_browser_denied">ログインを完了できませんでした（%1$s）。</string>
@@ -1438,7 +1438,7 @@
     <string name="action_close">閉じる</string>
     <string name="action_remove">削除</string>
     <!-- Update notice banner (issue #890) -->
-    <string name="update_notice_banner_text">Hermes 0x21の新しいバージョン（%1$s）があります</string>
+    <string name="update_notice_banner_text">Homieの新しいバージョン（%1$s）があります</string>
     <string name="update_notice_banner_action">更新</string>
     <string name="update_dialog_title">バージョン%1$sに更新</string>
     <string name="update_dialog_changelog_header">更新内容</string>
@@ -1979,7 +1979,7 @@
     <string name="settings_notify_cron_completions_title">cronが完了したときに通知</string>
     <string name="settings_notify_cron_completions_desc">各ジョブの最新の実行に関するアラート。チェック間の実行は見逃される可能性があります。Hermesをバックグラウンドで接続し続けます。</string>
     <string name="settings_notify_cron_across_connections_title">他のゲートウェイを含める</string>
-    <string name="settings_notify_cron_across_connections_desc">Hermes 0x21 がバックグラウンドにあるときに、サインインしている他のゲートウェイのデフォルト エージェントを確認します。</string>
+    <string name="settings_notify_cron_across_connections_desc">Homie がバックグラウンドにあるときに、サインインしている他のゲートウェイのデフォルト エージェントを確認します。</string>
     <string name="settings_notification_android_blocked">AndroidがHermesMobileの通知をブロックしています。</string>
     <string name="settings_notification_channel_blocked">Hermesの通知チャンネルがAndroidの設定で無効になっています。</string>
     <string name="settings_notification_open_android">Androidの通知設定を開く</string>
@@ -2050,7 +2050,7 @@
     <string name="channels_relay_managed_note">この構成ではチームゲートウェイがメッセージを中継するため、ゲートウェイは起動するたびに %1$s への直接接続を無効にします。中継と直接接続を併用するには、ゲートウェイの環境変数に GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true を設定してください（直接接続が有効だとインスタンス数をゼロにできず、メッセージが重複して届くことがあります）。</string>
     <string name="login_keepalive_channel">サインイン</string>
     <string name="login_keepalive_title">サインイン…</string>
-    <string name="login_keepalive_text">ブラウザでのサインインを完了し、Hermes 0x21 に戻ります。</string>
+    <string name="login_keepalive_text">ブラウザでのサインインを完了し、Homie に戻ります。</string>
     <string name="auth_login_setup_guide_title">Hermes ダッシュボードの設定方法</string>
     <string name="auth_login_setup_step_start">Hermes を実行しているコンピューターで、次のコマンドを実行します。初回は「ユーザー名とパスワード」を選び、任意のユーザー名とパスワードを設定します。</string>
     <string name="auth_login_setup_step_connect_play">可能な場合は、HTTPS または SSH トンネルを使用してください。信頼されたネットワークで HTTP を使用するには、完全な http:// ダッシュボード URL を入力し、接続する前に確認します。</string>

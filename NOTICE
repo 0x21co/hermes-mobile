@@ -1,4 +1,4 @@
-Hermes 0x21
+Homie
 Copyright 2026 0x21co
 
 This product is a modified version of Hermes Mobile.
@@ -8,12 +8,12 @@ https://github.com/Hy4ri/hermes-mobile
 Licensed under the Apache License, Version 2.0.
 
 Statement of changes (Apache License 2.0, section 4(b)):
-Hermes 0x21 is based on Hermes Mobile and was modified by 0x21co starting
+Homie is based on Hermes Mobile and was modified by 0x21co starting
 2026-12-09. Modified and added files are marked by the repository history
 (git log) and summarized in CHANGELOG.md. Main changes: new agent home screen,
 bot icons and Bot Settings, home chat search, Cron Inbox changes, new chat
 look and composer, Gemini Live voice calls, a different application ID
-(co.hermes0x21.mobile) and release channel.
+(co.homie.app) and release channel.
 
-Hermes Agent is a project of Nous Research. Hermes 0x21 is not affiliated
+Hermes Agent is a project of Nous Research. Homie is not affiliated
 with or endorsed by Nous Research or Google.

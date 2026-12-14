@@ -1,6 +1,6 @@
-# Contributing to Hermes 0x21
+# Contributing to Homie
 
-Thank you for your interest in contributing to Hermes 0x21! To maintain high code quality and consistency, we ask all contributors to follow the workflow and guidelines outlined below.
+Thank you for your interest in contributing to Homie! To maintain high code quality and consistency, we ask all contributors to follow the workflow and guidelines outlined below.
 
 ---
 
@@ -9,9 +9,9 @@ Thank you for your interest in contributing to Hermes 0x21! To maintain high cod
 A quick duplicate check saves your time and keeps the PR queue clean:
 
 ```bash
-gh search prs --repo 0x21co/hermes-mobile --state open "<your feature>"
-gh search prs --repo 0x21co/hermes-mobile --state closed "<your feature>"
-gh search issues --repo 0x21co/hermes-mobile --state open "<your feature>"
+gh search prs --repo 0x21co/homie --state open "<your feature>"
+gh search prs --repo 0x21co/homie --state closed "<your feature>"
+gh search issues --repo 0x21co/homie --state open "<your feature>"
 ```
 
 If an open PR already covers it, review or improve that one instead of opening a competing duplicate. For larger work, comment on the issue to signal you're on it.

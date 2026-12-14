@@ -28,7 +28,7 @@ abstract class GenerateLauncherShortcuts : DefaultTask() {
     }
 }
 
-val forkApplicationId = "co.hermes0x21.mobile"
+val forkApplicationId = "co.homie.app"
 val installOverRelease = providers.gradleProperty("installOverRelease").orNull == "true"
 val playDistribution = providers.gradleProperty("playDistribution").map(String::toBooleanStrict).orElse(false).get()
 

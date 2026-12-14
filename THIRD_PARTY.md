@@ -1,6 +1,6 @@
 # Third-party components
 
-Hermes 0x21 is licensed under the [Apache License 2.0](LICENSE). It builds on Hermes Mobile by M57 (Hy4ri), see
+Homie is licensed under the [Apache License 2.0](LICENSE). It builds on Hermes Mobile by M57 (Hy4ri), see
 [NOTICE](NOTICE). The app links the open source libraries below. The exact versions are pinned in
 [`gradle/libs.versions.toml`](gradle/libs.versions.toml). Each library keeps its own license, which you can read in
 its repository or Maven artifact.
@@ -22,7 +22,7 @@ Test-only libraries (JUnit, MockK, Turbine, MockWebServer, Espresso) are not par
 
 ## Artwork
 
-The bot icon packs, the hoodie bot character and the launcher icon were created by the Hermes 0x21 maintainers
+The bot icon packs, the hoodie bot character and the launcher icon were created by the Homie maintainers
 with the help of AI image generation tools. They are provided under the same Apache License 2.0 as the code, to the
 extent that any rights exist in them. Copyright in AI-generated images is legally unsettled in many countries.
 
