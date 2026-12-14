@@ -97,7 +97,8 @@ internal fun HomeBotAvatar(
     Box(modifier = Modifier.size(88.dp), contentAlignment = Alignment.Center) {
         BotAvatar(
             name = profile.effectiveTitle,
-            avatar = avatar,
+            // The home list always shows round avatars, whatever shape the bot editor stored.
+            avatar = avatar?.copy(shape = "circle"),
             modifier = if (tilt == null) Modifier else Modifier.graphicsLayer { rotationZ = tilt.value },
             // Pack icons have transparent padding. Photos and placeholders fill their entire bounds.
             size = 52.dp,
