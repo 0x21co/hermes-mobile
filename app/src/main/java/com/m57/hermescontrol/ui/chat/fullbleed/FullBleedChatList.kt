@@ -24,6 +24,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -45,11 +46,13 @@ import com.m57.hermescontrol.ui.chat.UserBubble
 import com.m57.hermescontrol.ui.chat.components.ChatHistoryPrefetch
 import com.m57.hermescontrol.ui.chat.components.ChatScrollController
 import com.m57.hermescontrol.ui.chat.components.ClarifyBubble
+import com.m57.hermescontrol.ui.chat.components.LocalMessageMenuArea
 import com.m57.hermescontrol.ui.chat.components.MessageReactionChips
 import com.m57.hermescontrol.ui.chat.components.ReasoningCard
 import com.m57.hermescontrol.ui.chat.components.VaultCodeCard
 import com.m57.hermescontrol.ui.chat.components.VaultSaveLoginCard
 import com.m57.hermescontrol.ui.chat.components.VaultUnlockCard
+import com.m57.hermescontrol.ui.chat.components.reportMessageMenuArea
 import com.m57.hermescontrol.ui.chat.toolCallMilestones
 import com.m57.hermescontrol.ui.common.EmptyState
 import kotlinx.coroutines.flow.first
@@ -369,8 +372,10 @@ fun FullBleedChatList(
                 )
             }
 
-        CompositionLocalProvider(LocalDensity provides chatDensity) {
-            Box(Modifier.fillMaxSize()) {
+        val menuArea = remember { mutableStateOf<Rect?>(null) }
+        val topInsetPx = with(currentDensity) { (8.dp + topContentPadding).toPx() }
+        CompositionLocalProvider(LocalDensity provides chatDensity, LocalMessageMenuArea provides menuArea) {
+            Box(Modifier.fillMaxSize().reportMessageMenuArea(menuArea, topInsetPx)) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().nestedScroll(prefetchConnection),
