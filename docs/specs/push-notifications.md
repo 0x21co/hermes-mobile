@@ -165,9 +165,9 @@ Die App deckt das schon ab. Hier ist nur ein Test nötig.
 | Phase | Inhalt | Ergebnis |
 |---|---|---|
 | 0 | Klären: Wo läuft der Hermes-Gateway, ist das Plugin aktiv, Domain für Relay/ntfy, ntfy selbst hosten ja/nein | ✅ Abschnitt 9 |
-| 1 | Relay härten (R-4, R-6 bis R-10), Tests, Deploy-Paket (R-11) | PR `feat(push-relay): …` |
-| 2 | Hetzner einrichten: ntfy (D-1), Relay, Caddy, DNS, systemd | `https://push.…/health` liefert `ok` |
-| 3 | Hermes-Host: Plugin prüfen und aktivieren (H-1, H-3) | `hermes plugins list` zeigt es aktiv |
+| 1 | Relay härten (R-4, R-6 bis R-10), Tests, Deploy-Paket (R-11) | ✅ Branch `feat/push-relay-hardening` |
+| 2 | Hetzner einrichten: ntfy (D-1), Relay, nginx, TLS, systemd | ✅ 19.12.: `push.0x21.sh/health` und `ntfy.0x21.sh/v1/health` ok, E2E Relay→ntfy getestet |
+| 3 | Hermes-Host: Plugin prüfen und aktivieren (H-1, H-3) | ✅ v2.0.3 in allen fünf Profilen aktiv, Hermes erreicht den Relay |
 | 4 | Ende-zu-Ende-Test mit der vorhandenen App (ohne Codeänderung) | Abnahmekriterien 1 bis 5 erfüllt |
 | 5 | App-Komfort: A-2 bis A-7, Übersetzungen | PR `feat(notifications): …` |
 | 6 | Dokumentation in `FORK.md` (neues Fork-Feature, Hotspot-Dateien) | PR |
@@ -189,9 +189,9 @@ Folgen daraus:
   muss beide unterwegs erreichen. Hermes braucht dagegen nur ausgehendes HTTPS zum Relay. Deshalb ist beim
   Umzug nichts umzubauen, kein Port im Heimrouter muss geöffnet werden, und `/pair` läuft weiter über die
   bestehende Gateway-Verbindung der App.
-- Solange Hermes auf demselben Hetzner-Server läuft, schickt das Plugin trotzdem an `https://push.0x21.sh`
-  (nicht an `127.0.0.1`), damit die Kopplung beim Umzug gültig bleibt.
-- In der ntfy-App muss unter Einstellungen → UnifiedPush der **Standard-Server auf `https://ntfy.0x21.sh`**
+- Solange Hermes auf dem Hetzner-Server läuft, ist **keine** feste Relay-URL in der Hermes-Konfiguration
+  gesetzt. Die Relay-URL wird erst bei der Kopplung aus der App an das Plugin übergeben.
+- In der ntfy-App muss unter Einstellungen → Allgemein der **Standard-Server auf `https://ntfy.0x21.sh`**
   gestellt werden, bevor Homie gekoppelt wird. Sonst landen die Push-Themen auf `ntfy.sh`. Bestehende
   Abos auf `ntfy.sh` (z. B. `hermes-notify`) laufen parallel weiter.
 - Optional später: `hermes-notify` ebenfalls auf den eigenen ntfy-Server umziehen.
