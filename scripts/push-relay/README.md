@@ -43,7 +43,54 @@ In Hermes Mobile:
   device (`{"device_id": "..."}`)
 - `POST /notify` (`Authorization: Bearer <install_key>`) -> forwards the raw
   connector JSON envelope to all registered UnifiedPush endpoints for that
-  `install_id`
+  `install_id`. Returns `delivered`, `failed` and `pruned` counts; endpoints
+  answering `404`/`410` are removed automatically. Returns `429` when the
+  per-install rate limit is exceeded.
+- `POST /activity` (`Authorization: Bearer <install_key>`) -> `204`. Live
+  Activity snapshots are iOS-only; acknowledged so the connector logs no error.
+
+## Options
+
+| Flag | Env | Default | Purpose |
+|---|---|---|---|
+| `--allow-host` (repeatable) | `HOMIE_RELAY_ALLOW_HOSTS` (comma-separated) | any HTTPS host | Only accept UnifiedPush endpoints on these hosts, so the relay is no open proxy |
+| `--rate-per-minute` | `HOMIE_RELAY_RATE_PER_MINUTE` | `60` | Max `/notify` calls per install key per minute (`0` = unlimited) |
+| `--state` | – | `~/.config/hermes-push-relay/registrations.json` | Registration store (`0600`) |
+
+## Production Deployment (0x21)
+
+`deploy/` contains the setup running on the Hetzner host:
+
+| File | Target |
+|---|---|
+| `homie-relay.service` | `/etc/systemd/system/` (runs as system user `homie-relay`, sandboxed, state in `/var/lib/homie-relay`) |
+| `relay.env.example` | `/etc/homie-relay/relay.env` |
+| `nginx-push.conf` | `/etc/nginx/sites-available/push.0x21.sh` |
+| `ntfy-server.yml` | `/etc/ntfy/server.yml` (Debian package `ntfy`) |
+| `nginx-ntfy.conf` | `/etc/nginx/sites-available/ntfy.0x21.sh` |
+
+```bash
+sudo apt-get install ntfy
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin homie-relay
+sudo install -D -m 0644 relay.py /opt/homie-relay/relay.py
+# copy the files above, then:
+sudo certbot certonly --webroot -w /var/www/certbot \
+  -d push.0x21.sh -d ntfy.0x21.sh --cert-name push.0x21.sh
+# UnifiedPush topics must be readable/writable anonymously (random names);
+# every other topic stays denied by auth-default-access: deny-all.
+sudo -u _ntfy ntfy access --config /etc/ntfy/server.yml '*' 'up*' read-write
+sudo systemctl enable --now ntfy homie-relay && sudo systemctl reload nginx
+```
+
+On the phone, set the ntfy app's default server to `https://ntfy.0x21.sh`
+(Settings -> General -> Default server) **before** pairing in Homie, otherwise
+UnifiedPush topics are created on `ntfy.sh` and rejected by the relay allowlist.
+
+## Tests
+
+```bash
+cd scripts/push-relay && python3 -m unittest -v test_relay
+```
 
 ## Delivery Limits & Fallback Behavior
 

@@ -1,0 +1,32 @@
+[Unit]
+Description=Homie push relay (UnifiedPush bridge for hermes-mobile-app-connector)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=homie-relay
+Group=homie-relay
+EnvironmentFile=-/etc/homie-relay/relay.env
+ExecStart=/usr/bin/python3 /opt/homie-relay/relay.py --host 127.0.0.1 --port ${HOMIE_RELAY_PORT} --state /var/lib/homie-relay/registrations.json
+Restart=always
+RestartSec=3
+StateDirectory=homie-relay
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
