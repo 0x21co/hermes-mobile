@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork (homie): Texte zum Koppeln aller Agenten mit dem Push-Relay. -->
+<resources>
+    <string name="homie_push_pair_all">Alle Agenten koppeln</string>
+    <string name="homie_push_paired_count">%1$d von %2$d Agenten auf diesem Gateway gekoppelt</string>
+    <string name="homie_push_pair_all_done">Alle Agenten gekoppelt (%1$d von %2$d)</string>
+    <string name="homie_push_pair_all_partial">%1$d von %2$d Agenten gekoppelt. Fehlgeschlagen: %3$s</string>
+    <string name="homie_push_relay_is_ntfy">Das ist die Adresse eines ntfy-Servers. Hier gehört das Push-Relay hin, z. B. %1$s. Der ntfy-Server wird in den Einstellungen der ntfy-App eingetragen.</string>
+</resources>

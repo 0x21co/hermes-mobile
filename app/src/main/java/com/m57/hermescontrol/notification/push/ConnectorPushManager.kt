@@ -107,7 +107,7 @@ object ConnectorPushManager {
             val setup = setupResponse.body()
             val pairStatus =
                 try {
-                    api.getMobileConnectorPairStatus().takeIf { it.isSuccessful }?.body()
+                    api.getMobileConnectorPairStatus(owner.activeProfileId).takeIf { it.isSuccessful }?.body()
                 } catch (_: Exception) {
                     null
                 }
@@ -168,6 +168,7 @@ object ConnectorPushManager {
                         relayUrl = normalizedRelay,
                         installKey = candidateKey,
                     ),
+                    profile = owner.activeProfileId,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -251,7 +252,7 @@ object ConnectorPushManager {
             )
         }
         return try {
-            val response = ApiClient.hermesApi.unpairMobileConnector()
+            val response = ApiClient.hermesApi.unpairMobileConnector(owner.activeProfileId)
             notifyStatusChanged()
             if (response.isSuccessful || response.code() == 404) {
                 Result.success(Unit)

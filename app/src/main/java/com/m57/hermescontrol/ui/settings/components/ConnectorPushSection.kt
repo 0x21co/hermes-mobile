@@ -35,6 +35,8 @@ internal fun ConnectorPushSection(
     onUnpair: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    pairAllSummary: String? = null,
+    onPairAll: (() -> Unit)? = null,
 ) {
     SettingsSegmentedCard(
         index = 0,
@@ -130,6 +132,14 @@ internal fun ConnectorPushSection(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
+                if (!pairAllSummary.isNullOrBlank()) {
+                    Text(
+                        text = pairAllSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
                 if (!status.errorMessage.isNullOrBlank()) {
                     Text(
                         text = status.errorMessage,
@@ -142,6 +152,15 @@ internal fun ConnectorPushSection(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (onPairAll != null) {
+                        Button(
+                            onClick = onPairAll,
+                            enabled = !status.isBusy && relayUrlInput.isNotBlank(),
+                        ) {
+                            Text(stringResource(R.string.homie_push_pair_all))
+                        }
+                    }
+
                     Button(
                         onClick = onPair,
                         enabled = !status.isBusy && relayUrlInput.isNotBlank(),

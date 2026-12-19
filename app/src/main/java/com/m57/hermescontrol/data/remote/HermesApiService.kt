@@ -1065,16 +1065,20 @@ interface HermesApiService : KanbanApiService {
     suspend fun getMobileConnectorSetup(): Response<com.m57.hermescontrol.notification.push.ConnectorSetupResponse>
 
     @GET("api/plugins/hermes-mobile-app-connector/pair")
-    suspend fun getMobileConnectorPairStatus():
-        Response<com.m57.hermescontrol.notification.push.ConnectorPairStatusResponse>
+    suspend fun getMobileConnectorPairStatus(
+        @Query("profile") profile: String? = null,
+    ): Response<com.m57.hermescontrol.notification.push.ConnectorPairStatusResponse>
 
     @POST("api/plugins/hermes-mobile-app-connector/pair")
     suspend fun pairMobileConnector(
         @Body body: com.m57.hermescontrol.notification.push.ConnectorPairRequest,
+        @Query("profile") profile: String? = null,
     ): Response<com.m57.hermescontrol.notification.push.ConnectorPairResponse>
 
     @DELETE("api/plugins/hermes-mobile-app-connector/pair")
-    suspend fun unpairMobileConnector(): Response<com.m57.hermescontrol.notification.push.ConnectorPairStatusResponse>
+    suspend fun unpairMobileConnector(
+        @Query("profile") profile: String? = null,
+    ): Response<com.m57.hermescontrol.notification.push.ConnectorPairStatusResponse>
 
     // ── Admin: Backup download ────────────────────────────────────────
     // @Streaming: backups are 300+ MB — Retrofit's default buffering of
