@@ -164,7 +164,7 @@ Die App deckt das schon ab. Hier ist nur ein Test nötig.
 
 | Phase | Inhalt | Ergebnis |
 |---|---|---|
-| 0 | Klären: Wo läuft der Hermes-Gateway, ist das Plugin aktiv, Domain für Relay/ntfy, ntfy selbst hosten ja/nein | Entscheidungen in Abschnitt 9 |
+| 0 | Klären: Wo läuft der Hermes-Gateway, ist das Plugin aktiv, Domain für Relay/ntfy, ntfy selbst hosten ja/nein | ✅ Abschnitt 9 |
 | 1 | Relay härten (R-4, R-6 bis R-10), Tests, Deploy-Paket (R-11) | PR `feat(push-relay): …` |
 | 2 | Hetzner einrichten: ntfy (D-1), Relay, Caddy, DNS, systemd | `https://push.…/health` liefert `ok` |
 | 3 | Hermes-Host: Plugin prüfen und aktivieren (H-1, H-3) | `hermes plugins list` zeigt es aktiv |
@@ -174,11 +174,29 @@ Die App deckt das schon ab. Hier ist nur ein Test nötig.
 
 Phase 4 ist der wichtigste Meilenstein. Danach funktioniert Push grundsätzlich, und alles Weitere ist Komfort.
 
-## 9. Offene Fragen
+## 9. Entscheidungen (19.12.2026)
 
-1. Auf welchem Host läuft der Hermes-Gateway, mit dem sich Homie verbindet? Ist es derselbe Hetzner-Server?
-   Wenn ja, könnte der Relay dort auf `127.0.0.1` laufen. Das Handy braucht ihn trotzdem per HTTPS für `/register`.
-2. Welche Domains sollen es sein (Vorschlag: `push.0x21.sh` für den Relay, `ntfy.0x21.sh` für ntfy)?
-3. Soll ntfy selbst gehostet werden (Empfehlung) oder reicht das öffentliche `ntfy.sh`?
-4. Ist die ntfy-App schon auf dem Handy, und wird sie eventuell für `hermes-notify` genutzt? Beides kann problemlos nebeneinander laufen.
-5. Welche Homie-Variante ist installiert, die F-Droid/GitHub-Version oder `playDistribution`? UnifiedPush funktioniert in beiden; das ist nur zur Einordnung.
+| # | Frage | Entscheidung |
+|---|---|---|
+| E-1 | Wo läuft der Hermes-Gateway? | **Heute** auf dem Hetzner-Server `ai.0x21.sh` (167.233.162.212). **Später** auf einem Rechner im Heimnetz. |
+| E-2 | Domains | `push.0x21.sh` (Relay) und `ntfy.0x21.sh` (ntfy). DNS zeigt bereits auf 167.233.162.212; TLS-Zertifikate fehlen noch. |
+| E-3 | ntfy selbst hosten? | **Ja**, auf dem Hetzner-Server. |
+| E-4 | ntfy-App auf dem Handy? | Ist installiert und wurde bisher mit dem öffentlichen `ntfy.sh` genutzt (für `hermes-notify`). |
+
+Folgen daraus:
+
+- **Relay und ntfy bleiben dauerhaft auf Hetzner**, auch nach dem Umzug von Hermes ins Heimnetz. Das Handy
+  muss beide unterwegs erreichen. Hermes braucht dagegen nur ausgehendes HTTPS zum Relay. Deshalb ist beim
+  Umzug nichts umzubauen, kein Port im Heimrouter muss geöffnet werden, und `/pair` läuft weiter über die
+  bestehende Gateway-Verbindung der App.
+- Solange Hermes auf demselben Hetzner-Server läuft, schickt das Plugin trotzdem an `https://push.0x21.sh`
+  (nicht an `127.0.0.1`), damit die Kopplung beim Umzug gültig bleibt.
+- In der ntfy-App muss unter Einstellungen → UnifiedPush der **Standard-Server auf `https://ntfy.0x21.sh`**
+  gestellt werden, bevor Homie gekoppelt wird. Sonst landen die Push-Themen auf `ntfy.sh`. Bestehende
+  Abos auf `ntfy.sh` (z. B. `hermes-notify`) laufen parallel weiter.
+- Optional später: `hermes-notify` ebenfalls auf den eigenen ntfy-Server umziehen.
+
+## 10. Offene Fragen
+
+1. Welche Homie-Variante ist installiert, die F-Droid/GitHub-Version oder `playDistribution`? UnifiedPush funktioniert in beiden; das ist nur zur Einordnung.
+2. Läuft auf `ai.0x21.sh` schon ein Reverse-Proxy (Caddy/Nginx) auf Port 443? Dann kommen Relay und ntfy dort als weitere Sites dazu.
