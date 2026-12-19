@@ -1,0 +1,19 @@
+# ntfy server config for the Homie push setup (/etc/ntfy/server.yml).
+base-url: "https://ntfy.0x21.sh"
+listen-http: "127.0.0.1:2586"
+behind-proxy: true
+
+cache-file: "/var/lib/ntfy/cache.db"
+cache-duration: "12h"
+
+auth-file: "/var/lib/ntfy/user.db"
+# Nothing is readable/writable anonymously except UnifiedPush topics (up*),
+# which ntfy grants write-only to everyone by default.
+auth-default-access: "deny-all"
+
+# Instant delivery on stock Android: ntfy.sh only receives a "poll" wake-up
+# for each message (no content), the phone then fetches from this server.
+upstream-base-url: "https://ntfy.sh"
+
+enable-signup: false
+enable-login: true

@@ -17,6 +17,7 @@ import os
 import secrets
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -25,7 +26,30 @@ from urllib.parse import urlsplit
 
 MAX_BODY_BYTES = 64 * 1024
 FORWARD_TIMEOUT_SECS = 10.0
+DEFAULT_RATE_PER_MINUTE = 60
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+class RateLimiter:
+    """Token bucket per install_id, so one leaked key cannot flood a distributor."""
+
+    def __init__(self, per_minute: int, clock=time.monotonic) -> None:
+        self._capacity = float(max(per_minute, 1))
+        self._refill_per_sec = self._capacity / 60.0
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._buckets: dict[str, tuple[float, float]] = {}
+
+    def allow(self, key: str) -> bool:
+        now = self._clock()
+        with self._lock:
+            tokens, last = self._buckets.get(key, (self._capacity, now))
+            tokens = min(self._capacity, tokens + (now - last) * self._refill_per_sec)
+            if tokens < 1.0:
+                self._buckets[key] = (tokens, now)
+                return False
+            self._buckets[key] = (tokens - 1.0, now)
+            return True
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -37,7 +61,9 @@ def install_id_for_key(install_key: str) -> str:
     return hashlib.sha256(install_key.encode("utf-8")).hexdigest()
 
 
-def is_allowed_endpoint(url: str) -> bool:
+def is_allowed_endpoint(url: str, allowed_hosts: frozenset[str] | None = None) -> bool:
+    """HTTPS (or loopback HTTP) without credentials; restricted to *allowed_hosts* when given,
+    so the relay cannot be used as an open proxy to arbitrary URLs."""
     if not isinstance(url, str):
         return False
     cleaned = url.strip()
@@ -47,6 +73,8 @@ def is_allowed_endpoint(url: str) -> bool:
     scheme = parts.scheme.lower()
     host = (parts.hostname or "").lower()
     if not host or parts.username or parts.password:
+        return False
+    if allowed_hosts and host not in allowed_hosts:
         return False
     if scheme == "https":
         return True
@@ -133,7 +161,12 @@ def forward_to_unifiedpush(endpoint: str, payload: bytes, timeout: float = FORWA
         return False, 0
 
 
-def make_handler(store: RegistrationStore, forwarder=forward_to_unifiedpush):
+def make_handler(
+    store: RegistrationStore,
+    forwarder=forward_to_unifiedpush,
+    allowed_hosts: frozenset[str] | None = None,
+    rate_limiter: RateLimiter | None = None,
+):
     class RelayHandler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args) -> None:
             sys.stderr.write(f"[push-relay] {self.address_string()} - {fmt % args}\n")
@@ -196,30 +229,43 @@ def make_handler(store: RegistrationStore, forwarder=forward_to_unifiedpush):
                 if not isinstance(device_id, str) or not device_id.strip():
                     self._send_json(400, {"error": "device_id required"})
                     return
-                if not is_allowed_endpoint(endpoint):
+                if not is_allowed_endpoint(endpoint, allowed_hosts):
                     self._send_json(400, {"error": "invalid endpoint url"})
                     return
                 store.register(install_id, device_id.strip(), endpoint.strip())
                 self._send_json(200, {"status": "registered", "install_id": install_id})
                 return
 
+            if self.path == "/activity":
+                # Live Activity snapshots are iOS-only; acknowledge so the connector logs no error.
+                self.send_response(204)
+                self.end_headers()
+                return
+
             if self.path == "/notify":
+                if rate_limiter is not None and not rate_limiter.allow(install_id):
+                    self._send_json(429, {"error": "rate limit exceeded"})
+                    return
                 endpoints = store.endpoints_for(install_id)
                 if not endpoints:
-                    self._send_json(200, {"status": "ok", "delivered": 0, "failed": 0})
+                    self._send_json(200, {"status": "ok", "delivered": 0, "failed": 0, "pruned": 0})
                     return
                 delivered = 0
                 failed = 0
+                pruned = 0
                 for device_id, endpoint in endpoints:
                     ok, code = forwarder(endpoint, raw)
                     if ok:
                         delivered += 1
                     else:
                         failed += 1
-                        if code in (404, 410):
-                            store.unregister(install_id, device_id)
+                        if code in (404, 410) and store.unregister(install_id, device_id):
+                            pruned += 1
                 status = "ok" if delivered > 0 else "failed"
-                self._send_json(200, {"status": status, "delivered": delivered, "failed": failed})
+                self._send_json(
+                    200,
+                    {"status": status, "delivered": delivered, "failed": failed, "pruned": pruned},
+                )
                 return
 
             self._send_json(404, {"error": "not found"})
@@ -260,10 +306,32 @@ def main() -> None:
         default=Path.home() / ".config" / "hermes-push-relay" / "registrations.json",
         help="Path to registrations JSON file (mode 0600)",
     )
+    parser.add_argument(
+        "--allow-host",
+        action="append",
+        default=[],
+        help="UnifiedPush endpoint host allowed for registration (repeatable). "
+        "Also read from HOMIE_RELAY_ALLOW_HOSTS (comma-separated). Empty = any HTTPS host.",
+    )
+    parser.add_argument(
+        "--rate-per-minute",
+        type=int,
+        default=int(os.environ.get("HOMIE_RELAY_RATE_PER_MINUTE", DEFAULT_RATE_PER_MINUTE)),
+        help=f"Max /notify calls per install key per minute (default {DEFAULT_RATE_PER_MINUTE}, 0 = unlimited)",
+    )
     args = parser.parse_args()
+    env_hosts = [h for h in os.environ.get("HOMIE_RELAY_ALLOW_HOSTS", "").split(",") if h.strip()]
+    allowed_hosts = frozenset(h.strip().lower() for h in [*args.allow_host, *env_hosts]) or None
+    limiter = RateLimiter(args.rate_per_minute) if args.rate_per_minute > 0 else None
     store = RegistrationStore(args.state)
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(store))
-    sys.stderr.write(f"[push-relay] listening on http://{args.host}:{args.port} (state={args.state})\n")
+    server = ThreadingHTTPServer(
+        (args.host, args.port),
+        make_handler(store, allowed_hosts=allowed_hosts, rate_limiter=limiter),
+    )
+    sys.stderr.write(
+        f"[push-relay] listening on http://{args.host}:{args.port} (state={args.state}, "
+        f"allow_hosts={sorted(allowed_hosts) if allowed_hosts else 'any'}, rate={args.rate_per_minute}/min)\n"
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:

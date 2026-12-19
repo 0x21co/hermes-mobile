@@ -11,7 +11,7 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from relay import RegistrationStore, install_id_for_key, make_handler
+from relay import RateLimiter, RegistrationStore, install_id_for_key, make_handler
 
 TEST_INSTALL_KEY = "a" * 43
 
@@ -72,7 +72,7 @@ class RelayBridgeTest(unittest.TestCase):
         envelope = {"title": "Hermes Agent", "body": "New activity.", "kind": "reply", "hermes": {"event_id": "ev1"}}
         status, res = self._request("POST", "/notify", envelope)
         self.assertEqual(status, 200)
-        self.assertEqual(res, {"status": "ok", "delivered": 1, "failed": 0})
+        self.assertEqual(res, {"status": "ok", "delivered": 1, "failed": 0, "pruned": 0})
         self.assertEqual(len(self.forwarded), 1)
         self.assertEqual(self.forwarded[0][0], "https://ntfy.example.com/up123?up=1")
         self.assertEqual(json.loads(self.forwarded[0][1].decode("utf-8")), envelope)
@@ -94,6 +94,70 @@ class RelayBridgeTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             self._request("POST", "/register", {"device_id": "dev-1", "endpoint": "http://ntfy.example.com/x"})
         self.assertEqual(ctx.exception.code, 400)
+
+    def test_gone_endpoint_is_pruned(self) -> None:
+        self._request("POST", "/register", {"device_id": "dev-1", "endpoint": "https://ntfy.example.com/up1"})
+        self.forward_response = (False, 410)
+        _, res = self._request("POST", "/notify", {"title": "t"})
+        self.assertEqual(res, {"status": "failed", "delivered": 0, "failed": 1, "pruned": 1})
+        self.assertEqual(self.store.endpoints_for(install_id_for_key(TEST_INSTALL_KEY)), [])
+
+    def test_activity_is_acknowledged_without_forwarding(self) -> None:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/activity",
+            data=b"{}",
+            headers={"Authorization": f"Bearer {TEST_INSTALL_KEY}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            self.assertEqual(resp.status, 204)
+        self.assertEqual(self.forwarded, [])
+
+
+class RelayPolicyTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = RegistrationStore(Path(self.tmp.name) / "registrations.json")
+        self.clock = [0.0]
+        limiter = RateLimiter(2, clock=lambda: self.clock[0])
+        handler = make_handler(
+            self.store,
+            lambda endpoint, payload: (True, 200),
+            allowed_hosts=frozenset({"ntfy.example.com"}),
+            rate_limiter=limiter,
+        )
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.tmp.cleanup()
+
+    def _post(self, path: str, body: dict) -> int:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}{path}",
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Authorization": f"Bearer {TEST_INSTALL_KEY}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return resp.status
+        except urllib.error.HTTPError as exc:
+            return exc.code
+
+    def test_rejects_endpoint_outside_allowlist(self) -> None:
+        self.assertEqual(self._post("/register", {"device_id": "d", "endpoint": "https://evil.example.org/x"}), 400)
+        self.assertEqual(self._post("/register", {"device_id": "d", "endpoint": "https://ntfy.example.com/up1"}), 200)
+
+    def test_notify_is_rate_limited_per_install(self) -> None:
+        self.assertEqual(self._post("/notify", {"title": "1"}), 200)
+        self.assertEqual(self._post("/notify", {"title": "2"}), 200)
+        self.assertEqual(self._post("/notify", {"title": "3"}), 429)
+        self.clock[0] += 30.0  # half a minute refills one token at 2/min
+        self.assertEqual(self._post("/notify", {"title": "4"}), 200)
 
 
 if __name__ == "__main__":
